@@ -3400,6 +3400,274 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 })();
 </script>
 <style id="lgPlay211">#lgPlayBtn{display:flex;flex-direction:row;justify-content:center;gap:10px;align-items:center;width:100%;margin:8px 0 2px;padding:9px 12px;border:none;border-radius:14px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;cursor:pointer;box-shadow:0 3px 0 #14532d;line-height:1.25}#lgPlayBtn b{font-size:15px;font-weight:900}#lgPlayBtn small{font-size:11.5px;opacity:.92;font-weight:700}#lgPlayBtn .gpI{display:inline-flex;background:#fff;border-radius:10px;padding:5px}#lgPlayBtn .gpT{display:flex;flex-direction:column;align-items:flex-start;text-align:left}#lgPlayBtn .gpT small{font-size:10px;letter-spacing:.5px}#lgPlayBtn .gpT b{font-size:19px;line-height:1.1}#lgPlayBtn .gpT em{font-style:normal;font-size:11.5px;font-weight:800;color:#fde68a}#lgPlayBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #14532d}</style>
+<style id="aio2811sa254">
+/* AIO2811SA254 — detailed page-level visual consistency pass; CSS only */
+:root{
+ --aioM:#08752b;--aioM2:#11943a;--aioDeep:#07551f;--aioGold:#d9ad35;
+ --aioText:#183622;--aioMuted:#6b7b70;--aioBorder:#dce9dc;--aioCanvas:#f5f8f3;
+ --aioPanel:#fff;--aioSoft:#edf6eb;--aioShadow:0 4px 14px rgba(17,65,29,.065);
+}
+html body{font-family:Inter,Arial,sans-serif;}
+html body .screen:not(#screen-home){font-family:Inter,Arial,sans-serif;color:var(--aioText);}
+/* Screen title hierarchy */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker)>.pageTitle{
+ display:flex;align-items:center;gap:9px;line-height:1.25;letter-spacing:0;font-family:Inter,Arial,sans-serif;
+}
+html body #screen-recovery .drHead{
+ display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:10px 14px;margin:0 0 12px;
+ border:1px solid var(--aioBorder);border-bottom:3px solid var(--aioM);border-radius:15px;
+ background:linear-gradient(115deg,#fff 0%,#eff8ec 100%);color:#123b20;font-weight:900;box-shadow:var(--aioShadow);
+}
+/* Shared content surfaces */
+html body .screen:not(#screen-home) .productToolbar,
+html body .screen:not(#screen-home) .partyToolbar,
+html body .screen:not(#screen-home) .stockAdjFilterBar,
+html body .screen:not(#screen-home) .expFilterBar,
+html body .screen:not(#screen-home) .billCompactBar,
+html body .screen:not(#screen-home) .trendSortRow,
+html body .screen:not(#screen-home) .poFilterRow,
+html body .screen:not(#screen-home) .searchRow{
+ border-color:var(--aioBorder);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,65,28,.045);
+}
+/* Product and category management */
+html body #screen-products .productsLayout{gap:12px;align-items:stretch;}
+html body #screen-products .productMain,html body #screen-products .categoryRail,
+html body #screen-categories #categoriesListWrap,html body #screen-categories .categoryCard{
+ border:1px solid var(--aioBorder);border-radius:16px;background:#fff;box-shadow:var(--aioShadow);
+}
+html body #screen-products .productToolbar button,html body #screen-categories .productToolbar button,
+html body #screen-parties .partyToolbar button,html body #screen-mydiary .partyToolbar button,
+html body #screen-expenditure .partyToolbar button,html body #screen-purchaseorders .productToolbar button{
+ min-height:40px;font-weight:800;}
+html body #screen-products .productList,html body #screen-parties .partyList,
+html body #screen-categories .categoriesListWrap,html body #screen-purchaseorders .poListWrap,
+html body #screen-payments .paymentsListWrap,html body #screen-billhistory .billHistoryWrap,
+html body #screen-mydiary .diaryListWrap,html body #screen-expenditure .expenseListWrap{
+ min-width:0;
+}
+/* Customers and suppliers */
+html body #screen-parties .partyToolbar{padding:9px;}
+html body #screen-parties .drQuick{border:1px solid var(--aioBorder);border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(15,65,28,.04);}
+html body #screen-parties .partyList .partyCard,html body #screen-parties .partyList .partyItem,
+html body #screen-parties .partyList .partyRow{
+ border:1px solid var(--aioBorder);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,65,28,.045);
+}
+/* Payment, bill history and purchase order status controls */
+html body #screen-payments .billStatusTabs,html body #screen-billhistory .billStatusTabs,
+html body #screen-trends .billStatusTabs,html body #screen-users .usersTabs,
+html body #screen-advanceorders .advTabs{
+ border:1px solid var(--aioBorder);border-radius:14px;background:#eaf3e7;padding:4px;gap:4px;
+}
+html body #screen-payments .billStatusTabs button,html body #screen-billhistory .billStatusTabs button,
+html body #screen-trends .billStatusTabs button,html body #screen-users .usersTabs button,
+html body #screen-advanceorders .advTabs button{border-radius:10px;min-height:38px;font-weight:800;}
+html body #screen-payments .billStatusTabs button.active,html body #screen-billhistory .billStatusTabs button.active,
+html body #screen-trends .billStatusTabs button.active,html body #screen-users .usersTabs button.active,
+html body #screen-advanceorders .advTabs button.active{
+ background:linear-gradient(180deg,#15963a,#086322);color:#fff;box-shadow:0 2px 7px rgba(6,78,27,.18);
+}
+html body #screen-payments .bcbItem,html body #screen-billhistory .bcbItem,
+html body #screen-advanceorders .advOrderItem,html body #screen-purchaseorders .poItem{
+ border:1px solid var(--aioBorder);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,65,28,.05);margin-bottom:8px;
+}
+html body #screen-payments .billSummaryBar,html body #screen-billhistory .billSummaryBar,
+html body #screen-purchaseorders .billSummaryBar,html body #screen-advanceorders .advSummary,
+html body #screen-expenditure .expTotalBar,html body #screen-mydiary .diaryTotalsBar,
+html body #screen-mydiary .diaryNetBar{
+ border:1px solid var(--aioBorder);border-radius:15px;background:linear-gradient(180deg,#fff,#f0f8ed);box-shadow:var(--aioShadow);
+}
+/* Recovery and trend analytics */
+html body #screen-recovery .drTabs{padding:4px;border:1px solid var(--aioBorder);border-radius:13px;background:#eaf3e7;}
+html body #screen-recovery .drTabs button{border-radius:9px;font-weight:800;min-height:37px;}
+html body #screen-recovery .drTabs button.active{background:var(--aioM);color:#fff;}
+html body #screen-recovery .drSummary,html body #screen-recovery .drBar,
+html body #screen-trends #trendSummaryBar,html body #screen-trends #trendListWrap{
+ border:1px solid var(--aioBorder);border-radius:14px;background:#fff;box-shadow:var(--aioShadow);
+}
+html body #screen-trends #trendSummaryBar{padding:12px;}
+html body #screen-trends #trendListWrap{padding:8px;}
+/* Diary and expenditure */
+html body #screen-mydiary .diaryTotalCard{border:1px solid var(--aioBorder);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(15,65,28,.045);}
+html body #screen-expenditure .expFilterBar{padding:8px;}
+html body #screen-expenditure .expFilterBar button{border-radius:10px;min-height:36px;font-weight:750;}
+/* User management and settings */
+html body #screen-users #usersListView,html body #screen-users #approvalsView,
+html body #screen-settings .settingsCard,html body #screen-billsettings .settingsCard,
+html body #screen-myaccount .settingsCard{
+ border:1px solid var(--aioBorder);border-radius:15px;background:#fff;box-shadow:var(--aioShadow);
+}
+html body #screen-settings .settingsCard,html body #screen-billsettings .settingsCard,
+html body #screen-myaccount .settingsCard{border-top:3px solid #b9dfb0;}
+html body #screen-settings .settingsSubLabel,html body #screen-billsettings .settingsSubLabel,
+html body #screen-myaccount .settingsSubLabel{color:var(--aioDeep);font-weight:850;}
+/* Stock adjustment */
+html body #screen-stockadjustment #stockAdjustmentListWrap{border:1px solid var(--aioBorder);border-radius:15px;background:#fff;overflow:hidden;box-shadow:var(--aioShadow);}
+html body #screen-stockadjustment .stockAdjFilterBar{flex-wrap:wrap;}
+/* Advance orders: keep its approved structure; align only shared visual language */
+html body #screen-advanceorders .advHead{border-radius:17px;box-shadow:var(--aioShadow);}
+html body #screen-advanceorders .advToolbar{border:1px solid var(--aioBorder);border-radius:14px;background:#fff;padding:9px;}
+html body #screen-advOrderPicker .advOrderBanner{border-radius:15px;box-shadow:var(--aioShadow);}
+html body #screen-advOrderPicker .advOrderCartBar{border:1px solid var(--aioBorder);box-shadow:0 -4px 18px rgba(15,65,28,.12);}
+/* Billing: no changes to cart geometry or controls; polish only shared surfaces */
+html body #screen-billing .billingTopBar{border-radius:14px;}
+html body #screen-billing .heldBillsStrip{border-radius:13px;}
+/* Forms: clear keyboard focus and consistent touch size */
+html body .screen:not(#screen-home) input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body .screen:not(#screen-home) select,html body .screen:not(#screen-home) textarea{
+ font-family:Inter,Arial,sans-serif;border-color:#cbdccb;border-radius:10px;
+}
+html body .screen:not(#screen-home) button{font-family:Inter,Arial,sans-serif;-webkit-tap-highlight-color:transparent;}
+html body .screen:not(#screen-home) button:focus-visible,
+html body .screen:not(#screen-home) input:focus-visible,
+html body .screen:not(#screen-home) select:focus-visible,
+html body .screen:not(#screen-home) textarea:focus-visible{outline:2px solid var(--aioGold);outline-offset:2px;}
+/* Numbers remain highly legible without changing the app's data formatting */
+html body .screen .bcbAmt,html body .screen .billSummaryBar,html body .screen .diaryTotalValue,
+html body .screen .expTotalBar,html body .screen .kpiValue,html body .screen .finSplitTotal,
+html body .screen .subBoxVal{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;}
+@media(max-width:560px){
+ html body .screen:not(#screen-home){overflow-x:hidden;}
+ html body .screen:not(#screen-home) .productToolbar,html body .screen:not(#screen-home) .partyToolbar,
+ html body .screen:not(#screen-home) .billCompactBar,html body .screen:not(#screen-home) .stockAdjFilterBar,
+ html body .screen:not(#screen-home) .expFilterBar{gap:7px;}
+ html body #screen-products .productsLayout{grid-template-columns:minmax(0,1fr);}
+ html body #screen-mydiary .diaryTotalsBar{gap:8px;}
+}
+
+</style>
+
+<style id="aio2811sa257">
+/* AIO2811SA257 — selector and page-target correction pass. Visual-only; home master and approved Advance Orders untouched. */
+:root{
+ --aio255-green:#0e7a2c;--aio255-deep:#064e1b;--aio255-ink:#173923;
+ --aio255-muted:#65776a;--aio255-line:#d9e8d9;--aio255-soft:#eff7ec;
+ --aio255-white:#fff;--aio255-shadow:0 3px 11px rgba(6,78,27,.075);
+}
+/* Keep the approved Home and Advance Orders compositions exactly as supplied. */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker){
+ color:var(--aio255-ink);background:#f5f9f3;min-width:0;
+}
+/* Shared inner-page title: a clear emerald identity without changing page content. */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker)>.pageTitle{
+ display:flex;align-items:center;gap:9px;min-height:52px;padding:11px 14px;margin:0 0 13px;
+ color:#123c20;background:linear-gradient(105deg,#fff 0%,#f0f8ed 100%);
+ border:1px solid var(--aio255-line);border-bottom:3px solid var(--aio255-green);
+ border-radius:15px;box-shadow:var(--aio255-shadow);font-size:18px;font-weight:850;line-height:1.25;
+}
+/* Dashboard financial panels retain their existing geometry and data hierarchy. */
+html body #screen-dashboard .dashHeader{border-radius:16px;}
+html body #screen-dashboard .dashProfit,html body #screen-dashboard .netPositionHero{
+ border:1px solid var(--aio255-line);box-shadow:var(--aio255-shadow);}
+html body #screen-dashboard .kpiGrid{gap:9px;}
+html body #screen-dashboard .kpiCard{border:1px solid var(--aio255-line);border-radius:15px;box-shadow:var(--aio255-shadow);}
+html body #screen-dashboard .finSplitCol{border:1px solid var(--aio255-line);border-radius:14px;background:#fff;}
+/* Billing: preserve the product grid, cart position and all touch controls. */
+html body #screen-billing>.billingPageTitle{border-bottom-color:var(--aio255-green);}
+html body #screen-billing .billingTopBar,html body #screen-billing .heldBillsStrip,
+html body #screen-billing .editBillBanner,html body #screen-billing .pendingBillsBanner{
+ border-radius:13px;}
+html body #screen-billing .searchRow{border:1px solid var(--aio255-line);border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(6,78,27,.045);}
+/* Stock adjustment */
+html body #screen-stockadjustment #stockAdjSearchInput{width:100%;max-width:100%;}
+html body #screen-stockadjustment .stockAdjFilterBar{display:flex;flex-wrap:wrap;gap:8px;padding:9px;margin:9px 0 12px;
+ border:1px solid var(--aio255-line);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(6,78,27,.045);}
+html body #screen-stockadjustment #stockAdjustmentListWrap{border:1px solid var(--aio255-line);border-radius:15px;background:#fff;overflow:hidden;box-shadow:var(--aio255-shadow);}
+/* Products and categories */
+html body #screen-products .productsLayout{gap:11px;min-width:0;}
+html body #screen-products .productMain,html body #screen-products .categoryRail,
+html body #screen-categories #categoriesListWrap{
+ min-width:0;border:1px solid var(--aio255-line);border-radius:15px;background:#fff;box-shadow:var(--aio255-shadow);}
+html body #screen-products .productToolbar,html body #screen-categories .productToolbar{
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;margin:0 0 11px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+html body #screen-products .productToolbar input,html body #screen-categories .productToolbar input{min-width:0;}
+html body #screen-products .csvImportBar,html body #screen-parties .csvImportBar{gap:8px;margin:0 0 12px;}
+/* Customers and suppliers */
+html body #screen-parties .partyToolbar{align-items:center;gap:8px;padding:9px;margin:0 0 11px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(6,78,27,.045);}
+html body #screen-parties .partyToolbar input{min-width:0;}
+html body #screen-parties .drQuick{border:1px solid var(--aio255-line);border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(6,78,27,.045);}
+html body #screen-parties #partyListWrap{min-width:0;}
+html body #screen-parties #partyListWrap .partyCard,html body #screen-parties #partyListWrap .partyItem,html body #screen-parties #partyListWrap .partyRow{min-width:0;}
+/* Payments and bill history */
+html body #screen-payments .billStatusTabs,html body #screen-billhistory .billStatusTabs,
+html body #screen-trends .billStatusTabs,html body #screen-users .usersTabs{
+ display:flex;flex-wrap:wrap;gap:4px;padding:4px;margin:0 0 10px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#edf5e9;}
+html body #screen-payments .billStatusTabs button,html body #screen-billhistory .billStatusTabs button,
+html body #screen-trends .billStatusTabs button,html body #screen-users .usersTabs button{
+ min-height:37px;border-radius:10px;font-weight:800;}
+html body #screen-payments .billStatusTabs button.active,html body #screen-billhistory .billStatusTabs button.active,
+html body #screen-trends .billStatusTabs button.active,html body #screen-users .usersTabs button.active{
+ color:#fff;background:linear-gradient(180deg,#16983a,#086322);box-shadow:0 2px 6px rgba(6,78,27,.18);}
+html body #screen-payments .billCompactBar,html body #screen-billhistory .billCompactBar{
+ display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px;margin:0 0 11px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+html body #screen-payments .bcbItem,html body #screen-billhistory .bcbItem{
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;box-shadow:0 2px 7px rgba(6,78,27,.05);}
+html body #screen-payments .billSummaryBar,html body #screen-billhistory .billSummaryBar,
+html body #screen-purchaseorders .billSummaryBar{
+ border:1px solid var(--aio255-line);border-radius:14px;background:linear-gradient(180deg,#fff,#f1f8ee);box-shadow:var(--aio255-shadow);}
+html body #screen-billhistory .bulkDeleteBar{border:1px solid #f0d7d3;border-radius:13px;}
+/* Recovery and trends */
+html body #screen-recovery .drHead{border:1px solid var(--aio255-line);border-bottom:3px solid var(--aio255-green);
+ border-radius:15px;background:linear-gradient(105deg,#fff,#f0f8ed);box-shadow:var(--aio255-shadow);}
+html body #screen-recovery .drTabs{padding:4px;border:1px solid var(--aio255-line);border-radius:12px;background:#edf5e9;}
+html body #screen-recovery .drTabs button{border-radius:9px;min-height:36px;font-weight:800;}
+html body #screen-recovery .drTabs button.active{background:var(--aio255-green);color:#fff;}
+html body #screen-recovery .drSummary,html body #screen-recovery .drBar,
+html body #screen-trends #trendSummaryBar,html body #screen-trends #trendListWrap{
+ border:1px solid var(--aio255-line);border-radius:14px;background:#fff;box-shadow:var(--aio255-shadow);}
+html body #screen-trends #trendSortRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;margin:0 0 10px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+/* Purchase orders */
+html body #screen-purchaseorders .productToolbar,html body #screen-purchaseorders .poFilterRow{
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;margin:0 0 10px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+html body #screen-purchaseorders .poStatusRail{border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+/* Diary and expenses */
+html body #screen-mydiary .diaryTotalsBar,html body #screen-mydiary .diaryNetBar,
+html body #screen-expenditure .expTotalBar{
+ border:1px solid var(--aio255-line);border-radius:14px;background:linear-gradient(180deg,#fff,#f1f8ee);box-shadow:var(--aio255-shadow);}
+html body #screen-mydiary .diaryTotalCard{border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+html body #screen-mydiary .partyToolbar,html body #screen-expenditure .partyToolbar,
+html body #screen-expenditure .expFilterBar{
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px;margin:0 0 10px;
+ border:1px solid var(--aio255-line);border-radius:13px;background:#fff;}
+/* Settings / account / print settings */
+html body #screen-settings .settingsCard,html body #screen-myaccount .settingsCard,
+html body #screen-billsettings .settingsCard{
+ border:1px solid var(--aio255-line);border-top:3px solid #b9dfb0;border-radius:14px;
+ background:#fff;box-shadow:0 2px 8px rgba(6,78,27,.045);}
+html body #screen-settings .settingsSubLabel,html body #screen-myaccount .settingsSubLabel,
+html body #screen-billsettings .settingsSubLabel{color:var(--aio255-deep);font-weight:850;}
+html body #screen-settings .settingsHint,html body #screen-myaccount .settingsHint,
+html body #screen-billsettings .billFooterSetHint{color:var(--aio255-muted);line-height:1.5;}
+html body #screen-users #usersListView,html body #screen-users #approvalsView{
+ border:1px solid var(--aio255-line);border-radius:14px;background:#fff;box-shadow:var(--aio255-shadow);}
+/* Consistent form controls, while retaining existing semantic colors and sizing rules. */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) select,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) textarea{
+ border-color:#cbdccb;border-radius:10px;}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) button{ -webkit-tap-highlight-color:transparent;}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) button:focus-visible,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) input:focus-visible,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) select:focus-visible,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) textarea:focus-visible{outline:2px solid #d9ad35;outline-offset:2px;}
+@media(max-width:560px){
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker){padding-left:8px;padding-right:8px;}
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker)>.pageTitle{min-height:48px;padding:9px 11px;font-size:17px;border-radius:13px;}
+ html body #screen-products .productsLayout{gap:8px;}
+ html body #screen-products .productToolbar,html body #screen-categories .productToolbar,
+ html body #screen-parties .partyToolbar,html body #screen-mydiary .partyToolbar,
+ html body #screen-expenditure .partyToolbar{gap:7px;padding:8px;}
+ html body #screen-payments .billCompactBar,html body #screen-billhistory .billCompactBar{gap:5px;padding:7px;}
+ html body #screen-mydiary .diaryTotalsBar{gap:7px;}
+}
+@media(prefers-reduced-motion:reduce){html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) *{scroll-behavior:auto!important;transition-duration:.01ms!important;}}
+
+</style>
 </head>
 <body>
 <!-- ---------- 📊 پتلی Progress Bar — بیک اپ/ری سٹور کے دوران ہمیشہ اوپر نظر آئے گی ---------- -->
@@ -38734,6 +39002,200 @@ html body #screen-users [style*="color:#5b21b6"], html body #screen-users [style
 })();
 
 </script>
+<style id="aioUnified252Refine">
+/* AIO2811SA252 visual refinement — consistent page-level hierarchy; visual only */
+:root{--aioPage:#f5faf3;--aioCard:#fff;--aioStroke:#d8e9d8;--aioSoftGreen:#edf7e9;--aioDeep:#064e1b;--aioEmerald:#0e7a2c;--aioGoldLine:#e9b82a;}
+html body .screen:not(#screen-home):not(#screen-advanceorders){background:var(--aioPage);}
+html body .screen:not(#screen-home):not(#screen-advanceorders)>.pageTitle,
+html body #screen-dashboard>.dashHeader,
+html body #screen-recovery>.drHead{
+  display:flex;align-items:center;gap:10px;min-height:54px;margin:0 0 12px;padding:11px 14px;
+  color:#10331c;background:linear-gradient(180deg,#fff 0%,#f4faf1 100%);
+  border:1px solid var(--aioStroke);border-bottom:3px solid var(--aioEmerald);border-radius:16px;
+  box-shadow:0 3px 10px rgba(6,78,27,.09);font-weight:800;
+}
+html body #screen-dashboard .dashHeader{font-size:19px;}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .dashSectionLabel{
+  display:flex;align-items:center;gap:8px;margin:15px 2px 8px;padding:0 0 7px;
+  color:#0b5d1e;font-size:14px;font-weight:800;border-bottom:1px solid #cfe3cf;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .dashSectionLabel:after{
+  content:"";height:2px;width:28px;margin-left:auto;background:var(--aioGoldLine);border-radius:3px;
+}
+/* Summary / financial strips */
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billSummaryBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .diaryTotalsBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .diaryNetBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .expTotalBar,
+html body #screen-dashboard .dashProfit,
+html body #screen-dashboard .netPositionHero,
+html body #screen-dashboard .finSplitWrap{
+  background:linear-gradient(180deg,#fff,#f5faf2);border:1px solid var(--aioStroke);border-radius:16px;
+  box-shadow:0 3px 9px rgba(6,78,27,.08);color:#10331c;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .diaryNetBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .expTotalBar{border-left:4px solid var(--aioEmerald);font-weight:800;}
+/* Action rows and filters */
+html body .screen:not(#screen-home):not(#screen-advanceorders) .partyToolbar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .productToolbar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .csvImportBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billingTopBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .stockAdjFilterBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .expFilterBar{
+  gap:8px;padding:8px;margin:0 0 10px;background:#fff;border:1px solid var(--aioStroke);border-radius:15px;
+  box-shadow:0 2px 7px rgba(6,78,27,.06);
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billStatusTabs,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .usersTabs{
+  padding:4px;background:#eaf3e8;border:1px solid var(--aioStroke);border-radius:14px;gap:4px;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billStatusTabs button,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .usersTabs button{
+  min-height:38px;border-radius:11px;font-weight:700;color:#31563a;background:transparent;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billStatusTabs button.active,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .usersTabs button.active{
+  color:#fff;background:linear-gradient(180deg,#19a03a,#0b6a25);box-shadow:0 2px 6px rgba(6,78,27,.22);
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .billCompactBar,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .fltDrop,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .pfCustomRange{
+  background:#fff;border:1px solid var(--aioStroke);border-radius:13px;
+}
+/* Records and settings panels */
+html body .screen:not(#screen-home):not(#screen-advanceorders) .partyRow,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .ledgerRow,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .settingsCard,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .alertRow,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .kpiCard,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .productCard,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .pmCard{
+  border:1px solid var(--aioStroke);border-radius:15px;background:linear-gradient(180deg,#fff,#f9fcf8);
+  box-shadow:0 2px 8px rgba(6,78,27,.07);
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .settingsCard{padding:14px;margin:0 0 11px;border-top:2px solid #bfe3b5;}
+html body .screen:not(#screen-home):not(#screen-advanceorders) .settingsCard h3,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .settingsCard h4{color:#0b5d1e;font-weight:800;}
+/* Clear, accessible focus and touch feedback */
+html body .screen:not(#screen-home):not(#screen-advanceorders) button,
+html body .screen:not(#screen-home):not(#screen-advanceorders) .navItem{ -webkit-tap-highlight-color:transparent; }
+html body .screen:not(#screen-home):not(#screen-advanceorders) button:focus-visible{outline:2px solid var(--aioGoldLine);outline-offset:2px;}
+@media(max-width:430px){
+ html body .screen:not(#screen-home):not(#screen-advanceorders)>.pageTitle,
+ html body #screen-dashboard>.dashHeader,html body #screen-recovery>.drHead{min-height:48px;padding:9px 11px;border-radius:14px;font-size:17px;}
+ html body .screen:not(#screen-home):not(#screen-advanceorders) .settingsCard{padding:11px;}
+}
+
+</style>
+<style id="aio2811sa253">
+/* AIO2811SA253 — screen-by-screen polish, visual-only; preserve IDs, data and handlers */
+:root{
+ --aio253-ink:#15351f;--aio253-muted:#647568;--aio253-line:#d7e7d6;
+ --aio253-bg:#f4f8f2;--aio253-card:#fff;--aio253-soft:#edf6e9;
+ --aio253-shadow:0 3px 12px rgba(15,65,28,.075);
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker){
+ color:var(--aio253-ink);background:var(--aio253-bg);padding:10px 10px 96px;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker)>.pageTitle{
+ min-height:52px;padding:11px 14px;margin:0 0 12px;border:1px solid var(--aio253-line);
+ border-bottom:3px solid #0e7a2c;border-radius:15px;background:linear-gradient(180deg,#fff,#f3faf0);
+ color:#10331c;font-size:18px;font-weight:900;letter-spacing:.05px;box-shadow:var(--aio253-shadow);
+}
+/* Consistent content panels, but leave bespoke billing/recovery layouts intact */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .settingsCard,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .alertPanel,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .finSplitCol,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .productMain,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .categoryRail,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .poStatusRail,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .trendSummaryBar{
+ background:var(--aio253-card);border:1px solid var(--aio253-line);border-radius:15px;box-shadow:var(--aio253-shadow);
+}
+html body #screen-dashboard .dashProfit,html body #screen-dashboard .netPositionHero{
+ border:1px solid var(--aio253-line);border-radius:17px;box-shadow:var(--aio253-shadow);
+}
+html body #screen-dashboard .kpiGrid{gap:9px;}
+html body #screen-dashboard .kpiCard{border:1px solid var(--aio253-line);border-radius:15px;box-shadow:var(--aio253-shadow);}
+html body #screen-dashboard .finSplitWrap{gap:9px;padding:9px;background:transparent;border:0;box-shadow:none;}
+html body #screen-dashboard .finSplitCol{padding:11px;min-width:0;}
+html body #screen-dashboard .alertPanel{overflow:hidden;}
+html body #screen-dashboard .alertPanelHead{background:#f0f7ed;color:#174b25;border-bottom:1px solid var(--aio253-line);}
+/* Toolbar and filter consistency */
+html body #screen-products .productToolbar,html body #screen-categories .productToolbar,
+html body #screen-purchaseorders .productToolbar,html body #screen-parties .partyToolbar,
+html body #screen-mydiary .partyToolbar,html body #screen-expenditure .partyToolbar,
+html body #screen-stockadjustment .stockAdjFilterBar,html body #screen-expenditure .expFilterBar,
+html body #screen-billhistory .billCompactBar,html body #screen-payments .billCompactBar,
+html body #screen-trends .trendSortRow{
+ display:flex;align-items:center;gap:8px;padding:9px;margin:0 0 11px;background:#fff;
+ border:1px solid var(--aio253-line);border-radius:14px;box-shadow:0 2px 7px rgba(15,65,28,.05);
+}
+html body #screen-billhistory .billStatusTabs,html body #screen-payments .billStatusTabs,
+html body #screen-trends .billStatusTabs,html body #screen-users .usersTabs{
+ padding:4px;gap:4px;background:#eaf3e7;border:1px solid var(--aio253-line);border-radius:14px;
+}
+html body #screen-billhistory .billStatusTabs button,html body #screen-payments .billStatusTabs button,
+html body #screen-trends .billStatusTabs button,html body #screen-users .usersTabs button{
+ min-height:38px;border-radius:10px;font-weight:800;
+}
+html body #screen-billhistory .billStatusTabs button.active,html body #screen-payments .billStatusTabs button.active,
+html body #screen-trends .billStatusTabs button.active,html body #screen-users .usersTabs button.active{
+ color:#fff;background:linear-gradient(180deg,#19a03a,#086322);box-shadow:0 2px 6px rgba(6,78,27,.2);
+}
+/* Record rows and transaction history */
+html body #screen-billhistory .bcbItem,html body #screen-payments .bcbItem{
+ margin:0 0 8px;padding:11px 12px;border:1px solid var(--aio253-line);border-radius:14px;
+ background:#fff;box-shadow:0 2px 7px rgba(15,65,28,.055);
+}
+html body #screen-billhistory .billSummaryBar,html body #screen-payments .billSummaryBar,
+html body #screen-purchaseorders .billSummaryBar,html body #screen-expenditure .expTotalBar,
+html body #screen-mydiary .diaryTotalsBar,html body #screen-mydiary .diaryNetBar{
+ border:1px solid var(--aio253-line);border-radius:15px;background:linear-gradient(180deg,#fff,#f4faf1);
+ box-shadow:var(--aio253-shadow);padding:11px 12px;
+}
+html body #screen-mydiary .diaryTotalsBar{gap:9px;}
+html body #screen-mydiary .diaryTotalCard{border:1px solid var(--aio253-line);border-radius:13px;background:#fff;padding:10px;}
+/* Settings: clearer grouping and hierarchy */
+html body #screen-settings .settingsCard,html body #screen-myaccount .settingsCard,
+html body #screen-billsettings .settingsCard{
+ padding:13px;margin:0 0 11px;border-top:3px solid #bfe3b5;
+}
+html body #screen-settings .settingsSubLabel,html body #screen-myaccount .settingsSubLabel,
+html body #screen-billsettings .settingsSubLabel{color:#0b5d1e;font-weight:900;}
+html body #screen-settings .settingsHint,html body #screen-myaccount .settingsHint,
+html body #screen-billsettings .settingsHint{color:var(--aio253-muted);line-height:1.5;}
+/* Form controls: comfortable tap targets, no change to their behavior */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) input:not([type=checkbox]):not([type=radio]):not([type=range]),
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) select,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) textarea{
+ min-height:40px;border:1px solid #cbdccb;border-radius:11px;background:#fff;color:#183b22;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) input:focus,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) select:focus,
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) textarea:focus{
+ outline:2px solid rgba(25,160,58,.2);border-color:#15913a;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) button{
+ border-radius:11px;-webkit-tap-highlight-color:transparent;
+}
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) button:focus-visible{
+ outline:2px solid #e9b82a;outline-offset:2px;
+}
+/* Responsive spacing: keep dense data readable without horizontal page overflow */
+@media(max-width:560px){
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker){padding:8px 8px 92px;}
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker)>.pageTitle{min-height:48px;padding:9px 11px;font-size:17px;border-radius:13px;}
+ html body #screen-dashboard .finSplitWrap{grid-template-columns:minmax(0,1fr);}
+ html body #screen-settings .settingsCard,html body #screen-myaccount .settingsCard,html body #screen-billsettings .settingsCard{padding:11px;}
+}
+@media(prefers-reduced-motion:no-preference){
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .settingsCard,
+ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) .bcbItem,
+ html body #screen-dashboard .kpiCard{transition:box-shadow .16s ease,border-color .16s ease;}
+}
+
+</style>
 </body>
 
 </html>
