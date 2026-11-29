@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA260</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA261</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3969,7 +3969,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div style="display:flex; flex-direction:column; align-items:center; gap:2px; flex:0 0 auto; margin-left:auto;">
       <span id="connStatusBadge" class="online">Online</span>
       <!-- ---------- بہت چھوٹا بلڈ نمبر — Online بیج کے بالکل نیچے، صاف سفید رنگ میں تاکہ آسانی سے پڑھا جا سکے ---------- -->
-      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA260</span>
+      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA261</span>
     </div>
   </div>
 
@@ -36221,9 +36221,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA260'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2811SA261'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill History: Preview shows the full-page bill with Back; Share opens the bill with share options';
+  const UPDATE_NOTE = 'Home: compact top area, full business name, approval + Backup on one line, Shortcuts higher';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -37244,7 +37244,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   function paint(){ try{
     const h = document.getElementById('screen-home'); if(!h) return; let b = document.getElementById('apprSw');
     if(!own() || !aioMultiOn()){ if(b) b.remove(); return; }
-    if(!b){ b = document.createElement('div'); b.id = 'apprSw'; b.setAttribute('role', 'switch'); b.onclick = () => window.setStaffApproval(!on()); h.insertBefore(b, h.firstElementChild); }
+    if(!b){ b = document.createElement('div'); b.id = 'apprSw'; b.setAttribute('role', 'switch'); b.onclick = () => window.setStaffApproval(!on()); const hc = h.querySelector('.homeTopChips'); if(hc) hc.insertBefore(b, hc.firstElementChild); else h.insertBefore(b, h.firstElementChild); }
     const v = on(), html = `<span class="t">🛡️ Staff bills need my approval<small>${v ? 'ON — staff bills wait for you (turning OFF asks your PIN)' : 'OFF — staff bills are saved directly'}</small></span><span class="k"></span>`;
     if(b._h !== html){ b._h = html; b.innerHTML = html; } b.classList.toggle('on', v); b.setAttribute('aria-checked', String(v));
   }catch(e){} }
@@ -39383,6 +39383,40 @@ html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActio
 #invoicePreviewModal.viewOnly .previewActions{display:none !important;}
 #invoicePreviewModal.viewOnly .invoicePreviewScrollArea{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; border-top:0; padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px)); background:#eef5ec;}
 #invoicePreviewModal.viewOnly .invoicePreviewBox canvas{width:100%; background:#fff; border-radius:6px; box-shadow:0 3px 12px rgba(6,78,27,.18);}
+</style>
+
+<style id="aio2811sa261">
+/* AIO2811SA261 — Home: compact top area (no shop picture, full business name, one-line approval + Backup + PIN, slim video pills) so Shortcuts sit higher. Visual only. */
+@media (max-width:860px){
+  /* header: shop picture removed, business name always shown in full */
+  html body.home-active .aioShop{display:none !important;}
+  html body.home-active .topBrandStack{flex:1 1 auto; min-width:0; overflow:visible;}
+  html body.home-active #mobileTopbar #mobileBrandText{display:block !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; max-width:100%; font-size:clamp(14px,4.1vw,18px); line-height:1.1; word-break:normal; overflow-wrap:break-word;}
+  html body.home-active .aioTagline{white-space:nowrap; overflow:hidden;}
+  /* tighter strips under the header */
+  html body.home-active #globalSearchBar{margin:7px 8px 5px;}
+  html body #subStatusStrip{margin:2px 8px 5px; padding:6px 10px;}
+  html body #screen-home{padding-top:2px;}
+  /* one compact row: approval switch + Backup + PIN; video pills below, slim */
+  html body #screen-home .homeTopChips{display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; margin:2px 6px 6px; padding:0;}
+  html body #screen-home .homeTopChips #nearFuturePlansBtn{display:none !important;}
+  html body #screen-home .homeTopChips #apprSw{order:1; flex:1 1 110px; min-width:0; margin:0; padding:5px 9px; gap:8px; min-height:42px; border-radius:14px; box-sizing:border-box;}
+  html body #screen-home .homeTopChips #apprSw .t{font-size:11px; line-height:1.15; font-weight:800; white-space:normal;}
+  html body #screen-home .homeTopChips #apprSw .t small{display:none;}
+  html body #screen-home .homeTopChips #apprSw .k{width:40px; height:23px;}
+  html body #screen-home .homeTopChips #apprSw .k::after{top:3px; left:3px; width:17px; height:17px;}
+  html body #screen-home .homeTopChips #apprSw.on .k::after{left:20px;}
+  html body #screen-home .homeTopChips #homePinLockOffBanner{order:2;}
+  html body #screen-home .homeTopChips #homeBackupChip{order:3;}
+  html body #screen-home .homeTopChips #homePinLockOffBanner,
+  html body #screen-home .homeTopChips #homeBackupChip{flex:0 0 auto; min-height:42px; padding:0 8px; border-radius:14px; font-size:11.5px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;}
+  html body #screen-home .homeTopChips #homePinLockOffBanner[style*="display:none"]{display:none !important;}
+  html body #screen-home .homeTopChips #homeVidIntro,
+  html body #screen-home .homeTopChips #homeVidStaff{order:5; flex:1 1 calc(50% - 3px); min-height:28px; padding:0 8px; font-size:11px; font-weight:700; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;}
+  /* shortcuts closer to the top */
+  html body #screen-home .homeTilesHeader{margin:4px 2px 5px;}
+  html body #screen-home .navGrid{gap:5px 5px; padding:2px 0 8px;}
+}
 </style>
 
 </body>
