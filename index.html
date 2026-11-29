@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU272</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU273</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3957,7 +3957,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU272</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU273</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -27729,14 +27729,15 @@ function selectBillsInDateRange(){
 // ---------- Bulk Delete سے پہلے PIN لازمی — تاکہ غلطی سے/بلا اجازت ڈیلیٹ نہ ہو ----------
 function requestBulkDeleteAuth(){
   if(selectedBillIds.size === 0){ alert('Please select at least one bill to delete.'); return; }
-  // AIO1811WE223 (مالک کا حکم): PIN ختم — دو بار OK، پھر ڈیلیٹ (پرانا PIN والا confirmBulkDeleteWithPin اب استعمال نہیں ہوتا)
+  // AIO2911SU273 (مالک کا حکم، #459): ایڈمن PIN دوبارہ
   const n = selectedBillIds.size;
-  if(!confirm(`Delete ${n} selected bill(s) permanently? This cannot be undone.`)) return;
-  if(!confirm(`Final confirmation — permanently delete ${n} bill(s)?\nPress OK to delete them now.`)) return;
-  invoicesData = invoicesData.filter(inv => !selectedBillIds.has(inv.invoice_id));
-  saveToStorage('invoices', invoicesData);
-  alert(`✅ ${n} bill(s) permanently deleted.`);
-  toggleBulkDeleteMode();
+  secureDeleteConfirm(`${n} selected bill(s)`, 'bills').then(ok => {
+    if(!ok) return;
+    invoicesData = invoicesData.filter(inv => !selectedBillIds.has(inv.invoice_id));
+    saveToStorage('invoices', invoicesData);
+    alert(`✅ ${n} bill(s) permanently deleted.`);
+    toggleBulkDeleteMode();
+  });
 }
 async function confirmBulkDeleteWithPin(){
   const enteredPin = document.getElementById('bulkDeletePinInput').value.trim();
@@ -28130,11 +28131,13 @@ function renderBillHistory(){
 function permanentlyDeleteBill(invoiceId){
   const inv = invoicesData.find(i => i.invoice_id === invoiceId);
   if(!inv) return;
-  if(!confirm(`Permanently delete voided bill ${inv.invoice_no}? This cannot be undone.`)) return;
-  if(!confirm(`Final confirmation — permanently delete bill ${inv.invoice_no}?\nPress OK to delete it now.`)) return;   // AIO1811WE223: دوسرا OK، PIN نہیں
-  invoicesData = invoicesData.filter(i => i.invoice_id !== invoiceId);
-  persistAllData();
-  renderBillHistory();
+  // AIO2911SU273 (مالک کا حکم، ہیلپ ڈیسک #459): بل حذف پر ایڈمن PIN دوبارہ — AIO1811WE223 والا «صرف دو OK» منسوخ
+  secureDeleteConfirm(inv.invoice_no, 'voided bill').then(ok => {
+    if(!ok) return;
+    invoicesData = invoicesData.filter(i => i.invoice_id !== invoiceId);
+    persistAllData();
+    renderBillHistory();
+  });
 }
 
 function adminVoidBill(invoiceId){
@@ -28144,12 +28147,14 @@ function adminVoidBill(invoiceId){
     alert('This bill is already voided. Find it under the 🗑️ Voided tab if you want to permanently delete it.');
     return;
   }
-  if(!confirm('Void this bill? Stock will be restored, any cash/receivable/wallet effects will be reversed, and it will move out of the main list into the 🗑️ Voided tab.')) return;
-  if(!confirm(`Final confirmation — delete bill ${inv.invoice_no}?\nPress OK to delete it now.`)) return;   // AIO1811WE223: دوسرا OK، PIN نہیں
-  executeVoidBill(inv);
-  persistAllData();
-  renderBillHistory();
-  alert('✅ Bill voided — stock and any cash/receivable/wallet effects have been reversed.');
+  // AIO2911SU273 (مالک کا حکم، #459): ایڈمن PIN
+  secureDeleteConfirm(inv.invoice_no, 'bill', '<div style="font-size:12.5px;color:#64748b;">Stock will be restored and cash / receivable / wallet effects reversed. It moves to the 🗑️ Voided tab.</div>').then(ok => {
+    if(!ok) return;
+    executeVoidBill(inv);
+    persistAllData();
+    renderBillHistory();
+    alert('✅ Bill voided — stock and any cash/receivable/wallet effects have been reversed.');
+  });
 }
 
 // ---------- AIOTEST25: adminVoidBill کے confirm/alert سے الگ کر کے — تاکہ یہی اصل حساب کتاب Salesman کی منظور شدہ
@@ -36302,9 +36307,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU272'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU273'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill notes are back: every bill in Bill History now shows its saved notes directly under the bill — tap a note to read or add more. No notes were lost.';
+  const UPDATE_NOTE = 'Bill notes also show again when you open a bill from Bill History, and deleting a bill (single, voided or bulk) now needs the Admin PIN again.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -37358,7 +37363,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     if(!h.length) return Promise.resolve(true);
     return askPin('🔐 Admin PIN required', 'Deleting needs the Admin PIN, so nothing is removed by mistake or without permission.', h);
   };
-  const DEL = [['deleteRecNote'], ['deleteExpenseEntry'], ['deletePendingPurchaseOrder', 'renderPurchaseOrdersScreen'],   /* AIO1811WE223 (مالک کا حکم): بل ڈیلیٹ پر PIN نہیں — دو بار OK (permanentlyDeleteBill / adminVoidBill / bulk) */
+  const DEL = [['deleteRecNote'], ['deleteExpenseEntry'], ['deletePendingPurchaseOrder', 'renderPurchaseOrdersScreen'],   /* AIO2911SU273: بل حذف پر PIN دوبارہ (secureDeleteConfirm خود) — پرانا: AIO1811WE223 (مالک کا حکم): بل ڈیلیٹ پر PIN نہیں — دو بار OK (permanentlyDeleteBill / adminVoidBill / bulk) */
     ['deleteVariantBatch'], ['deleteAdvanceOrder'], ['deleteDiaryEntry'], ['deleteDiaryHistoryLine'], ['deletePaymentAccount'], ['deleteSupplierBankAccount'], ['deleteReplyTemplate'], ['deleteUser']];
   DEL.forEach(([n, after]) => {
     const orig = window[n]; if(typeof orig !== 'function' || orig._delGate) return;
@@ -39460,7 +39465,6 @@ html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActio
 #invoicePreviewModal.viewOnly .previewHeader span[onclick="closeInvoicePreview()"]{font-size:0; display:inline-flex !important; align-items:center; justify-content:center; min-height:38px; padding:0 14px; border-radius:999px; background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.55);}
 #invoicePreviewModal.viewOnly .previewHeader span[onclick="closeInvoicePreview()"]::after{content:'← Back'; font-size:14px; font-weight:800; color:#fff;}
 #invoicePreviewModal.viewOnly .previewStyleControls,
-#invoicePreviewModal.viewOnly #invNotesStrip,
 #invoicePreviewModal.viewOnly .previewActions{display:none !important;}
 #invoicePreviewModal.viewOnly .invoicePreviewScrollArea{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; border-top:0; padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px)); background:#eef5ec;}
 #invoicePreviewModal.viewOnly .invoicePreviewBox canvas{width:100%; background:#fff; border-radius:6px; box-shadow:0 3px 12px rgba(6,78,27,.18);}
