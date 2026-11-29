@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA265</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU266</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3941,9 +3941,10 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
 
   <!-- ---------- ◀ Back / 🏠 Home / ▶ Forward — ہر صفحے پر (Home کے علاوہ)، نیچے وسط میں کمپیکٹ بار ---------- -->
   <div class="navArrowBar" id="navArrowBar">
-    <button id="navBackBtn" onclick="goBack()" title="Back">◀</button>
-    <button id="navHomeBtn" onclick="goTo('home')" title="Go to Home">🏠</button>
-    <button id="navForwardBtn" onclick="goForward()" title="Forward">▶</button>
+    <!-- AIO2911SU266: ہوم کی نچلی بار جیسی پوری سبز پٹی — آئیکن + نام؛ فنکشن وہی (goBack / goTo('home') / goForward) -->
+    <button id="navBackBtn" onclick="goBack()" title="Back"><svg class="nab266" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="nal266">Back</span></button>
+    <button id="navHomeBtn" onclick="goTo('home')" title="Go to Home"><svg class="nab266" viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.5H5V20h5v-5.5h4V20h5v-8.5h2.5z"/></svg><span class="nal266">Home</span></button>
+    <button id="navForwardBtn" onclick="goForward()" title="Forward"><svg class="nab266" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span class="nal266">Forward</span></button>
   </div>
 
   <!-- ---------- MOBILE TOPBAR (صرف چھوٹی اسکرین پر نظر آتی ہے) ---------- -->
@@ -3956,7 +3957,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA265</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU266</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36299,9 +36300,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA265'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU266'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Home: compact top area, full business name, approval + Backup on one line, Shortcuts higher';
+  const UPDATE_NOTE = 'Inner pages now match Home: emerald header with gold line, full-width bottom bar (Back · Home · Forward), Home background, page titles with Home-style icon boxes';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39751,6 +39752,101 @@ html body #screen-billsettings #barcodeLabelPreviewCanvas{border:1.5px solid var
 #invoicePreviewModal.viewOnly.bhFull .previewHeader strong::after{content:attr(data-t);}
 </style>
 
+<style id="aioInner266">
+/* AIO2911SU266 — Stage 1: inner pages get the approved Home identity — header, toolbar, page ground and bottom bar.
+   Visual only: IDs, onclick handlers, data and logic untouched. Home screen itself untouched. */
+@media (max-width:860px){
+  html body:not(.home-active){--aioTopH:62px;}
+  /* Header: one clean emerald block (header + toolbar) ending in a gold line, like Home */
+  html body:not(.home-active) #mobileTopbar{gap:10px; padding:0 12px; box-shadow:none !important; border-bottom:0;
+    background:radial-gradient(120% 160% at 85% 0%, rgba(255,255,255,.14), transparent 55%), linear-gradient(115deg,#04431a 0%,#0b6a25 55%,#15913a 100%) !important;}
+  html body:not(.home-active) #hamburgerBtn{width:40px; height:40px; border-radius:12px; background:rgba(255,255,255,.16); border:1.5px solid rgba(255,255,255,.35); color:#fff; font-size:20px; box-shadow:0 2px 6px rgba(0,0,0,.2);}
+  html body:not(.home-active) #topVersionBadge{display:none !important;}
+  html body:not(.home-active) .topBrandStack{display:flex; flex-direction:column; justify-content:center; gap:1px; min-width:0; overflow:hidden;}
+  html body:not(.home-active) .appNameTag{font-size:13px !important; font-weight:800 !important; color:#fff !important; line-height:1.15 !important; letter-spacing:.2px;}
+  html body:not(.home-active) #mobileTopbar #mobileBrandText{font-size:17px !important; font-weight:800 !important; color:#ffd84a !important; line-height:1.2 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+  html body:not(.home-active) #globalSearchBar{background:linear-gradient(115deg,#0b6a25 0%,#0e7a2c 60%,#15913a 100%) !important; border:0 !important;
+    border-bottom:3px solid var(--aioGold,#d9ad35) !important; border-radius:0 0 18px 18px; box-shadow:0 6px 14px rgba(6,78,27,.28) !important; z-index:5;}
+  /* Page ground: same soft emerald-to-white canvas as Home; screens sit directly on it */
+  html body:not(.home-active) #mainArea{background:linear-gradient(180deg,#eaf6e6 0%,#f8fcf6 220px,#fff 100%) !important; padding:12px 8px 100px !important;}
+  html body:not(.home-active) #mainArea > .screen.active{background:transparent !important; padding:0 0 24px !important; box-shadow:none !important; border:0 !important;}
+  html body.billing-active #mainArea{padding-bottom:160px !important;}
+  /* Bottom bar: full-width emerald bar with gold top line — same as Home's bar */
+  html body #app #navArrowBar.navArrowBar{position:fixed; left:0 !important; right:0 !important; bottom:0 !important; top:auto; transform:none !important; width:auto; z-index:700;
+    height:calc(62px + env(safe-area-inset-bottom,0px)); padding:0 0 env(safe-area-inset-bottom,0px) !important; gap:0 !important; margin:0;
+    background:linear-gradient(180deg,#0e7a2c 0%,#064e1b 100%) !important; border:0 !important; border-top:2px solid var(--aioGold,#d9ad35) !important;
+    border-radius:22px 22px 0 0 !important; box-shadow:0 -4px 16px rgba(6,78,27,.35) !important; align-items:stretch; justify-content:stretch;}
+  html body #app #navArrowBar button{flex:1 1 0; min-width:0; width:auto !important; height:auto !important; border-radius:0 !important; margin:0; padding:0 !important;
+    background:none !important; border:0 !important; box-shadow:none !important; color:#fff !important; font-size:11.5px !important; font-weight:600; font-family:Inter,Arial,sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; position:relative; -webkit-tap-highlight-color:transparent; transform:none !important;}
+  html body #app #navArrowBar button + button{border-left:1px solid rgba(255,255,255,.22) !important;}
+  html body #app #navArrowBar #navHomeBtn{color:#ffd84a !important;}
+  html body #app #navArrowBar #navHomeBtn::after{content:''; position:absolute; bottom:4px; left:30%; right:30%; height:4px; border-radius:4px; background:var(--aioGold,#d9ad35);}
+  html body #app #navArrowBar button:active{background:rgba(255,255,255,.1) !important;}
+  html body #app #navArrowBar button:disabled{opacity:.38 !important; background:none !important;}
+  html body #app #navArrowBar .nab266{display:block; flex:0 0 auto;}
+  html body #app #navArrowBar .nal266{display:block; line-height:1.1;}
+  /* Cart bars sit just above the bottom bar */
+  html body .floatingCartBar{bottom:calc(70px + env(safe-area-inset-bottom,0px)) !important; left:10px !important; right:10px !important;}
+}
+/* Desktop / Chromebook: same bottom bar look inside the main area (sidebar stays) */
+@media (min-width:861px){
+  html body #mainArea{background:linear-gradient(180deg,#eaf6e6 0%,#f8fcf6 260px,#fff 100%);}
+  html body #app #navArrowBar button{font-size:0;}
+  html body #app #navArrowBar .nal266{display:none;}
+  html body #app #navArrowBar .nab266{width:20px; height:20px;}
+}
+</style>
+<style id="aioKit267">
+/* AIO2911SU266 — Stage 2: shared page kit for inner screens (Home look): page title with the same dark-green vector icon box as Home shortcuts,
+   gold accent line, white cards, pill tabs. Visual only — IDs / handlers / data untouched. Home, Advance Orders and Bill & Print Settings keep their own approved design. */
+html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker):not(#screen-billsettings) .pageTitle.pt266{
+  display:flex !important; align-items:center; gap:11px; min-height:58px; padding:9px 14px 9px 10px !important; margin:0 0 12px !important;
+  background:#fff !important; border:1px solid #d9e8d9 !important; border-bottom:3px solid #0e7a2c !important; border-radius:16px !important;
+  box-shadow:0 4px 14px rgba(6,78,27,.08) !important; color:#10331c !important; font-size:19px !important; font-weight:800 !important; line-height:1.2 !important; position:relative; overflow:hidden;}
+html body .screen .pageTitle.pt266::after{content:''; position:absolute; left:0; bottom:0; width:72px; height:3px; background:var(--aioGold,#d9ad35); border-radius:0 3px 3px 0;}
+html body .screen .pageTitle.pt266 .pti266{flex:0 0 40px; width:40px; height:40px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; position:relative; overflow:hidden; color:#fff;
+  background:linear-gradient(160deg,#16913a 0%,#064e1b 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -4px 8px rgba(0,0,0,.22) inset,0 6px 12px -5px rgba(6,78,27,.55);}
+html body .screen .pageTitle.pt266 .pti266::before{content:''; position:absolute; left:0; right:0; top:0; height:45%; background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0)); pointer-events:none;}
+html body .screen .pageTitle.pt266 .pti266 svg{width:70%; height:70%; display:block; filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.38)); overflow:visible;}
+html body .screen .pageTitle.pt266 .pti266.em{font-size:22px; line-height:1;}
+html body .screen .pageTitle.pt266 .ptt266{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+</style>
+<script id="aioKit267js">
+/* AIO2911SU266: page titles get the Home shortcut icon (NAV_SVG via navSvgIcon) in a dark-green box; the emoji is removed from view only.
+   Idempotent — if a screen rewrites its title text, it is re-wrapped on the next pass. */
+(function(){
+  var MAP = {billing:4, billhistory:3, products:13, categories:5, stockadjustment:18, purchaseorders:14, payments:12, recovery:23, expenditure:8,
+    dashboard:7, trends:20, mydiary:10, myaccount:9, users:21, settings:17};
+  function svgFor(id){ try{ var it = (typeof navItemById === 'function') ? navItemById(id) : null; if(it){ var x = navSvgIcon(it); if(x && /<svg/.test(x)) return x; } }catch(e){} return ''; }
+  function strip(t){ return String(t || '').replace(/^[^A-Za-z0-9(]+/, '').trim(); }
+  function one(el, scr){
+    if(!el || el.closest('#screen-billsettings')) return;
+    var ico = el.querySelector(':scope > .pti266'), txt = el.querySelector(':scope > .ptt266');
+    var raw = (txt && ico) ? null : el.textContent;
+    if(raw === null && el.childNodes.length === 2) return;   /* already wrapped and untouched */
+    var label = raw !== null ? raw : el.textContent;
+    var emo = (String(label).match(/^[^A-Za-z0-9(]+/) || [''])[0].trim();
+    var id = MAP[scr]; if(scr === 'parties'){ id = /supplier/i.test(label) ? 19 : 6; }
+    var svg = id ? svgFor(id) : '';
+    el.classList.add('pt266');
+    el.innerHTML = '<span class="pti266' + (svg ? '' : ' em') + '" aria-hidden="true">' + (svg || emo || '•') + '</span><span class="ptt266"></span>';
+    el.querySelector('.ptt266').textContent = strip(label);
+  }
+  function run(){
+    try{
+      document.querySelectorAll('.screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker):not(#screen-billsettings) .pageTitle').forEach(function(el){
+        var sc = el.closest('.screen'); if(!sc || el.closest('.modalOverlay,.modalBox')) return; one(el, String(sc.id).replace('screen-', ''));
+      });
+    }catch(e){}
+  }
+  var mo = new MutationObserver(function(){ clearTimeout(run.t); run.t = setTimeout(run, 60); });
+  function start(){ run(); var m = document.getElementById('mainArea'); if(m) mo.observe(m, { childList: true, subtree: true, characterData: true }); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  setTimeout(run, 1500);
+})();
+</script>
 </body>
 
 </html>
