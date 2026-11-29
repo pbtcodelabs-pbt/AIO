@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU271</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU272</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3957,7 +3957,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU271</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU272</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -28118,6 +28118,7 @@ function renderBillHistory(){
         <span class="bhMid"><b class="bhName"><bdi>${custName}</bdi></b><small>${dShort}${inv.edited_at ? ' · ✏️' : ''}</small></span>
         <span class="bhPay ${payCls}"><b>Rs. ${inv.grand_total.toLocaleString()}</b><em>${payTail}</em></span>
       </div>
+      ${(() => { const L = recNotesList(inv); return L.length ? `<div class="bhNotes" onclick="event.stopPropagation(); openRecNotes('inv', ${inv.invoice_id})">${L.slice(-3).map(n => `<div class="bhNt">📝 ${recNoteLine(n)}</div>`).join('')}${L.length > 3 ? `<div class="bhNt more">+${L.length - 3} more</div>` : ''}</div>` : ''; })()}
     </div>
   `;}).join('');
   updateBillFilterBadge();
@@ -36301,9 +36302,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU271'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU272'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'No capsule style anywhere: cart rows, purchase order rows, advance order cards, payment modes, quantity and save buttons are now flat white cards with green buttons like Home';
+  const UPDATE_NOTE = 'Bill notes are back: every bill in Bill History now shows its saved notes directly under the bill — tap a note to read or add more. No notes were lost.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40032,6 +40033,14 @@ html body .saGroupPill{background:linear-gradient(180deg,#ffe066,#e8b923) !impor
 /* Recovery / Dashboard کے سر: موٹا نچلا کنارہ نہیں */
 html body #screen-recovery .drHead{border-bottom-width:1px !important;}
 html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !important; border-top:3px solid var(--aioGold,#d9ad35) !important;}
+</style>
+<style id="aioNotes272">
+/* AIO2911SU272 (ہیلپ ڈیسک #458 / #470): بل ہسٹری کی ہر قطار میں نوٹ ہمیشہ نظر — دبائیں تو نوٹ کا پاپ اپ (لکھیں / دیکھیں) */
+#billHistoryWrap .bhRow{flex-wrap:wrap}
+#billHistoryWrap .bhNotes{display:block;width:auto;margin:0 12px 9px;padding:5px 9px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;cursor:pointer;box-sizing:border-box}
+#billHistoryWrap .bhNt{font-size:12.5px;line-height:1.5;color:#78350f;font-weight:600;overflow-wrap:anywhere}
+#billHistoryWrap .bhNt small{color:#b45309;font-weight:800;margin-inline-end:6px}
+#billHistoryWrap .bhNt.more{font-size:11.5px;color:#b45309}
 </style>
 </body>
 
