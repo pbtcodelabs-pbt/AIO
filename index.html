@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA261</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA262</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3950,11 +3950,13 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
   <div id="mobileTopbar">
     <button id="hamburgerBtn" onclick="toggleSidebar()">☰</button>
     <!-- AIO2811SA250 (#456): ایپ کا اصل آئیکن (icon-192.png، جیسا ہے ویسا) -->
-    <span class="aioTbLogo"><img src="icon-192.png" alt="AIO POS" width="44" height="44" onerror="this.style.display='none';this.parentNode.classList.add('noimg')"><span class="aioTbLogoTx">AIO<small>POS</small></span></span>
+    <span class="shopTbLogo" id="shopTbLogo" onclick="triggerBusinessLogoUpload()" title="Shop logo"><img id="shopTbLogoImg" alt="" style="display:none;"><span class="shopTbLogoPh" id="shopTbLogoPh">🏪</span><button type="button" class="shopTbLogoEdit admin-only" onclick="event.stopPropagation(); triggerBusinessLogoUpload()" title="Edit shop logo" aria-label="Edit shop logo">✏️</button></span>
     <span class="aioTbDivider"></span>
     <!-- AIO1310TU044: ایپ کا نام (AIO POS / AIO POS DIRECT) دکان کے نام کے اوپر چھوٹا سا — پتا رہے کون سی ایپ کھلی ہے -->
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
+      <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA262</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -3968,8 +3970,8 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     </div>
     <div style="display:flex; flex-direction:column; align-items:center; gap:2px; flex:0 0 auto; margin-left:auto;">
       <span id="connStatusBadge" class="online">Online</span>
-      <!-- ---------- بہت چھوٹا بلڈ نمبر — Online بیج کے بالکل نیچے، صاف سفید رنگ میں تاکہ آسانی سے پڑھا جا سکے ---------- -->
-      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA261</span>
+      
+      
     </div>
   </div>
 
@@ -4078,8 +4080,6 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
         <button type="button" id="homePinLockOffBanner" class="admin-only" style="display:none;" onclick="openActivatePinLockModal()" title="PIN Lock is OFF — tap to turn on">🔓 PIN: OFF</button>
         <button type="button" id="homeBackupChip" class="admin-only" onclick="backupToGoogleDrive()" title="Backup now">💾 Backup</button>
         <button type="button" id="nearFuturePlansBtn" onclick="openNearFuturePlansModal()" title="Near Future Plans">🚀 Future Plans</button>
-        <button type="button" id="homeVidIntro" onclick="openIntroVideo(null, 'intro')" title="What AIO POS can do">🎬 AIO POS video</button>
-        <button type="button" id="homeVidStaff" onclick="openIntroVideo(null, 'staff')" title="Connect more phones to one business">📱 Multi-phone video</button>
       </div>
 
       <!-- ---------- 🏪 HOME BUSINESS CARD ---------- -->
@@ -10644,6 +10644,11 @@ function renderHomeBusinessCard(){
   document.getElementById('hbcOwnerName').style.display = s.ownerName ? 'block' : 'none';
   document.getElementById('hbcPhone').style.display = s.businessPhone ? 'block' : 'none';
 
+  // AIO2811SA262: دکان کا لوگو ہیڈر کی بائیں جگہ پر
+  try{
+    const tl = document.getElementById('shopTbLogo'), ti = document.getElementById('shopTbLogoImg'), tp = document.getElementById('shopTbLogoPh');
+    if(tl && ti && tp){ if(s.businessLogo){ ti.src = s.businessLogo; ti.style.display = 'block'; tp.style.display = 'none'; tl.classList.add('has'); } else { ti.removeAttribute('src'); ti.style.display = 'none'; tp.style.display = ''; tl.classList.remove('has'); } }
+  }catch(e){}
   const logoImg = document.getElementById('hbcLogoImg');
   const placeholder = document.getElementById('hbcLogoPlaceholder');
   if(s.businessLogo){
@@ -10695,6 +10700,7 @@ function handleBusinessLogoUpload(event){
       const size = 200;
       canvas.width = size; canvas.height = size;
       const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
       const scale = Math.max(size / img.width, size / img.height);
       const x = (size - img.width * scale) / 2;
       const y = (size - img.height * scale) / 2;
@@ -36221,7 +36227,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA261'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2811SA262'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
   const UPDATE_NOTE = 'Home: compact top area, full business name, approval + Backup on one line, Shortcuts higher';
   const UPD_KEY = 'aioUpdateFromVersion';
@@ -39416,6 +39422,38 @@ html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActio
   /* shortcuts closer to the top */
   html body #screen-home .homeTilesHeader{margin:4px 2px 5px;}
   html body #screen-home .navGrid{gap:5px 5px; padding:2px 0 8px;}
+}
+</style>
+
+<style id="aio2811sa262">
+/* AIO2811SA262 — Home: AIO badge replaced by the shop's own logo slot (light ✏️ edit button), "Online" word removed (shows only when Offline), version number moved under "AIO POS", both video buttons removed, slimmer approval row moved up. Visual only. */
+.shopTbLogo{position:relative; flex:0 0 auto; width:34px; height:34px; border-radius:10px; display:none; align-items:center; justify-content:center; background:rgba(255,255,255,.12); border:1.5px dashed rgba(255,255,255,.45); box-sizing:border-box; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+.shopTbLogo.has{border:none; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.30), 0 0 0 1.5px rgba(255,255,255,.35);}
+.shopTbLogo img{width:100%; height:100%; object-fit:cover; border-radius:inherit; display:block;}
+.shopTbLogoPh{font-size:20px; line-height:1; opacity:.75;}
+.shopTbLogoEdit{display:none; position:absolute; right:-5px; bottom:-5px; width:20px; height:20px; padding:0; border:none; border-radius:50%; background:rgba(255,255,255,.85); color:#064e1b; font-size:10px; line-height:20px; text-align:center; opacity:.8; box-shadow:0 1px 3px rgba(0,0,0,.3); cursor:pointer;}
+html body.home-active .shopTbLogo{display:inline-flex; width:58px; height:58px; border-radius:15px;}
+html body.home-active .shopTbLogoEdit{display:block;}
+html body.home-active .shopTbLogoPh{font-size:28px;}
+html body:not(.home-active) .shopTbLogo.has{display:inline-flex;}
+/* Online word removed; only a red Offline badge appears when there is no internet */
+html body #mobileTopbar #connStatusBadge.online{display:none !important;}
+/* version number directly under the "AIO POS" name */
+html body #mobileTopbar .topVerUnderName{display:block; font-size:9.5px; line-height:1.1; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; margin:1px 0 2px; align-self:flex-start;}
+@media (max-width:860px){
+  /* slimmer approval row, tighter gaps so shortcuts sit higher */
+  html body #globalSearchBar{margin-bottom:3px;}
+  html body #subStatusStrip{margin:1px 8px 3px; padding:4px 10px;}
+  html body #screen-home .homeTopChips{gap:5px; margin:0 6px 3px;}
+  html body #screen-home .homeTopChips #apprSw{padding:2px 8px; min-height:30px; gap:6px; border-radius:11px; border-width:1px;}
+  html body #screen-home .homeTopChips #apprSw .t{font-size:10.5px; line-height:1.1;}
+  html body #screen-home .homeTopChips #apprSw .k{width:34px; height:19px;}
+  html body #screen-home .homeTopChips #apprSw .k::after{top:2.5px; left:2.5px; width:14px; height:14px;}
+  html body #screen-home .homeTopChips #apprSw.on .k::after{left:17.5px;}
+  html body #screen-home .homeTopChips #homePinLockOffBanner,
+  html body #screen-home .homeTopChips #homeBackupChip{min-height:30px; padding:0 7px; border-radius:11px; font-size:10.5px;}
+  html body #screen-home .homeTilesHeader{margin:2px 2px 3px;}
+  html body #screen-home .navGrid{gap:4px 5px;}
 }
 </style>
 
