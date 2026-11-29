@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA259</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA260</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3969,7 +3969,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div style="display:flex; flex-direction:column; align-items:center; gap:2px; flex:0 0 auto; margin-left:auto;">
       <span id="connStatusBadge" class="online">Online</span>
       <!-- ---------- بہت چھوٹا بلڈ نمبر — Online بیج کے بالکل نیچے، صاف سفید رنگ میں تاکہ آسانی سے پڑھا جا سکے ---------- -->
-      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA259</span>
+      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA260</span>
     </div>
   </div>
 
@@ -28025,7 +28025,7 @@ function renderBillHistory(){
         <div class="capBox cbAmt ${due > 0 ? 'due' : ''}"><b>Rs. ${inv.grand_total.toLocaleString()}</b><small>${due > 0 ? `⏳ Due ${due.toLocaleString()}` : '✅ Clear'}</small></div>
       </div>
       <div class="billActions cbActs">
-        <button class="btnPrint" onclick="openInvoicePreview(${inv.invoice_id})">🖨️ Print</button>
+        <button class="btnPrint" onclick="openInvoicePreviewOnly(${inv.invoice_id})">👁️ Preview</button>
         <button class="btnWhatsapp" onclick="openInvoicePreview(${inv.invoice_id})">📱 Share</button>
         <button class="btnPrint noteChip" onclick="openRecNotes('inv', ${inv.invoice_id})">📝 Note</button>
         ${isAdmin ? (inv.status === 'voided' ? `
@@ -29059,6 +29059,7 @@ async function renderInvoiceToA4Canvas(invoice, highlightMatchKey = null){
 // ---------- highlightMatchKey (اختیاری) دیا گیا ہو تو بل کے اندر اسی آئٹم کی لائن ہائی لائٹ کر کے دکھائی جائے گی
 // (مثلاً 🔁 Sale Record لسٹ سے "👁 Preview" دبانے پر — تاکہ فوراً نظر آ جائے کہ یہ آئٹم اس بل میں کس ریٹ پر تھا) ----------
 let currentPreviewHighlightKey = null;
+function openInvoicePreviewOnly(invoiceId){ window.__bhPreviewOnly = true; openInvoicePreview(invoiceId); }
 function openInvoicePreview(invoiceId, highlightMatchKey){
   const inv = invoicesData.find(i => i.invoice_id === invoiceId);
   if(!inv) return;
@@ -29070,6 +29071,8 @@ function openInvoicePreview(invoiceId, highlightMatchKey){
   // وجہ: کچھ Android WebView ورژنز میں اگر canvas ابھی display:none والدین کے اندر ہو تو ڈرائنگ
   // صحیح طرح پینٹ نہیں ہوتی (خالی سفید نظر آتا ہے)۔ requestAnimationFrame کچھ WebViews میں کافی نہیں،
   // اس لیے تھوڑی زیادہ تاخیر (setTimeout) دی ہے تاکہ لے آؤٹ مکمل ہو چکا ہو۔
+  document.getElementById('invoicePreviewModal').classList.toggle('viewOnly', window.__bhPreviewOnly === true); // AIO2811SA260: «Preview» = صاف پورا صفحہ بل، «Share» = پوری شیٹ شیئر آپشنز کے ساتھ
+  window.__bhPreviewOnly = false;
   document.getElementById('invoicePreviewModal').classList.add('show');
   const doRender = () => {
     if(AppState.settings.invoiceStyle === 'a4') renderInvoiceToA4Canvas(inv, currentPreviewHighlightKey);
@@ -36218,9 +36221,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA259'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2811SA260'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill History redesigned: clean filters, summary, bill cards and action buttons matching the Home design';
+  const UPDATE_NOTE = 'Bill History: Preview shows the full-page bill with Back; Share opens the bill with share options';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39361,6 +39364,25 @@ html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActio
 @media (min-width:600px){
   html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs{grid-template-columns:repeat(6,minmax(0,1fr));}
 }
+</style>
+
+<style id="aio2811sa260">
+/* AIO2811SA260 — Bill History: «Preview» = clean full-page bill (no share/print/style controls, with Back); «Share» keeps the full sheet with share options. */
+#invoicePreviewModal.viewOnly{padding:0 !important; align-items:stretch !important; justify-content:stretch !important; background:#e9f2e6 !important; z-index:100100 !important;}
+#invoicePreviewModal.viewOnly .invoicePreviewBox{width:100vw !important; max-width:none !important; height:100vh; height:100dvh; max-height:none !important; border-radius:0 !important; background:#eef5ec; box-shadow:none;}
+#invoicePreviewModal.viewOnly .previewHeader{flex:0 0 auto; padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px; background:linear-gradient(115deg,#04431a 0%,#0b6a25 55%,#15913a 100%); border-bottom:3px solid #e9b82a; color:#fff; gap:10px;}
+#invoicePreviewModal.viewOnly .previewHeader strong{font-size:0; flex:1 1 auto;}
+#invoicePreviewModal.viewOnly .previewHeader strong::after{content:'🧾 Bill Preview'; font-size:16px; font-weight:800; color:#fff;}
+#invoicePreviewModal.viewOnly .previewHeader>div{order:-1; flex:0 0 auto;}
+#invoicePreviewModal.viewOnly #previewEditBillBtn,
+#invoicePreviewModal.viewOnly .previewHeader>div>span:not([onclick="closeInvoicePreview()"]){display:none !important;}
+#invoicePreviewModal.viewOnly .previewHeader span[onclick="closeInvoicePreview()"]{font-size:0; display:inline-flex !important; align-items:center; justify-content:center; min-height:38px; padding:0 14px; border-radius:999px; background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.55);}
+#invoicePreviewModal.viewOnly .previewHeader span[onclick="closeInvoicePreview()"]::after{content:'← Back'; font-size:14px; font-weight:800; color:#fff;}
+#invoicePreviewModal.viewOnly .previewStyleControls,
+#invoicePreviewModal.viewOnly #invNotesStrip,
+#invoicePreviewModal.viewOnly .previewActions{display:none !important;}
+#invoicePreviewModal.viewOnly .invoicePreviewScrollArea{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; border-top:0; padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px)); background:#eef5ec;}
+#invoicePreviewModal.viewOnly .invoicePreviewBox canvas{width:100%; background:#fff; border-radius:6px; box-shadow:0 3px 12px rgba(6,78,27,.18);}
 </style>
 
 </body>
