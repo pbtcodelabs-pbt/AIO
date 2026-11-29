@@ -28109,7 +28109,8 @@ function renderBillHistory(){
     const dateTxt = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
     const due = inv.status === 'voided' ? 0 : getInvoiceAmountDue(inv);
     const custName = String(inv.customer_name || '').replace(/</g,'&lt;');
-    const dShort = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'}) + (inv.sold_by ? ' · Sold by: ' + String(inv.sold_by).replace(/&/g,'&amp;').replace(/</g,'&lt;') : '');
+    const dShort = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
+    const soldBy = inv.sold_by ? String(inv.sold_by).replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';   /* AIO3011MO277 (#488): Sold by الگ لائن میں — رقم کے ساتھ نہیں دبتا */
     const bulkOn = isAdmin && bulkDeleteMode;
     // ---------- پیمنٹ کا لمبا کیپسول: رقم + طریقہ (Cash/Bank/Easypaisa…) + بقایا ہو تو وہ ----------
     let modeTxt = '';
@@ -28124,7 +28125,7 @@ function renderBillHistory(){
       <div class="bhHead" onclick="openBillFromHistory(${inv.invoice_id})">
         ${bulkOn ? `<input type="checkbox" class="billCheckbox" data-invoice-id="${inv.invoice_id}" ${selectedBillIds.has(inv.invoice_id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleBillSelection(${inv.invoice_id}, this.checked)">` : ''}
         <span class="bhNo">${String(inv.invoice_no || '').replace(/^bill\s*/i,'')}</span>
-        <span class="bhMid"><b class="bhName"><bdi>${custName}</bdi></b><small>${dShort}${inv.edited_at ? ' · ✏️' : ''}</small></span>
+        <span class="bhMid"><b class="bhName"><bdi>${custName}</bdi></b><small>${dShort}${inv.edited_at ? ' · ✏️' : ''}</small>${soldBy ? `<small class="bhBy">👤 Sold by: <b>${soldBy}</b></small>` : ''}</span>
         <span class="bhPay ${payCls}"><b>Rs. ${inv.grand_total.toLocaleString()}</b><em>${payTail}</em></span>
       </div>
       ${(() => { const L = recNotesList(inv); return L.length ? `<div class="bhNotes" onclick="event.stopPropagation(); openRecNotes('inv', ${inv.invoice_id})">${L.slice(-3).map(n => `<div class="bhNt">📝 ${recNoteLine(n)}</div>`).join('')}${L.length > 3 ? `<div class="bhNt more">+${L.length - 3} more</div>` : ''}</div>` : ''; })()}
@@ -36315,9 +36316,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU276'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO3011MO277'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'بل ہسٹری میں ہر بل پر اب "Sold by" (کس نے بل بنایا) کا نام نظر آتا ہے۔';
+  const UPDATE_NOTE = 'Bill History: "Sold by" now on its own line; customer name, amount and Due / payment badge no longer cut off.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40056,6 +40057,17 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 #billHistoryWrap .bhNt{font-size:12.5px;line-height:1.5;color:#78350f;font-weight:600;overflow-wrap:anywhere}
 #billHistoryWrap .bhNt small{color:#b45309;font-weight:800;margin-inline-end:6px}
 #billHistoryWrap .bhNt.more{font-size:11.5px;color:#b45309}
+</style>
+<style id="aio488">
+/* AIO3011MO277 (#488): بل ہسٹری کی قطار — نام دو لائن تک، Sold by الگ لائن، رقم کے نیچے حالت (Due / Net Cash) پوری، کٹے بغیر */
+#billHistoryWrap .bhHead{align-items:flex-start}
+#billHistoryWrap .bhName{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.25}
+#billHistoryWrap .bhMid small.bhBy{font-size:11px; color:#1d4ed8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+#billHistoryWrap .bhMid small.bhBy b{font-weight:800}
+#billHistoryWrap .bhPay{flex-direction:column; align-items:flex-end; gap:3px; border-radius:12px; padding:5px 7px; max-width:44%; white-space:normal}
+#billHistoryWrap .bhPay b{white-space:nowrap}
+#billHistoryWrap .bhPay em{max-width:none; overflow:visible; white-space:nowrap; font-size:10px}
+#billHistoryWrap .bhNo{align-self:center}
 </style>
 </body>
 
