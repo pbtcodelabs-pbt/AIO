@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA258</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA259</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3969,7 +3969,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div style="display:flex; flex-direction:column; align-items:center; gap:2px; flex:0 0 auto; margin-left:auto;">
       <span id="connStatusBadge" class="online">Online</span>
       <!-- ---------- بہت چھوٹا بلڈ نمبر — Online بیج کے بالکل نیچے، صاف سفید رنگ میں تاکہ آسانی سے پڑھا جا سکے ---------- -->
-      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA258</span>
+      <span id="topVersionBadge" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA259</span>
     </div>
   </div>
 
@@ -36218,9 +36218,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA258'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2811SA259'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Home shortcuts redesigned: bigger icons and clearer text to match the approved home design';
+  const UPDATE_NOTE = 'Bill History redesigned: clean filters, summary, bill cards and action buttons matching the Home design';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39279,6 +39279,87 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
   html body.home-active .aioTagline{font-size:clamp(7.6px,2.0vw,10.5px); letter-spacing:-.15px; text-overflow:clip;}
   html body.home-active .topBrandStack{min-width:0; flex:1 1 auto; overflow:hidden;}
   html body.home-active #connStatusBadge.online{font-size:12.5px; padding:3px 9px;}
+}
+</style>
+
+<style id="aio2811sa259">
+/* AIO2811SA259 — Bill History redesign (visual only). Same emerald/white/gold identity as the approved Home. IDs, handlers and logic untouched. */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD){--bhInk:#10331c; --bhMuted:#5d7364; --bhLine:#d3e6cf; --bhG1:#064e1b; --bhG2:#0e7a2c; --bhG3:#19a03a; --bhGold:#e9b82a; background:linear-gradient(180deg,#eaf6e6 0,#f6fbf4 200px,#fbfdfa 100%); padding:8px 8px 96px;}
+/* ---------- Title ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD)>.pageTitle{min-height:48px; padding:9px 14px; margin:0 0 10px; border:1px solid var(--bhLine); border-bottom:3px solid var(--bhGold); border-radius:16px; background:linear-gradient(180deg,#fff,#f1faee); box-shadow:0 3px 10px rgba(6,78,27,.10); font-size:18px; font-weight:800; color:var(--bhInk);}
+/* ---------- Status tabs ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billStatusTabs{display:flex; flex-wrap:nowrap; gap:3px; padding:4px; margin:0 0 9px; background:linear-gradient(180deg,#f0fbe9,#e1f4d6); border:1.5px solid var(--bhLine); border-radius:16px; box-shadow:0 2px 6px rgba(6,78,27,.08);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billTabBtn{flex:1 1 0; min-width:0; min-height:40px; padding:0 2px; border:1px solid transparent; border-radius:12px; background:transparent; color:#2c5a39; font-size:clamp(10px,3.05vw,12.5px); font-weight:700; white-space:nowrap; overflow:visible; letter-spacing:-.1px;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billTabBtn.active{background:linear-gradient(180deg,var(--bhG3),#0b6a25); color:#fff; border-color:#0b6a25; box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 3px 7px -2px rgba(6,78,27,.55);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billTabBtn.bulkToggleBtn{flex:0 0 38px; background:#fff; color:#b42323; border-color:#f1c4c4;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billTabBtn.bulkToggleBtn.active{background:linear-gradient(180deg,#ef4444,#b91c1c); color:#fff; border-color:#b91c1c;}
+/* ---------- Filters ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billCompactBar{display:flex; flex-wrap:wrap; align-items:stretch; gap:7px; padding:10px; margin:0 0 10px; background:#fff; border:1.5px solid var(--bhLine); border-radius:16px; box-shadow:0 3px 10px rgba(6,78,27,.09);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbItem{box-sizing:border-box; height:40px; min-height:40px; margin:0; padding:0 10px; border:1.5px solid var(--bhLine); border-radius:12px; background:#fbfefa; color:var(--bhInk); font-size:13px; font-weight:600; min-width:0; max-width:100%; box-shadow:none; text-overflow:ellipsis;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbItem:focus{outline:2px solid rgba(25,160,58,.25); border-color:var(--bhG3);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbName{flex:1 1 100%;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) #billRangePreset,
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) #billDateFilter{flex:1 1 calc(50% - 4px);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbDay,
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbNo,
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbAmt{flex:1 1 calc(33.33% - 5px);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbSales{flex:2 1 calc(46% - 4px);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bcbSort{flex:1 1 calc(34% - 4px);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billAdvClearBtn{flex:0 0 44px; padding:0; display:flex; align-items:center; justify-content:center; background:#fff; border:1.5px solid #f1c4c4; color:#b42323; font-size:14px; font-weight:800;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) #billCustomRangeRow{flex-wrap:wrap; margin:0 0 10px; padding:9px 10px; background:#fff; border:1.5px solid var(--bhLine); border-radius:14px; color:var(--bhInk); font-weight:700;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) #billCustomRangeRow input{height:38px; border:1.5px solid var(--bhLine) !important; border-radius:11px !important; padding:0 8px !important;}
+/* ---------- Bulk delete bar ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .bulkDeleteBar{background:#fffaf0; border:1.5px solid #f1d58a; border-radius:14px; padding:10px 12px; margin:0 0 10px;}
+/* ---------- Summary ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billSummaryBar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; padding:11px 14px; background:linear-gradient(180deg,#f3fcee,#e2f5d8); border:1.5px solid var(--bhLine); border-radius:16px; box-shadow:inset 5px 0 0 var(--bhG3), 0 2px 8px rgba(6,78,27,.10); color:var(--bhInk);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billSummaryBar>span:first-child{font-size:15px; font-weight:800; color:var(--bhInk);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billSummaryBar>span:last-child{font-size:14px; font-weight:800; color:#0b5d1e; text-align:right;}
+/* ---------- Printable report button ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .testPrintBtn{display:flex; align-items:center; justify-content:center; width:100%; box-sizing:border-box; min-height:46px; margin:0 0 12px !important; padding:9px 14px; background:linear-gradient(180deg,#f0fbe9,#dff4d4) !important; color:#0b5d1e !important; border:1.5px solid var(--bhLine); border-radius:14px; font-size:13.5px; font-weight:800; line-height:1.25; text-align:center; box-shadow:0 2px 6px rgba(6,78,27,.10);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .testPrintBtn:active{transform:scale(.985);}
+/* ---------- Bill cards ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billCard.capBill{display:block; margin:0 0 10px; padding:10px; background:#fff; border:1.5px solid var(--bhLine); border-radius:18px; box-shadow:0 3px 10px rgba(6,78,27,.10), 0 1px 2px rgba(6,78,27,.06);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billCard.capBill.alt{background:#fff;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billCard.capBill.capNeg{background:#fffafa; border:1.5px solid #efb9b9; box-shadow:0 3px 10px rgba(185,28,28,.10);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop{display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:9px; align-items:start;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop.hasChk{grid-template-columns:auto 44px minmax(0,1fr) auto;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop .pgRowThumb{width:44px; height:44px; border-radius:14px; background:linear-gradient(150deg,var(--bhG3),var(--bhG1)) !important; color:#fff !important; font-size:19px; font-weight:800; display:flex; align-items:center; justify-content:center; overflow:hidden; border:0; box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 3px 7px -2px rgba(6,78,27,.55);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop .pgRowThumb img{width:100%; height:100%; object-fit:cover;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capBox.capName{min-width:0; min-height:0; padding:0; border:0; background:transparent; box-shadow:none; justify-content:flex-start; overflow:visible; gap:1px;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capName b{font-size:15px; font-weight:800; color:var(--bhInk); line-height:1.2;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capName small{display:block; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; font-size:11.5px; font-weight:600; color:var(--bhMuted); line-height:1.3; overflow-wrap:anywhere;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capName small bdi{color:#0b5d1e; font-weight:700;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags>span{font-size:10px; font-weight:700; padding:2px 8px; margin:0; border-radius:999px; line-height:1.4; border:1px solid rgba(6,78,27,.10);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .billStatusTag.completed{background:#e7f6e5; color:#0b6a25;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .billStatusTag.edited{background:#fff4d6; color:#8a5a00;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .creatorBadge{background:#eef3ef; color:#24402e;}
+/* amount block */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capBox.cbAmt{align-items:flex-end; min-height:0; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; gap:4px; text-align:right;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbAmt b{font-size:16px; font-weight:900; color:#0b4a1b; white-space:nowrap; line-height:1.15;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbAmt small{display:inline-block; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#e7f6e5; color:#0b6a25; white-space:nowrap;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbAmt.due b{color:#10331c;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbAmt.due small{background:#fdeaea; color:#c0292b;}
+/* ---------- Action buttons ---------- */
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:9px; padding-top:9px; border-top:1px dashed var(--bhLine);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs button{box-sizing:border-box; min-width:0; width:100%; min-height:38px; padding:0 6px; border-radius:12px; font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:none; background:#eef8ea; color:#0b5d1e; border:1.5px solid #cfe6c9; display:flex; align-items:center; justify-content:center; gap:4px;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs button:active{transform:scale(.96);}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnWhatsapp{background:#e3f6e6; border-color:#b9e3c0; color:#0b6a25;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnEditBill,
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnRequestEdit{background:linear-gradient(180deg,#fff0c2,#f8d56a) !important; border-color:#e3b53a; color:#6d4700 !important;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnRequestDelete{background:#fff; border-color:#f0bcbc; color:#b42323;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnCollect{background:#eef8ea; border-color:#cfe6c9; color:#0b5d1e;}
+html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs .btnRequestDelete:only-child{grid-column:1/-1;}
+@media (max-width:339px){
+  html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billTabBtn{font-size:9.2px; padding:0 1px;}
+}
+@media (max-width:359px){
+  html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs button{font-size:11px; padding:0 3px;}
+  html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop{grid-template-columns:40px minmax(0,1fr) auto; gap:7px;}
+  html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTop .pgRowThumb{width:40px; height:40px;}
+}
+@media (min-width:600px){
+  html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .billActions.cbActs{grid-template-columns:repeat(6,minmax(0,1fr));}
 }
 </style>
 
