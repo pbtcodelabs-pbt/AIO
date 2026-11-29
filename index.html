@@ -3269,6 +3269,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       + '#qupdBar i{position:absolute;right:4px;top:4px;font:800 10px/1 Arial,sans-serif;color:#fff;background:rgba(13,59,102,.85);padding:2px 6px;border-radius:8px;white-space:nowrap;font-style:normal;direction:ltr}'
       + '#qupdOk{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483647;width:min(360px,calc(100vw - 20px));box-sizing:border-box;background:#ecfdf5;border:2px solid #10b981;border-radius:14px;padding:8px 12px;box-shadow:0 8px 22px rgba(0,0,0,.25);font:600 13px/1.6 Arial,sans-serif;color:#065f46;cursor:pointer;animation:qupdIn .3s ease;text-align:start}'
       + '#qupdOk b{direction:ltr;unicode-bidi:isolate}#qupdOk s{color:#9ca3af}#qupdOk .n{display:block;color:#78350f;font-weight:700;margin-top:2px;max-height:30vh;overflow:auto;overflow-wrap:anywhere;unicode-bidi:plaintext}'
+      + '#qupdOk.news{font-family:Arial,sans-serif;padding:10px 12px 10px;border-color:#0e7a2c}#qupdOk.news .t{font-weight:800;color:#064e1b;font-size:14px;margin-bottom:2px}#qupdOk.news .ok{display:block;margin:8px auto 0;min-width:110px;height:36px;border:0;border-radius:10px;background:#0e7a2c;color:#fff;font:800 14px Arial,sans-serif;cursor:pointer}'
       + '@keyframes qupdIn{from{transform:translate(-50%,-120%)}to{transform:translate(-50%,0)}}';
     document.head.appendChild(s); }
   function bar(){ css(); var b = document.getElementById('qupdBar'); if(!b){ b = document.createElement('div'); b.id = 'qupdBar'; b.innerHTML = '<i></i>'; document.body.appendChild(b); }
@@ -3278,13 +3279,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(!A._peekV && typeof origPeek === 'function'){ var w = document.getElementById('aupdWait'); if(!w){ w = document.createElement('div'); w.id = 'aupdWait'; w.style.display = 'none'; w.innerHTML = '<div class="aw-t"></div><div class="aw-v"></div>'; document.body.appendChild(w); } try{ origPeek.call(A); }catch(e){} } };
   A.hideWaiting = function(){ on = false; stop(false); };
   A.isWaiting = function(){ return on; };
-  A.done = function(oldV, newV, note){ on = false; if(!own() || !document.body){ stop(false); return; } bar(); stop(true);
+  /* AIO2911SU274 (مالک کا حکم، ہیلپ ڈیسک #461): اپڈیٹ مکمل ہونے کے بعد گاہک کو بھی «اس اپڈیٹ میں کیا نیا ہے» کارڈ — پہلے نہیں؛
+     اپڈیٹ کے دوران کوئی پردہ / دھندلاہٹ نہیں، کام نہیں رکتا؛ کارڈ اوپر چھوٹا، پیچھے سب چلتا رہے، OK یا 30 سیکنڈ میں غائب */
+  function newsCard(oldV, newV, note){ if(!document.body) return; css(); var o = document.getElementById('qupdOk'); if(o) o.remove(); o = document.createElement('div'); o.id = 'qupdOk'; o.className = 'news';
+    o.innerHTML = '<div class="t">🎉 App updated — What\'s new</div>' + (oldV ? '<s><b>' + E(oldV) + '</b></s> → ' : '') + '<b>' + E(newV) + '</b>' + (note ? '<span class="n">🛠️ ' + E(note) + '</span>' : '') + '<button type="button" class="ok">OK</button>';
+    o.querySelector('.ok').onclick = function(e){ e.stopPropagation(); o.remove(); }; document.body.appendChild(o); setTimeout(function(){ if(o.parentNode) o.remove(); }, 30000); }
+  A.done = function(oldV, newV, note){ on = false; if(!note && A._peekNote && A._peekV === newV) note = A._peekNote;
+    if(!own() || !document.body){ stop(false); newsCard(oldV, newV, note); return; } bar(); stop(true);
     if(!note && A._peekNote && A._peekV === newV) note = A._peekNote;
     css(); var o = document.getElementById('qupdOk'); if(o) o.remove(); o = document.createElement('div'); o.id = 'qupdOk';
     o.innerHTML = '✅ Updated: ' + (oldV ? '<s><b>' + E(oldV) + '</b></s> → ' : '') + '<b>' + E(newV) + '</b>' + (note ? '<span class="n">🛠️ ' + E(note) + '</span>' : '');
     o.onclick = function(){ o.remove(); }; document.body.appendChild(o); setTimeout(function(){ if(o.parentNode) o.remove(); }, 10000); };
   /* نیا ورژن آنے پر صفحہ تب تازہ ہو جب گاہک کچھ لکھ / دبا نہ رہا ہو */
   try{ ['pointerdown', 'keydown', 'input', 'touchmove', 'wheel'].forEach(function(ev){ window.addEventListener(ev, function(){ touch = Date.now(); }, { passive: true, capture: true }); }); }catch(e){}
+  window.__updSafe = function(){ return safe(); };
   function safe(){ if(document.visibilityState === 'hidden') return true; var ae = document.activeElement, typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable); return !typing && Date.now() - touch > 8000; }
   try{ var SW = navigator.serviceWorker; if(SW && !SW.__quiet){ SW.__quiet = 1; var add = SW.addEventListener.bind(SW), pend = [];
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden'){ var p = pend.splice(0); p.forEach(function(f){ try{ f(); }catch(e){} }); } });
@@ -3742,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU273</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU274</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3957,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU273</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU274</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36307,9 +36315,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU273'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU274'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill notes also show again when you open a bill from Bill History, and deleting a bill (single, voided or bulk) now needs the Admin PIN again.';
+  const UPDATE_NOTE = 'Updates now install quietly in the background without stopping your work, and after each update you see this card with what is new.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -36322,7 +36330,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     if(!lsGet(UPD_KEY)) lsSet(UPD_KEY, APP_VERSION);
     AppUpd.waiting(); // یکساں انداز (سب ایپس)
     // ---------- حفاظت: اگر کسی وجہ سے نیا ورژن خود کنٹرول نہ سنبھالے تو 25 سیکنڈ بعد خود ری لوڈ ----------
-    setTimeout(() => { if(!refreshing){ refreshing = true; window.location.reload(); } }, 25000);
+    setTimeout(function rl(){ if(refreshing) return; if(window.__updSafe && !window.__updSafe()){ setTimeout(rl, 3000); return; } refreshing = true; window.location.reload(); }, 25000);   // AIO2911SU274: گاہک کچھ لکھ / دبا رہا ہو تو انتظار — کام نہ رکے
   }
   window.closeAppUpdateBanner = function(){
     document.getElementById('appUpdateBanner')?.classList.remove('show');
@@ -36372,6 +36380,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
 
       // ---------- ہر تھوڑی دیر بعد خود بخود چیک کرتے رہیں کہ نیا ورژن تو نہیں آیا ----------
       setInterval(() => { reg.update(); }, 60 * 1000);
+      // AIO2911SU274: ایپ سامنے آتے ہی / نیٹ واپس آتے ہی بھی نیا ورژن دیکھیں — اپڈیٹ جلد از جلد
+      document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ try{ reg.update(); }catch(e){} } });
+      window.addEventListener('online', () => { try{ reg.update(); }catch(e){} });
 
     }).catch((err) => console.warn('Service worker registration failed:', err));
   });
