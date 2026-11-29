@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU267</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU268</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3957,7 +3957,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU267</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU268</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36301,9 +36301,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU267'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU268'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Every page in the Home design: Billing Retail/Wholesale toggle, gold Scan & Add, Dashboard, Users, Daily Recovery title, rounded inputs and tabs';
+  const UPDATE_NOTE = 'Computer / Chromebook: emerald top bar with gold line like Home; all pages in the Home design';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39796,6 +39796,10 @@ html body #screen-billsettings #barcodeLabelPreviewCanvas{border:1.5px solid var
   html body #app #navArrowBar button{font-size:0;}
   html body #app #navArrowBar .nal266{display:none;}
   html body #app #navArrowBar .nab266{width:20px; height:20px;}
+  /* AIO2911SU267: desktop / Chromebook top bar (#globalUiZoomBar) in the Home emerald with gold line (was plain white) */
+  html body #globalUiZoomBar{background:radial-gradient(120% 160% at 85% 0%, rgba(255,255,255,.14), transparent 55%), linear-gradient(115deg,#04431a 0%,#0b6a25 55%,#15913a 100%) !important;
+    border:0 !important; border-bottom:3px solid var(--aioGold,#d9ad35) !important; box-shadow:0 4px 12px rgba(6,78,27,.22) !important; min-height:48px; align-items:center; padding-left:18px;}
+  html body #globalUiZoomBar::before{content:'AIO POS'; color:#fff; font:800 18px Inter,Arial,sans-serif; letter-spacing:.2px; margin-right:auto;}
 }
 </style>
 <style id="aioKit267">
