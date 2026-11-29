@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU270</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2911SU271</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3957,7 +3957,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU270</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2911SU271</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36301,9 +36301,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU270'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU271'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Home look everywhere: lists are white cards with green letter boxes and green − / + buttons, buttons always emerald (old red theme no longer applies), menu with Home icons opens bottom-left, More on the left, bigger Home icons';
+  const UPDATE_NOTE = 'No capsule style anywhere: cart rows, purchase order rows, advance order cards, payment modes, quantity and save buttons are now flat white cards with green buttons like Home';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39883,7 +39883,7 @@ html body #screen-billing .searchRow button{height:44px; border-radius:12px !imp
 html body #screen-billing .categoryDropdownBtn, html body #screen-advOrderPicker .categoryDropdownBtn{border-radius:999px !important; border:1.5px solid #0e7a2c !important; background:#fff !important; color:#0b5a22 !important; font-weight:800;}
 /* ---------- 2) Products / Customers / Suppliers ---------- */
 html body #screen-products .qsOpenBtn{background:linear-gradient(180deg,#ffe066 0%,#f2c230 55%,#d9a51c 100%) !important; color:#2b2100 !important; border:1.5px solid #c9971c !important;
-  border-radius:16px !important; box-shadow:0 4px 10px rgba(160,115,10,.28), inset 0 1px 0 rgba(255,255,255,.6) !important; text-shadow:none !important;}
+  border-radius:16px !important; box-shadow:0 2px 6px rgba(160,115,10,.25) !important; text-shadow:none !important;}
 html body #screen-products .qsOpenBtn small{color:#4a3a05 !important;}
 html body .screen .productToolbar, html body .screen .partyToolbar{background:#fff; border:1px solid #d9e8d9; border-radius:16px; box-shadow:0 4px 14px rgba(6,78,27,.07);}
 html body .screen .csvImportBar .csvTemplateBtn{background:#fff !important; color:#0b5a22 !important; border:1.5px solid #0e7a2c !important; border-style:solid !important; border-radius:12px !important;}
@@ -39962,7 +39962,7 @@ html body .screen .pgRow.inCart{border-color:var(--aioGold,#d9ad35) !important; 
 html body .screen .ptyRow.due{border-left:4px solid #dc2626 !important;}
 html body .screen .pgRowName, html body .screen .capBox.capName, html body .screen .capRow .capName{background:transparent !important; border:0 !important; box-shadow:none !important;}
 /* ---- حرف والا ڈبہ ---- */
-html body .screen .pgRowThumb.pgRowInitial, html body .screen .ptyNo{background:linear-gradient(160deg,#16913a 0%,#064e1b 100%) !important; background-image:linear-gradient(160deg,#16913a 0%,#064e1b 100%) !important; color:#fff !important; border:0 !important;
+html body .pgRowThumb.pgRowInitial, html body .ptyNo{background:linear-gradient(160deg,#16913a 0%,#064e1b 100%) !important; background-image:linear-gradient(160deg,#16913a 0%,#064e1b 100%) !important; color:#fff !important; border:0 !important;
   border-radius:12px !important; box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -3px 6px rgba(0,0,0,.22) inset,0 4px 8px -4px rgba(6,78,27,.6) !important; text-shadow:0 1px 1px rgba(0,0,0,.35);}
 /* ---- مقدار − / + ---- */
 html body .screen .pgRowQty{background:#f3f9f1 !important; border:1px solid #cfe3cf !important; border-radius:12px !important; box-shadow:none !important;}
@@ -39991,6 +39991,47 @@ html body .screen .categoryActionBtn{background:#eef6ec !important; color:#0b5a2
 html body .screen .categoryActionBtn.delete{background:#fff5f5 !important; color:#b91c1c !important; border-color:#fecaca !important;}
 /* Customers: «Remind All» نارنجی کی جگہ ہوم والا ہلکا سنہری */
 html body #bulkReminderBtn{background:#fffaeb !important; color:#7a5a00 !important; border:1.5px dashed var(--aioGold,#d9ad35) !important; border-radius:14px !important;}
+</style>
+<style id="aioFlat272">
+/* AIO2911SU271 (مالک کا حکم — «پوری ایپ میں کیپسول اسٹائل کہیں نہیں، ایک ایک لائن چیک»): ابھرا ہوا / رنگین کیپسول انداز (inset سایہ، موٹا نچلا کنارہ، رنگین ڈھلوان) ہر جگہ ختم —
+   کارٹ کی قطاریں، PO / شپمنٹ کی قطاریں، − / +، Variants، Save، Hold، ادائیگی کے طریقے، اسٹاک گروپ کی گولی۔ صاف سفید کارڈ + سبز بٹن (ہوم جیسا)۔ صرف ہوم والا سبز آئیکن ڈبہ ابھرا رہتا ہے (ہوم کا اصل ڈیزائن)۔ */
+/* قطاریں: کارٹ (bc)، PO / شپمنٹ (pc / capBill)، پروڈکٹ / پارٹی */
+html body .bcRow, html body .bcRow.alt, html body .pcMain, html body .billCard.capRow.capBill, html body .capRow.capBill, html body .stRow{
+  background:#fff !important; background-image:none !important; border:1px solid #d9e8d9 !important; border-bottom:1px solid #d9e8d9 !important; border-radius:14px !important; box-shadow:0 2px 8px rgba(6,78,27,.06) !important;}
+html body .bcHead, html body .capHead, html body .pgListHead, html body .capHead.saGrid7.saHead2{border-bottom-width:2px !important; box-shadow:none !important;}
+html body .bcSerial{background:#eef6ec !important; background-image:none !important; color:#0b5a22 !important; border:1px solid #cfe3cf !important; box-shadow:none !important;}
+/* بٹن: ابھار ختم — سبز سادہ / سفید سادہ */
+html body .screen button, html body .modalOverlay button, html body .modalBox button, html body .profileBox button, html body .floatingCartBar, html body #cartSheet button{box-shadow:none;}
+html body .pgRowVar, html body .pgPlusBtn, html body .saveBtn, html body .billTabBtn.active, html body .bcPlus, html body #cartSheet .bcRow button:not(.bcMinus){
+  background:linear-gradient(160deg,#16913a,#064e1b) !important; background-image:linear-gradient(160deg,#16913a,#064e1b) !important; color:#fff !important; border:0 !important; box-shadow:0 2px 6px rgba(6,78,27,.25) !important;}
+html body .pgMinusBtn, html body .bcMinus{background:#fff !important; background-image:none !important; color:#0b5a22 !important; border:1.5px solid #0e7a2c !important; box-shadow:none !important;}
+html body .holdBillBtn{box-shadow:0 2px 6px rgba(160,115,10,.25) !important;}
+html body .holdBillBtn{background:linear-gradient(180deg,#ffe066,#e8b923) !important; background-image:linear-gradient(180deg,#ffe066,#e8b923) !important; color:#2b2100 !important; border:1px solid #c9971c !important;}
+html body .floatingCartBar{box-shadow:0 4px 12px rgba(6,78,27,.3) !important;}
+html body .floatingCartBar.advOrderCartBar{background:linear-gradient(160deg,#16913a,#064e1b) !important; background-image:linear-gradient(160deg,#16913a,#064e1b) !important; border-color:#064e1b !important;}
+/* ادائیگی کے طریقے (Net Cash / EasyPaisa / JazzCash / Bank) — رنگین کیپسول کی جگہ سفید کارڈ، چنا ہوا سبز کنارہ */
+html body .pmCard{background:#fff !important; background-image:none !important; border:1.5px solid #d9e8d9 !important; box-shadow:none !important;}
+html body .pmCard.on{border-color:#0e7a2c !important; background:#f3faf1 !important;}
+html body .pmIco{box-shadow:none !important; background:linear-gradient(160deg,#16913a,#064e1b) !important; background-image:linear-gradient(160deg,#16913a,#064e1b) !important; color:#fff !important;}
+html body .bcQty button:not(.bcMinus){background:linear-gradient(160deg,#16913a,#064e1b) !important; background-image:linear-gradient(160deg,#16913a,#064e1b) !important; color:#fff !important; border:0 !important; box-shadow:none !important;}
+html body .qsOpenBtn{box-shadow:0 2px 6px rgba(160,115,10,.25) !important;}
+/* Advance order / کارڈ والی فہرست: پرانا کارڈ اسٹائل رنگ (پورا سبز / رنگین ڈبہ) نہیں — سفید کارڈ */
+html body .productGridCard{background:#fff !important; border:1px solid #d9e8d9 !important; border-radius:16px !important; box-shadow:0 2px 8px rgba(6,78,27,.07) !important;}
+html body .productGridCard .pgNamePlaceholder{background:#f3faf1 !important; background-image:none !important; color:#10331c !important;}
+html body .productGridCard .pgNamePlaceholder .pgphSub{color:#3f6b4b !important;}
+/* کارٹ کی قطار کے اندر: نام / قیمت / کل کے ڈبے سادہ (ابھرا رنگین کنارہ نہیں) */
+html body .bcRow .bcPriceWrap{border:0 !important; background:transparent !important; box-shadow:none !important;}
+html body .bcRow .bcName, html body .bcRow .bcPrice, html body .bcRow .bcTotal, html body .bcRow .bcQty{background:#fff !important; background-image:none !important; border:1px solid #d9e8d9 !important; box-shadow:none !important;}
+html body .bcRow .bcPrice.bcZero{border-color:#fca5a5 !important;}
+html body .bcRow .bcTotal{background:#f3faf1 !important; color:#064e1b !important;}
+html body .bcRow .bcBtns button, html body .bcRow .bcEdit, html body .bcRow .bcDel, html body .bcRow .bcRec{background:#fff !important; background-image:none !important; border:1px solid #d9e8d9 !important; box-shadow:none !important;}
+/* کارٹ: Walk-in کے خانے نارنجی نہیں */
+html body #walkinName, html body #walkinPhone{border:1.5px solid #cfe3cf !important; background:#fff !important;}
+/* اسٹاک گروپ کی گولی */
+html body .saGroupPill{background:linear-gradient(180deg,#ffe066,#e8b923) !important; color:#2b2100 !important; box-shadow:none !important; border:1px solid #c9971c !important;}
+/* Recovery / Dashboard کے سر: موٹا نچلا کنارہ نہیں */
+html body #screen-recovery .drHead{border-bottom-width:1px !important;}
+html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !important; border-top:3px solid var(--aioGold,#d9ad35) !important;}
 </style>
 </body>
 
