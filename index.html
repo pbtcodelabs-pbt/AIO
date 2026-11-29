@@ -28109,7 +28109,7 @@ function renderBillHistory(){
     const dateTxt = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
     const due = inv.status === 'voided' ? 0 : getInvoiceAmountDue(inv);
     const custName = String(inv.customer_name || '').replace(/</g,'&lt;');
-    const dShort = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
+    const dShort = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'}) + (inv.sold_by ? ' · Sold by: ' + String(inv.sold_by).replace(/&/g,'&amp;').replace(/</g,'&lt;') : '');
     const bulkOn = isAdmin && bulkDeleteMode;
     // ---------- پیمنٹ کا لمبا کیپسول: رقم + طریقہ (Cash/Bank/Easypaisa…) + بقایا ہو تو وہ ----------
     let modeTxt = '';
@@ -36315,9 +36315,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2911SU275'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2911SU276'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Offline mode and automatic updates are working again — the app now installs updates quickly and opens even without internet.';
+  const UPDATE_NOTE = 'بل ہسٹری میں ہر بل پر اب "Sold by" (کس نے بل بنایا) کا نام نظر آتا ہے۔';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
