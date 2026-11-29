@@ -3742,7 +3742,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA262</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO2811SA265</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3956,7 +3956,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA262</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO2811SA265</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -5844,7 +5844,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
         <button class="billTabBtn bulkToggleBtn admin-only" id="bulkDeleteToggleBtn" onclick="toggleBulkDeleteMode()">🗑️</button>
       </div>
       <!-- ---------- کمپیکٹ سرچ لائن: سب باکس ایک ساتھ، کم سے کم جگہ — تاکہ نیچے زیادہ سے زیادہ بل نظر آئیں ---------- -->
-      <div class="billCompactBar" id="billAdvFilters">
+      <div class="billCompactBar bhCollapsed" id="billAdvFilters">
         <select id="billRangePreset" class="bcbItem bcbDate" onchange="onBillRangePresetChange()">
           <option value="all">📅 All Time</option>
           <option value="today">Today</option>
@@ -5856,6 +5856,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           <option value="custom">Custom Range…</option>
         </select>
         <input type="text" id="billSearchInput" class="bcbItem bcbName" placeholder="🔍 Name, phone, bill# or amount" oninput="renderBillHistory()">
+        <button type="button" id="bhFilterToggle" class="bhFilterToggle" onclick="toggleBillFilterPanel()" aria-label="Filters">⚙️ <span>Filters</span></button>
         <input type="date" id="billDateFilter" class="bcbItem bcbDate" onchange="onBillDateFilterChange()">
         <select id="billDayFilter" class="bcbItem bcbDay" onchange="onBillDayFilterChange()">
           <option value="">Day</option>
@@ -5903,8 +5904,10 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           </div>
         </div>
       </div>
-      <div class="billSummaryBar" id="billSummaryBar"></div>
-      <button class="testPrintBtn" style="margin-bottom:12px; background:#eef2ff; color:var(--primary-dark);" onclick="generateBillHistoryReport()">📄 Generate Printable Report (for filtered bills above)</button>
+      <div class="bhSumRow">
+        <div class="billSummaryBar" id="billSummaryBar"></div>
+        <button class="testPrintBtn bhReportBtn" onclick="generateBillHistoryReport()" title="Printable report of the filtered bills">📄 Report</button>
+      </div>
       <div id="billHistoryWrap"></div>
     </div>
 
@@ -6203,6 +6206,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
         <div class="invoicePreviewScrollArea">
           <canvas id="invoiceCanvas"></canvas>
         </div>
+        <div class="bhBar" id="bhBar"></div>
         <div class="previewActions">
           <button class="btnPrint" onclick="printCurrentInvoice()">🖨️ Print</button>
           <button class="btnWhatsapp" onclick="shareInvoiceWhatsapp()">📱 WhatsApp</button>
@@ -6793,15 +6797,15 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
 
     <!-- 🧾 BILL & PRINT SETTINGS (Admin only) — سب کچھ ایک جگہ: دکان کی معلومات، پرنٹر، رسید کا مواد، لکھائی کا سائز، بارکوڈ لیبل -->
     <div class="screen admin-only" id="screen-billsettings">
-      <div class="pageTitle">🧾 Bill & Print Settings</div>
+      <div class="pageTitle"><span class="bpIco bpIcoTitle">🧾</span><span class="bpTx">Bill & Print Settings</span></div>
 
       <!-- --- پرنٹر Settings --- -->
       <div class="settingsCard" id="settingsCardPrinter">
-        <h3>🖨️ Printer Settings</h3>
+        <h3><span class="bpIco">🖨️</span><span class="bpTx">Printer Settings</span></h3>
 
         <!-- ہیلپ ڈیسک #102: Custom Message (فوٹر) پرنٹ سیٹنگ میں بھی -->
         <div class="settingsSubLabel">Custom message at the bottom of every bill</div>
-        <button type="button" class="testPrintBtn" style="margin-bottom:12px;" onclick="editBillFooter()">🧾 Bill footer / custom message <small id="billFooterSetHint" style="display:block;font-weight:600;opacity:.8;font-size:11.5px;"></small></button>
+        <button type="button" class="testPrintBtn bpSoft" style="margin-bottom:12px;" onclick="editBillFooter()">🧾 Bill footer / custom message <small id="billFooterSetHint" style="display:block;font-weight:600;opacity:.8;font-size:11.5px;"></small></button>
 
         <div class="settingsSubLabel">Paper Width (for receipt layout)</div>
         <div class="settingsBtnGrid two" id="paperWidthGrid">
@@ -6815,22 +6819,22 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           <button data-style="a4" onclick="setInvoiceStyle('a4')">📄 A4 Business Invoice</button>
         </div>
 
-        <button class="testPrintBtn" onclick="testPrint()">🧾 Send Test Print</button>
+        <button class="testPrintBtn bpPrimary" onclick="testPrint()">🧾 Send Test Print</button>
       </div>
 
       <!-- --- 🧾 پرنٹ شدہ بل پر کیا کیا معلومات شامل ہوں --- -->
       <div class="settingsCard">
-        <h3>🧾 Receipt Content</h3>
+        <h3><span class="bpIco">🧾</span><span class="bpTx">Receipt Content</span></h3>
 
-        <label style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eef1f6;">
+        <label class="bpRow" style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eef1f6;">
           <input type="checkbox" id="printSortAlphaChk" onchange="updatePrintToggle('printSortAlpha', this.checked)" style="width:18px; height:18px; margin:0;">
           <span style="font-size:13px;">Sort items alphabetically on receipt</span>
         </label>
-        <label style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eef1f6;">
+        <label class="bpRow" style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eef1f6;">
           <input type="checkbox" id="printShowSalesmanChk" onchange="updatePrintToggle('printShowSalesman', this.checked)" style="width:18px; height:18px; margin:0;">
           <span style="font-size:13px;">Print salesman name ("Sold by") on bill</span>
         </label>
-        <div style="padding:8px 0; border-bottom:1px solid #eef1f6; font-size:12.5px; color:var(--muted);">
+        <div class="bpNote" style="padding:8px 0; border-bottom:1px solid #eef1f6; font-size:12.5px; color:var(--muted);">
           💳 Payment account footer + QR now prints automatically for any account marked "🧾 Show on Receipt" in My Payment Accounts — no separate toggle needed here anymore.
         </div>
         <label style="display:none; align-items:center; gap:10px; padding:8px 0;">
@@ -6841,18 +6845,18 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
 
       <!-- --- 🔠 پرنٹ کی لکھائی کا سائز --- -->
       <div class="settingsCard" id="settingsCardPrintTextSize">
-        <h3>🔠 Print Text Size</h3>
-        <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+        <h3><span class="bpIco">🔠</span><span class="bpTx">Print Text Size</span></h3>
+        <div class="bpSliderRow" style="display:flex; align-items:center; gap:10px; margin-top:8px;">
           <span style="font-size:12px; color:var(--muted);">A</span>
           <input type="range" id="printFontScaleSlider" min="85" max="130" step="5" value="100" oninput="updatePrintFontScale(this.value)" style="flex:1;">
           <span style="font-size:18px; color:var(--muted);">A</span>
         </div>
-        <div style="text-align:center; margin-top:4px; font-weight:700; color:var(--primary);"><span id="printFontScaleLabel">100%</span></div>
+        <div class="bpScaleVal" style="text-align:center; margin-top:4px; font-weight:700; color:var(--primary);"><span id="printFontScaleLabel">100%</span></div>
       </div>
 
       <!-- --- 🏷️ بارکوڈ لیبل پرنٹنگ — کسی بھی پراڈکٹ ویریئنٹ کے موجودہ بارکوڈ نمبر سے پرنٹ کے قابل لیبل بنائیں --- -->
       <div class="settingsCard">
-        <h3>🏷️ Barcode Labels</h3>
+        <h3><span class="bpIco">🏷️</span><span class="bpTx">Barcode Labels</span></h3>
         <select id="barcodeLabelProductSelect" style="width:100%; padding:9px; margin-top:8px; margin-bottom:8px; border:1px solid #dbe1ea; border-radius:8px; font-size:13px;" onchange="updateBarcodeLabelPreview()">
           <option value="">— Select a product variant —</option>
         </select>
@@ -6861,8 +6865,8 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           <input type="number" id="barcodeLabelCopies" value="1" min="1" max="50" style="width:70px; padding:7px; border:1px solid #dbe1ea; border-radius:8px; text-align:center; font-size:13px;">
         </div>
         <canvas id="barcodeLabelPreviewCanvas" style="display:none; width:100%; max-width:320px; margin:0 auto 10px; border:1px solid #eef1f6; border-radius:8px;"></canvas>
-        <button class="testPrintBtn" onclick="printBarcodeLabels()">🖨️ Print Barcode Label(s)</button>
-        <button class="testPrintBtn" style="margin-top:8px; background:#fef9c3; color:#854d0e;" onclick="printGunCommandCard()">🔫 Print Scanner-Gun Command Card (Complete Bill / Undo)</button>
+        <button class="testPrintBtn bpPrimary" onclick="printBarcodeLabels()">🖨️ Print Barcode Label(s)</button>
+        <button class="testPrintBtn bpGold" style="margin-top:8px; background:#fef9c3; color:#854d0e;" onclick="printGunCommandCard()">🔫 Print Scanner-Gun Command Card (Complete Bill / Undo)</button>
       </div>
     </div>
 
@@ -27891,6 +27895,80 @@ async function generateBillHistoryReport(){
 
 let lastFilteredBills = []; // ---------- Bill History کی سب سے تازہ فلٹر شدہ فہرست — Report Generator اسی کو استعمال کرتا ہے ----------
 // ---------- Render Bill History List ----------
+// ---------- Bill History: بل پر ٹچ کریں تو اسی کے بٹن کھلیں (ایک وقت میں ایک)؛ فلٹر ایک پتلی لائن میں، باقی ⚙️ دبانے پر ----------
+// ---------- Bill History: بل پر ٹچ → پورا بل (آئٹمز سمیت) کھلے؛ نیچے Print/WhatsApp/Share/Edit/Return/Delete/Note کی بار ----------
+function openBillFromHistory(invoiceId){
+  const inv = invoicesData.find(i => i.invoice_id === invoiceId);
+  if(!inv) return;
+  window.__bhPreviewOnly = true;
+  openInvoicePreview(invoiceId);
+  const m = document.getElementById('invoicePreviewModal');
+  m.classList.add('bhFull');
+  const t = m.querySelector('.previewHeader strong');
+  if(t) t.setAttribute('data-t', '🧾 ' + (inv.invoice_no || 'Bill'));
+  const isAdmin = AppState.currentRole === 'admin';
+  const B = (cls, ico, txt, k) => `<button type="button" class="${cls}" onclick="bhAct('${k}')"><span class="bhI">${ico}</span><span>${txt}</span></button>`;
+  let row1 = B('bhPrint','🖨️','Print','print') + B('bhWa','📱','WhatsApp','wa') + B('bhShare','📤','Share','share');
+  let row2 = '';
+  if(isAdmin){
+    row2 = inv.status === 'voided'
+      ? B('bhDel','🗑️','Delete Forever','permdel') + B('bhNote','📝','Note','note')
+      : B('bhEdit','✏️','Edit','edit') + B('bhRet','↩️','Return','return') + B('bhDel','🗑️','Delete','delete') + B('bhNote','📝','Note','note');
+  }else{
+    row2 = B('bhEdit','✏️','Request Edit','reqedit') + B('bhDel','🗑️','Request Delete','reqdel') + B('bhNote','📝','Note','note');
+  }
+  document.getElementById('bhBar').innerHTML = `<div class="bhBarRow">${row1}</div><div class="bhBarRow">${row2}</div>`;
+}
+function bhAct(kind){
+  const id = currentPreviewInvoiceId;
+  if(id == null) return;
+  if(kind === 'print') return printCurrentInvoice();
+  if(kind === 'wa') return shareInvoiceWhatsapp();
+  if(kind === 'share') return shareInvoiceUniversal();
+  closeInvoicePreview();   // باقی سب (Edit/Return/Delete/Note) کے اپنے پاپ اپ ہیں — پہلے بل بند، پھر وہی چلائیں
+  setTimeout(() => {
+    if(kind === 'edit') startEditBill(id);
+    else if(kind === 'return') openReturnItemModal(id);
+    else if(kind === 'delete') adminVoidBill(id);
+    else if(kind === 'permdel') permanentlyDeleteBill(id);
+    else if(kind === 'note') openRecNotes('inv', id);
+    else if(kind === 'reqedit') openRequestActionModal(id, 'edit_bill');
+    else if(kind === 'reqdel') openRequestActionModal(id, 'delete_bill');
+  }, 60);
+}
+function toggleBillRow(head){
+  const row = head.parentElement;
+  const wasOpen = row.classList.contains('open');
+  document.querySelectorAll('#billHistoryWrap .bhRow.open').forEach(r => r.classList.remove('open'));
+  if(!wasOpen){
+    row.classList.add('open');
+    try{ row.scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
+  }
+}
+function toggleBillFilterPanel(force){
+  const bar = document.getElementById('billAdvFilters');
+  if(!bar) return;
+  const open = (force === undefined) ? bar.classList.contains('bhCollapsed') : !!force;
+  bar.classList.toggle('bhCollapsed', !open);
+  const btn = document.getElementById('bhFilterToggle');
+  if(btn) btn.classList.toggle('open', open);
+}
+function updateBillFilterBadge(){
+  try{
+    const v = id => (document.getElementById(id)?.value || '');
+    let n = 0;
+    if(v('billRangePreset') && v('billRangePreset') !== 'all') n++;
+    if(v('billDateFilter')) n++;
+    if(v('billDayFilter')) n++;
+    if(v('billNumberFilter').trim()) n++;
+    if(v('billAmountFilter').trim()) n++;
+    if(v('salesmanFilter') && v('salesmanFilter') !== 'all') n++;
+    if(v('billSortSelect') && v('billSortSelect') !== 'newest') n++;
+    const btn = document.getElementById('bhFilterToggle');
+    if(btn){ btn.classList.toggle('on', n > 0); btn.setAttribute('data-n', n || ''); }
+  }catch(e){}
+}
+
 function renderBillHistory(){
   const wrap = document.getElementById('billHistoryWrap');
   const isAdmin = AppState.currentRole === 'admin';
@@ -28001,6 +28079,7 @@ function renderBillHistory(){
 
   if(filtered.length === 0){
     wrap.innerHTML = `<div class="placeholder">No bills found</div>`;
+    updateBillFilterBadge();
     return;
   }
 
@@ -28019,34 +28098,27 @@ function renderBillHistory(){
     const dateTxt = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
     const due = inv.status === 'voided' ? 0 : getInvoiceAmountDue(inv);
     const custName = String(inv.customer_name || '').replace(/</g,'&lt;');
+    const dShort = isNaN(d) ? '' : d.toLocaleDateString('en-GB',{day:'2-digit', month:'short'}) + ' · ' + d.toLocaleTimeString('en-GB',{hour:'2-digit', minute:'2-digit'});
+    const bulkOn = isAdmin && bulkDeleteMode;
+    // ---------- پیمنٹ کا لمبا کیپسول: رقم + طریقہ (Cash/Bank/Easypaisa…) + بقایا ہو تو وہ ----------
+    let modeTxt = '';
+    try{
+      const ms = (inv.payment_modes || []).filter(x => x.amount > 0).map(x => payModeInfo(x.k));
+      modeTxt = ms.length === 1 ? `${ms[0].ico || ''} ${ms[0].name || ''}`.trim() : ms.map(m => m.ico || '').join('');
+    }catch(e){}
+    const payCls = inv.status === 'voided' ? 'void' : due > 0 ? 'due' : 'ok';
+    const payTail = inv.status === 'voided' ? 'Voided' : due > 0 ? `⏳ Due ${due.toLocaleString()}` : (modeTxt || '✅ Clear');
     return `
-    <div class="billCard capRow capBill ${billIdx % 2 ? 'alt' : ''} ${inv.status === 'voided' ? 'capNeg' : ''}">
-      <div class="cbTop ${isAdmin && bulkDeleteMode ? 'hasChk' : ''}">
-        ${isAdmin && bulkDeleteMode ? `<input type="checkbox" class="billCheckbox" data-invoice-id="${inv.invoice_id}" ${selectedBillIds.has(inv.invoice_id) ? 'checked' : ''} onchange="toggleBillSelection(${inv.invoice_id}, this.checked)">` : ''}
-        ${capThumbHtml(inv.customer_name, '', String(inv.customer_name || '').length + (inv.invoice_id || 0))}
-        <div class="capBox capName"><b>${inv.invoice_no}</b><small><bdi>${custName}</bdi>${dateTxt ? ' • ' + dateTxt : ''}</small>
-          <div class="cbTags"><span class="billStatusTag ${inv.status}">${statusTxt}</span>${creatorBadge}${(inv.payment_modes || []).filter(x => x.amount > 0).map(x => { const m = payModeInfo(x.k); return `<span class="pendingStatusTag" style="background:${m.bg}; color:${m.c};">${m.k === 'cash' || m.k === 'bank' ? m.ico : '📱'} ${m.name}</span>`; }).join('')}${inv.reviewed_by_admin ? '<span class="pendingStatusTag approved">✔ REVIEWED</span>' : ''}${inv.edited_at ? '<span class="pendingStatusTag" style="background:#ffedd5; color:#c2410c;">✏️ Edited</span>' : ''}</div>
-          ${recNotesHtml(inv, 2)}
-        </div>
-        <div class="capBox cbAmt ${due > 0 ? 'due' : ''}"><b>Rs. ${inv.grand_total.toLocaleString()}</b><small>${due > 0 ? `⏳ Due ${due.toLocaleString()}` : '✅ Clear'}</small></div>
-      </div>
-      <div class="billActions cbActs">
-        <button class="btnPrint" onclick="openInvoicePreviewOnly(${inv.invoice_id})">👁️ Preview</button>
-        <button class="btnWhatsapp" onclick="openInvoicePreview(${inv.invoice_id})">📱 Share</button>
-        <button class="btnPrint noteChip" onclick="openRecNotes('inv', ${inv.invoice_id})">📝 Note</button>
-        ${isAdmin ? (inv.status === 'voided' ? `
-          <button class="btnRequestDelete" onclick="permanentlyDeleteBill(${inv.invoice_id})">🗑️ Permanently Delete</button>
-        ` : `
-          <button class="btnPrint btnEditBill" onclick="startEditBill(${inv.invoice_id})">✏️ Edit</button>
-          <button class="btnRequestDelete" onclick="adminVoidBill(${inv.invoice_id})">🗑️ Delete</button>
-          <button class="btnCollect" onclick="openReturnItemModal(${inv.invoice_id})">↩️ Return</button>
-        `) : `
-          <button class="btnRequestEdit" onclick="openRequestActionModal(${inv.invoice_id}, 'edit_bill')">✏️ Request Edit</button>
-          <button class="btnRequestDelete" onclick="openRequestActionModal(${inv.invoice_id}, 'delete_bill')">🗑️ Request Delete</button>
-        `}
+    <div class="bhRow ${payCls}" data-inv="${inv.invoice_id}">
+      <div class="bhHead" onclick="openBillFromHistory(${inv.invoice_id})">
+        ${bulkOn ? `<input type="checkbox" class="billCheckbox" data-invoice-id="${inv.invoice_id}" ${selectedBillIds.has(inv.invoice_id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleBillSelection(${inv.invoice_id}, this.checked)">` : ''}
+        <span class="bhNo">${String(inv.invoice_no || '').replace(/^bill\s*/i,'')}</span>
+        <span class="bhMid"><b class="bhName"><bdi>${custName}</bdi></b><small>${dShort}${inv.edited_at ? ' · ✏️' : ''}</small></span>
+        <span class="bhPay ${payCls}"><b>Rs. ${inv.grand_total.toLocaleString()}</b><em>${payTail}</em></span>
       </div>
     </div>
   `;}).join('');
+  updateBillFilterBadge();
 }
 
 // ---------- Admin: سیدھا bills Cancel کر سکتا ہے (کسی approval کی ضرورت نہیں) ----------
@@ -29077,7 +29149,7 @@ function openInvoicePreview(invoiceId, highlightMatchKey){
   // وجہ: کچھ Android WebView ورژنز میں اگر canvas ابھی display:none والدین کے اندر ہو تو ڈرائنگ
   // صحیح طرح پینٹ نہیں ہوتی (خالی سفید نظر آتا ہے)۔ requestAnimationFrame کچھ WebViews میں کافی نہیں،
   // اس لیے تھوڑی زیادہ تاخیر (setTimeout) دی ہے تاکہ لے آؤٹ مکمل ہو چکا ہو۔
-  document.getElementById('invoicePreviewModal').classList.toggle('viewOnly', window.__bhPreviewOnly === true); // AIO2811SA260: «Preview» = صاف پورا صفحہ بل، «Share» = پوری شیٹ شیئر آپشنز کے ساتھ
+  document.getElementById('invoicePreviewModal').classList.remove('bhFull'); document.getElementById('invoicePreviewModal').classList.toggle('viewOnly', window.__bhPreviewOnly === true); // AIO2811SA260: «Preview» = صاف پورا صفحہ بل، «Share» = پوری شیٹ شیئر آپشنز کے ساتھ
   window.__bhPreviewOnly = false;
   document.getElementById('invoicePreviewModal').classList.add('show');
   const doRender = () => {
@@ -36227,7 +36299,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO2811SA262'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO2811SA265'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
   const UPDATE_NOTE = 'Home: compact top area, full business name, approval + Backup on one line, Shortcuts higher';
   const UPD_KEY = 'aioUpdateFromVersion';
@@ -39455,6 +39527,228 @@ html body #mobileTopbar .topVerUnderName{display:block; font-size:9.5px; line-he
   html body #screen-home .homeTilesHeader{margin:2px 2px 3px;}
   html body #screen-home .navGrid{gap:4px 5px;}
 }
+</style>
+
+<style id="aio2811sa263">
+/* AIO2811SA263 — Bill & Print Settings: Home جیسا ڈیزائن (زمردی سبز + سفید + محدود سنہری)۔
+   اہم: یہاں ثابت رنگ استعمال ہوئے ہیں، var(--primary) نہیں — اس لیے محفوظ شدہ تھیم (مثلاً لال) اس صفحے کو خراب نہیں کرے گی۔
+   صرف ظاہری شکل: کوئی ID، فنکشن، ڈیٹا یا لاجک نہیں بدلا۔ */
+html body #screen-billsettings{
+  --bpG1:#064e1b; --bpG2:#0e7a2c; --bpG3:#19a03a; --bpGold:#e9b82a; --bpInk:#10331c; --bpLine:#bfe3b5; --bpStroke:#d8e9d8;
+  background:linear-gradient(180deg,#eaf6e6 0,#f8fcf6 220px,#fff 100%) !important;
+  border-radius:20px; padding:8px 10px 96px !important;
+}
+/* ---------- صفحے کا عنوان: Home کے ہیڈر کی طرح سنہری لکیر کے ساتھ ---------- */
+html body #screen-billsettings#screen-billsettings#screen-billsettings#screen-billsettings>.pageTitle{
+  display:flex; align-items:center; gap:10px; min-height:54px; margin:2px 0 12px; padding:9px 14px;
+  background:linear-gradient(115deg,#04431a 0%,#0b6a25 55%,#15913a 100%) !important; color:#fff !important;
+  border:0 !important; border-bottom:3px solid #e9b82a !important; border-radius:16px; font-size:18px; font-weight:800; letter-spacing:.2px;
+  box-shadow:0 6px 14px rgba(6,78,27,.28) !important;
+}
+html body #screen-billsettings#screen-billsettings#screen-billsettings#screen-billsettings>.pageTitle .bpTx{color:#fff !important;}
+html body #screen-billsettings>.pageTitle::after{display:none !important;}
+/* ---------- گول سبز آئیکن بیج (Home کے "SHORTCUTS" عنوان والا) ---------- */
+html body #screen-billsettings .bpIco{
+  width:32px; height:32px; flex:0 0 32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  font-size:16px; line-height:1; color:#fff;
+  background:linear-gradient(150deg,var(--bpG3),var(--bpG1));
+  box-shadow:0 2px 5px rgba(6,78,27,.4),0 1px 0 rgba(255,255,255,.3) inset;
+}
+html body #screen-billsettings .bpIco.bpIcoTitle{background:rgba(255,255,255,.95); box-shadow:0 2px 6px rgba(0,0,0,.25); width:36px; height:36px; flex-basis:36px; font-size:19px;}
+/* ---------- کارڈ ---------- */
+html body #screen-billsettings>.settingsCard{
+  margin:0 0 12px; padding:14px 14px 15px; border:1px solid var(--bpStroke); border-top:1px solid var(--bpStroke);
+  border-radius:18px; background:linear-gradient(180deg,#fff,#f6faf5);
+  box-shadow:0 1px 0 #fff inset,0 4px 10px -2px rgba(6,78,27,.16),0 1px 2px rgba(6,78,27,.08);
+}
+html body #screen-billsettings .settingsCard h3{
+  display:flex; align-items:center; gap:9px; margin:0 0 12px; padding:0 0 9px; font-size:15.5px; font-weight:800; letter-spacing:.2px;
+  color:#0b5d1e; text-transform:none; border-bottom:2px solid transparent;
+  background:linear-gradient(90deg,var(--bpG3),rgba(25,160,58,0) 85%) left bottom/100% 2px no-repeat;
+}
+html body #screen-billsettings .settingsCard h3 .bpTx{flex:1 1 auto; min-width:0;}
+html body #screen-billsettings .settingsCard h3::after{content:''; flex:0 0 26px; height:3px; border-radius:3px; background:var(--bpGold); margin-bottom:-2px;}
+html body #screen-billsettings .settingsSubLabel{margin:14px 2px 7px; font-size:12.5px; font-weight:800; color:#0b5d1e; letter-spacing:.1px;}
+html body #screen-billsettings .settingsSubLabel:first-of-type{margin-top:0;}
+/* ---------- بٹن: Home جیسا ابھرا ہوا سبز (تھیم کا رنگ نہیں لیتا) ---------- */
+html body #screen-billsettings .testPrintBtn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:100%; min-height:48px; margin-top:14px; padding:10px 14px;
+  background:linear-gradient(180deg,#f0fbe9,#dff4d4); color:#0b5d1e; border:1.5px solid var(--bpLine); border-radius:14px;
+  font-size:14.5px; font-weight:800; letter-spacing:.1px; cursor:pointer;
+  box-shadow:0 1px 0 #fff inset,0 3px 8px -2px rgba(6,78,27,.22);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+html body #screen-billsettings .testPrintBtn:active{transform:scale(.97) translateY(1px); box-shadow:0 1px 3px rgba(6,78,27,.2);}
+html body #screen-billsettings .testPrintBtn.bpPrimary{
+  background:linear-gradient(180deg,var(--bpG3),#0b6a25 70%,var(--bpG1)); color:#fff; border:1px solid #0b6a25;
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 4px 9px -2px rgba(6,78,27,.5);
+}
+html body #screen-billsettings .testPrintBtn.bpSoft{margin-top:2px; font-size:14px;}
+html body #screen-billsettings .testPrintBtn.bpSoft small{color:#3f6b4c; opacity:1 !important; font-size:11.5px !important; font-weight:600 !important;}
+html body #screen-billsettings .testPrintBtn.bpGold{
+  background:linear-gradient(180deg,#fff0c2,#f8d56a) !important; color:#6d4700 !important; border:1.5px solid #e3b53a !important;
+  box-shadow:0 1px 0 #fff8 inset,0 3px 8px -2px rgba(150,105,0,.35) !important; font-size:13.5px; line-height:1.3; text-align:center;
+}
+/* ---------- Paper Width / Invoice Style: دو خانوں والے ٹوگل ---------- */
+html body #screen-billsettings .settingsBtnGrid{gap:10px;}
+html body #screen-billsettings .settingsBtnGrid button{
+  min-height:54px; padding:10px 8px; display:flex; align-items:center; justify-content:center; text-align:center; gap:6px;
+  border:1.5px solid #cfe3cf; border-radius:14px; background:linear-gradient(180deg,#fff,#f6faf5);
+  color:#2f5a3b; font-size:13.5px; font-weight:700; line-height:1.25;
+  box-shadow:0 1px 0 #fff inset,0 2px 6px -2px rgba(6,78,27,.15);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+html body #screen-billsettings .settingsBtnGrid button:active{transform:scale(.96);}
+html body #screen-billsettings .settingsBtnGrid button.active{
+  background:linear-gradient(180deg,var(--bpG3),#0b6a25 70%,var(--bpG1)) !important; color:#fff !important; border-color:#0b6a25 !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 4px 9px -2px rgba(6,78,27,.5),0 3px 0 -1px var(--bpGold);
+}
+html body #screen-billsettings .settingsBtnGrid button.active::after{content:'✓'; font-weight:900; color:#ffd84a; margin-left:2px;}
+/* ---------- Receipt Content: چیک باکس والی قطاریں نرم سبز کارڈ کی طرح ---------- */
+html body #screen-billsettings label.bpRow{
+  display:flex !important; align-items:center; gap:12px; min-height:48px; margin:0 0 8px; padding:9px 12px !important;
+  border:1.5px solid #dcebdf !important; border-radius:14px; background:linear-gradient(180deg,#fff,#f6faf5); cursor:pointer;
+  box-shadow:0 2px 6px -2px rgba(6,78,27,.12);
+}
+html body #screen-billsettings label.bpRow:has(input:checked){border-color:var(--bpG3) !important; background:linear-gradient(180deg,#f3fcee,#e2f5d8);}
+html body #screen-billsettings label.bpRow span{font-size:13.5px !important; font-weight:600; color:var(--bpInk); line-height:1.35;}
+html body #screen-billsettings label.bpRow input[type=checkbox]{
+  appearance:none; -webkit-appearance:none; flex:0 0 24px; width:24px !important; height:24px !important; min-height:0 !important; margin:0 !important; padding:0;
+  border:2px solid #9cc79a !important; border-radius:8px !important; background:#fff; display:inline-grid; place-content:center; cursor:pointer;
+}
+html body #screen-billsettings label.bpRow input[type=checkbox]::after{content:'✓'; color:#fff; font-size:15px; font-weight:900; line-height:1; transform:scale(0); transition:transform .12s ease;}
+html body #screen-billsettings label.bpRow input[type=checkbox]:checked{background:linear-gradient(160deg,var(--bpG3),var(--bpG1)); border-color:#0b6a25 !important; box-shadow:0 2px 5px rgba(6,78,27,.4);}
+html body #screen-billsettings label.bpRow input[type=checkbox]:checked::after{transform:scale(1);}
+html body #screen-billsettings .bpNote{
+  margin:2px 0 4px; padding:10px 12px !important; border:1px solid var(--bpLine) !important; border-left:4px solid var(--bpGold) !important; border-radius:12px;
+  background:linear-gradient(180deg,#f3fcee,#e8f7df); color:#2a4a34 !important; font-size:12.5px !important; line-height:1.5;
+}
+/* ---------- Print Text Size سلائیڈر ---------- */
+html body #screen-billsettings .bpSliderRow{padding:10px 12px; border:1.5px solid #dcebdf; border-radius:14px; background:#fff;}
+html body #screen-billsettings #printFontScaleSlider{accent-color:var(--bpG2); height:26px;}
+html body #screen-billsettings .bpScaleVal{color:#fff !important; margin:10px auto 0 !important; width:fit-content; padding:4px 18px; border-radius:999px; background:linear-gradient(180deg,var(--bpG3),#0b6a25); box-shadow:0 2px 6px rgba(6,78,27,.35); font-size:14px;}
+/* ---------- Barcode Labels: ڈراپ ڈاؤن اور کاپیز ---------- */
+html body #screen-billsettings select,
+html body #screen-billsettings input[type=number]{border:1.5px solid #cfe3cf !important; border-radius:12px !important; background:#fff; color:var(--bpInk); min-height:44px; font-size:14px;}
+html body #screen-billsettings select:focus,
+html body #screen-billsettings input[type=number]:focus{outline:none; border-color:var(--bpG3) !important; box-shadow:0 0 0 3px rgba(25,160,58,.18);}
+html body #screen-billsettings #barcodeLabelCopies{font-weight:800; color:#0b5d1e;}
+html body #screen-billsettings label[style*="color:var(--muted)"]{color:#0b5d1e !important; font-weight:800;}
+html body #screen-billsettings #barcodeLabelPreviewCanvas{border:1.5px solid var(--bpLine) !important; border-radius:12px; background:#fff;}
+@media (max-width:359px){
+  html body #screen-billsettings>.pageTitle{font-size:16px;}
+  html body #screen-billsettings .settingsBtnGrid button{font-size:12.5px;}
+}
+</style>
+
+<style id="aio2811sa264">
+/* AIO2811SA264 — Bill History: ریکارڈ سب سے اہم۔ فلٹر ایک پتلی لائن، بل ایک کمپیکٹ قطار، بٹن صرف بل پر ٹچ کرنے پر۔ صرف ظاہری شکل + ٹچ سے کھلنا؛ فنکشن وہی۔ */
+#screen-billhistory#screen-billhistory#screen-billhistory{--bh1:#064e1b; --bh2:#0e7a2c; --bh3:#19a03a; --bhLn:#d3e6cf; --bhInk:#10331c; padding:6px 8px 96px !important;}
+/* عنوان پتلا */
+#screen-billhistory#screen-billhistory#screen-billhistory>.pageTitle{min-height:38px !important; padding:6px 12px !important; margin:0 0 6px !important; font-size:15.5px !important; border-radius:12px !important; box-shadow:0 2px 6px rgba(6,78,27,.12) !important;}
+/* Status ٹیب: پتلی لائن */
+#screen-billhistory#screen-billhistory#screen-billhistory .billStatusTabs{padding:3px !important; margin:0 0 6px !important; gap:3px !important; border-radius:12px !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billTabBtn{min-height:32px !important; height:32px; border-radius:9px !important; font-size:clamp(10.5px,3vw,12.5px) !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billTabBtn.bulkToggleBtn{flex:0 0 34px !important;}
+/* فلٹر: بند حالت میں صرف سرچ + ⚙️ */
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar{padding:5px !important; margin:0 0 6px !important; gap:5px !important; border-radius:12px !important; box-shadow:0 1px 4px rgba(6,78,27,.08) !important; align-items:center;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar .bcbItem{height:34px !important; min-height:34px !important; font-size:12.5px !important; border-radius:9px !important; padding:0 8px !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar .bcbName{flex:1 1 0 !important; min-width:0;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhFilterToggle{flex:0 0 auto; height:34px; padding:0 10px; display:inline-flex; align-items:center; gap:4px; position:relative; border:1.5px solid var(--bhLn); border-radius:9px; background:linear-gradient(180deg,#f0fbe9,#dff4d4); color:#0b5d1e; font-size:12.5px; font-weight:800; cursor:pointer; margin:0;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhFilterToggle.open{background:linear-gradient(180deg,var(--bh3),#0b6a25); color:#fff; border-color:#0b6a25;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhFilterToggle.on::after{content:attr(data-n); position:absolute; top:-6px; right:-5px; min-width:17px; height:17px; border-radius:9px; background:#e9b82a; color:#3d2b00; font-size:10px; font-weight:900; line-height:17px; text-align:center; padding:0 3px;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar.bhCollapsed .bcbItem:not(.bcbName){display:none !important;}
+/* کھلی حالت: دو کالم کا پتلا پینل */
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed){display:grid !important; grid-template-columns:1fr auto; gap:5px;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bcbItem:not(.bcbName){grid-column:auto; width:100% !important; flex:none !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bcbName{grid-column:1;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bhFilterToggle{grid-column:2;}
+/* کھلے پینل میں باقی خانے 2-2 کی قطار میں */
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bcbItem:not(.bcbName){grid-column:1 / span 2;}
+@media (min-width:0){
+  #screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed){grid-template-columns:repeat(4,minmax(0,1fr));}
+  #screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bcbName{grid-column:1 / span 3;}
+  #screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bhFilterToggle{grid-column:4;}
+  #screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .bcbItem:not(.bcbName){grid-column:span 2;}
+  #screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .billAdvClearBtn{grid-column:span 4; width:100% !important; flex:none;}
+}
+#screen-billhistory#screen-billhistory#screen-billhistory #billCustomRangeRow{margin:0 0 6px !important; padding:6px 8px !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar .bcbName{order:-2;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar .bhFilterToggle{order:-1;}
+#screen-billhistory#screen-billhistory#screen-billhistory .billCompactBar:not(.bhCollapsed) .billAdvClearBtn{order:99;}
+/* خلاصہ + Report ایک ہی لائن */
+#screen-billhistory#screen-billhistory#screen-billhistory .bhSumRow{display:flex; align-items:stretch; gap:6px; margin:0 0 6px;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhSumRow .billSummaryBar{flex:1 1 auto; min-width:0; margin:0 !important; padding:6px 10px !important; border-radius:11px !important; min-height:34px; font-size:12px !important; box-shadow:none !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhSumRow .billSummaryBar>span:first-child{font-size:12.5px !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhSumRow .billSummaryBar>span:last-child{font-size:12px !important;}
+#screen-billhistory#screen-billhistory#screen-billhistory .bhReportBtn{flex:0 0 auto; width:auto !important; min-height:34px !important; height:auto; margin:0 !important; padding:0 11px !important; border-radius:11px !important; font-size:12px !important; font-weight:800; background:linear-gradient(180deg,#f0fbe9,#dff4d4) !important; color:#0b5d1e !important; border:1.5px solid #bfe3b5 !important; box-shadow:none !important; white-space:nowrap;}
+/* ---------- بل کی قطار ---------- */
+#billHistoryWrap{display:flex; flex-direction:column; gap:0; background:#fff; border:1px solid var(--bhLn,#d3e6cf); border-radius:13px; overflow:hidden; box-shadow:0 2px 8px rgba(6,78,27,.07);}
+#billHistoryWrap>.placeholder{border:0; background:none;}
+#billHistoryWrap .bhRow{border-bottom:1px solid #e6f0e3; background:#fff; -webkit-tap-highlight-color:transparent;}
+#billHistoryWrap .bhRow:last-child{border-bottom:0;}
+#billHistoryWrap .bhRow:nth-child(even){background:#fafdf8;}
+#billHistoryWrap .bhRow.isDue .bhHead{box-shadow:inset 3px 0 0 #dc4c4c;}
+#billHistoryWrap .bhRow.isVoid{opacity:.7;}
+#billHistoryWrap .bhRow.open{background:#f1faed; box-shadow:inset 0 0 0 1.5px #19a03a; border-radius:0;}
+#billHistoryWrap .bhHead{display:flex; align-items:center; gap:8px; min-height:46px; padding:5px 10px 5px 10px; cursor:pointer;}
+#billHistoryWrap .bhHead:active{background:#e8f6e3;}
+#billHistoryWrap .bhNo{flex:0 0 auto; min-width:34px; text-align:center; padding:3px 6px; border-radius:8px; background:linear-gradient(160deg,#19a03a,#064e1b); color:#fff; font-size:12.5px; font-weight:800; font-variant-numeric:tabular-nums;}
+#billHistoryWrap .bhMid{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; line-height:1.2;}
+#billHistoryWrap .bhName{font-size:14px; font-weight:800; color:#10331c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;}
+#billHistoryWrap .bhMid small{font-size:10.5px; font-weight:600; color:#5d7364; white-space:nowrap;}
+#billHistoryWrap .bhAmt{flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:1px; line-height:1.15;}
+#billHistoryWrap .bhAmt b{font-size:14px; font-weight:900; color:#0b4a1b; white-space:nowrap;}
+#billHistoryWrap .bhSt{font-style:normal; font-size:10px; font-weight:800; padding:0 6px; border-radius:999px; white-space:nowrap;}
+#billHistoryWrap .bhSt.ok{background:#e3f6e6; color:#0b6a25;}
+#billHistoryWrap .bhSt.due{background:#fdeaea; color:#c0292b;}
+#billHistoryWrap .bhSt.void{background:#eee; color:#666;}
+#billHistoryWrap .bhChev{flex:0 0 auto; color:#0e7a2c; font-size:18px; font-weight:700; transition:transform .15s ease; line-height:1;}
+#billHistoryWrap .bhRow.open .bhChev{transform:rotate(90deg);}
+#billHistoryWrap .billCheckbox{flex:0 0 20px; width:20px; height:20px; accent-color:#0e7a2c;}
+/* تفصیل + بٹن: صرف کھلنے پر */
+#billHistoryWrap .bhDetail{display:none; padding:2px 10px 10px;}
+#billHistoryWrap .bhRow.open .bhDetail{display:block;}
+#billHistoryWrap .bhDetail .cbTags{display:flex; flex-wrap:wrap; gap:4px; margin:2px 0 6px;}
+#billHistoryWrap .bhDetail .cbTags>span{font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid rgba(6,78,27,.10);}
+#billHistoryWrap .bhDetail .billActions.cbActs{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:6px; padding-top:8px; border-top:1px dashed #cfe3cf;}
+#billHistoryWrap .bhDetail .billActions.cbActs button{min-height:36px; padding:0 4px; border-radius:11px; font-size:12px; font-weight:800; white-space:nowrap; display:flex; align-items:center; justify-content:center; gap:3px; box-shadow:none; background:#eef8ea; color:#0b5d1e; border:1.5px solid #cfe6c9;}
+#billHistoryWrap .bhDetail .billActions.cbActs .btnWhatsapp{background:#e3f6e6; border-color:#b9e3c0;}
+#billHistoryWrap .bhDetail .billActions.cbActs .btnEditBill,#billHistoryWrap .bhDetail .billActions.cbActs .btnRequestEdit{background:linear-gradient(180deg,#fff0c2,#f8d56a) !important; border-color:#e3b53a; color:#6d4700 !important;}
+#billHistoryWrap .bhDetail .billActions.cbActs .btnRequestDelete{background:#fff; border-color:#f0bcbc; color:#b42323;}
+#billHistoryWrap .bhDetail .billActions.cbActs .btnRequestDelete:only-child{grid-column:1/-1;}
+</style>
+
+<style id="aio2811sa265">
+/* AIO2811SA265 — Bill History: ایک لائن کی قطار (نام + پیمنٹ کیپسول)؛ ٹچ پر پورا بل + نیچے ایکشن بار */
+#billHistoryWrap .bhRow .bhHead{min-height:48px; padding:6px 10px;}
+#billHistoryWrap .bhRow.open{box-shadow:none; background:inherit;}
+#billHistoryWrap .bhPay{flex:0 0 auto; max-width:56%; display:inline-flex; align-items:center; gap:7px; padding:5px 6px 5px 11px; border-radius:999px; white-space:nowrap; line-height:1.1; border:1.5px solid #bfe3b5; background:linear-gradient(180deg,#f3fcee,#dff4d4); box-shadow:0 1px 0 #fff inset;}
+#billHistoryWrap .bhPay b{font-size:13.5px; font-weight:900; color:#0b4a1b;}
+#billHistoryWrap .bhPay em{font-style:normal; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:linear-gradient(180deg,#19a03a,#0b6a25); color:#fff; overflow:hidden; text-overflow:ellipsis; max-width:110px;}
+#billHistoryWrap .bhPay.due{border-color:#f0bcbc; background:linear-gradient(180deg,#fff6f6,#fde4e4);}
+#billHistoryWrap .bhPay.due b{color:#8f1d1d;}
+#billHistoryWrap .bhPay.due em{background:linear-gradient(180deg,#ef4444,#b91c1c);}
+#billHistoryWrap .bhPay.void{border-color:#d4d4d4; background:#f1f1f1;}
+#billHistoryWrap .bhPay.void b{color:#666; text-decoration:line-through;}
+#billHistoryWrap .bhPay.void em{background:#8a8a8a;}
+#billHistoryWrap .bhPay{max-width:50%; gap:5px; padding:4px 5px 4px 9px;}
+#billHistoryWrap .bhPay b{font-size:12.5px;}
+#billHistoryWrap .bhPay em{font-size:10px; padding:3px 7px; max-width:74px;}
+#billHistoryWrap .bhName{font-size:13.5px;}
+/* پورا بل: نیچے ایکشن بار */
+.bhBar{display:none;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar{display:flex; flex-direction:column; gap:6px; flex:0 0 auto; padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px)); background:#fff; border-top:3px solid #e9b82a; box-shadow:0 -4px 14px rgba(6,78,27,.15);}
+#invoicePreviewModal.viewOnly.bhFull .bhBarRow{display:flex; gap:6px;}
+#invoicePreviewModal.viewOnly.bhFull .bhBarRow:empty{display:none;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar button{flex:1 1 0; min-width:0; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:3px 2px; border-radius:12px; border:1.5px solid #cfe6c9; background:#eef8ea; color:#0b5d1e; font-size:11.5px; font-weight:800; cursor:pointer; white-space:nowrap;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar button:active{transform:scale(.96);}
+#invoicePreviewModal.viewOnly.bhFull .bhBar .bhI{font-size:16px; line-height:1;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar .bhPrint{background:linear-gradient(180deg,#19a03a,#0b6a25); border-color:#0b6a25; color:#fff;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar .bhWa{background:#e3f6e6; border-color:#9fd8aa; color:#0b6a25;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar .bhEdit{background:linear-gradient(180deg,#fff0c2,#f8d56a); border-color:#e3b53a; color:#6d4700;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar .bhDel{background:#fff; border-color:#f0bcbc; color:#b42323;}
+#invoicePreviewModal.viewOnly.bhFull .previewHeader strong::after{content:attr(data-t);}
 </style>
 
 </body>
