@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU281</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU282</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU281</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU282</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36332,9 +36332,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0112TU281'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0112TU282'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Package Plans: clear step-by-step help when Google Play is not available; old Activation Key button never shows on the login page.';
+  const UPDATE_NOTE = 'Data safety: storage marked permanent; if bills / customers / products suddenly drop to less than half, the app warns you (Sync now / Help Desk) and never overwrites the old count.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40271,6 +40271,54 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 #billHistoryWrap .bhPay em{max-width:none; overflow:visible; white-space:nowrap; font-size:10px}
 #billHistoryWrap .bhNo{align-self:center}
 </style>
+<script id="aioDropGuard">
+/* 🛡️ AIO0112TU282 (مالک کا حکم — ڈیٹا کی حفاظت، قدم 1): (1) فون سے پکی جگہ (storage.persist) ہر بار کھلنے پر؛
+   (2) ریکارڈ اچانک گرنے کا الارم — بل / گاہک / پراڈکٹ کی پچھلی گنتی (کم از کم 10) سے آدھے سے کم ہو جائیں تو
+   پرانی گنتی کے اوپر نہیں لکھتا اور مالک کو بتاتا ہے: Sync now / Help Desk / «میں نے خود مٹائے»۔ کوئی ڈیٹا نہیں بدلتا۔ */
+(function(){
+  try{ if(navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { if(!p) navigator.storage.persist(); }).catch(() => {}); }catch(e){}
+  const K = STORAGE_PREFIX + 'dropGuard';
+  const L = [['inv', 'Bills'], ['cus', 'Customers'], ['pro', 'Products']];
+  function counts(){
+    const n = a => Array.isArray(a) ? a.length : 0;
+    return { inv: n(invoicesData), cus: n(customersData), pro: n(productsData) };
+  }
+  function last(){ try{ return JSON.parse(localStorage.getItem(K) || '{}') || {}; }catch(e){ return {}; } }
+  function keep(c){ try{ localStorage.setItem(K, JSON.stringify({ inv: c.inv, cus: c.cus, pro: c.pro, at: Date.now() })); }catch(e){} }
+  function show(drops, c){
+    if(document.getElementById('aioDropOv')) return;
+    const d = document.createElement('div'); d.id = 'aioDropOv';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit;color:#0f172a">'
+      + '<div style="font-size:19px;font-weight:900;color:#b91c1c;margin-bottom:6px">⚠️ Some records look missing</div>'
+      + '<div style="font-size:14px;line-height:1.6;margin-bottom:8px">This phone now shows fewer records than before:</div>'
+      + '<div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:8px 10px;font-weight:800;font-size:14px;line-height:1.8;direction:ltr">' + drops.join('<br>') + '</div>'
+      + '<div style="font-size:13px;color:#475569;line-height:1.6;margin:8px 0 12px">Nothing has been changed. Do not delete the app. Tap <b>Sync now</b> (if you use more phones) or report it to Help Desk.</div>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">'
+      + '<button type="button" data-a="sync" style="border:0;border-radius:12px;padding:11px;font-weight:800;background:#0e7a2c;color:#fff;margin:0">🔄 Sync now</button>'
+      + '<button type="button" data-a="help" style="border:0;border-radius:12px;padding:11px;font-weight:800;background:#facc15;color:#1f2937;margin:0">❓ Report to Help Desk</button>'
+      + '<button type="button" data-a="ok" style="border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;font-weight:700;background:#fff;color:#334155;margin:0">I deleted them myself — OK</button>'
+      + '<button type="button" data-a="x" style="border:0;background:none;color:#64748b;font-weight:700;padding:6px;margin:0">Close</button></div></div>';
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button[data-a]'); if(!b) return; const a = b.dataset.a;
+      if(a === 'sync'){ try{ syncNow(); }catch(x){} }
+      if(a === 'help'){ try{ PBTHelp.open({ app: (STORAGE_PREFIX === 'aioDr_' ? 'AIO-POS-DIRECT' : 'AIO'), ver: window.APP_UPD_OLD || '', text: '⚠️ Records missing on this phone: ' + drops.join(', ') }); }catch(x){ try{ openHelpDesk(); }catch(y){} } }
+      if(a === 'ok'){ keep(c); }
+      d.remove();
+    });
+    document.body.appendChild(d);
+  }
+  function check(){
+    try{ if(_storeHydrating || (_storePending && _storePending.size)) return; }catch(e){}   // IndexedDB سے ڈیٹا ابھی آ رہا ہو تو انتظار (سست فون پر غلط الارم نہیں)
+    let c; try{ c = counts(); }catch(e){ return; }
+    const was = last(), drops = [];
+    L.forEach(([k, lb]) => { const w = +was[k] || 0; if(w >= 10 && c[k] < w * 0.5) drops.push(lb + ': ' + w + ' → ' + c[k]); });
+    if(drops.length){ try{ if(sessionStorage.getItem(K + 'Seen') === drops.join('|')) return; sessionStorage.setItem(K + 'Seen', drops.join('|')); }catch(e){} show(drops, c); return; }   // پرانی گنتی کے اوپر نہیں لکھنا
+    keep(c);
+  }
+  window.addEventListener('load', () => { setTimeout(check, 9000); setInterval(check, 5 * 60 * 1000); });
+})();
+</script>
 </body>
 
 </html>
