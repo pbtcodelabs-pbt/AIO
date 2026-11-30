@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO3011MO280</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU281</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3817,7 +3817,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
       <!-- ---------- 🔄 فون بدلنے کے بعد پرانی خریداری واپس ---------- -->
       <button id="loginRestoreBtn" type="button" onclick="restorePurchaseNow(this)" style="background:#fff; color:var(--primary-dark); border:1.5px solid #c7d2fe; margin-top:10px; font-size:13.5px; font-weight:800;">🔄 Restore Purchase</button>
       <!-- ---------- 🔑 ایکٹیویشن کی — ڈویلپر کا دیا ہوا ACT-XXXXXX کوڈ یہاں ڈالیں ---------- -->
-      <button id="loginActKeyBtn" type="button" onclick="openActKeyModal()" style="background:#fff; color:var(--primary-dark); border:1.5px solid #c7d2fe; margin-top:10px; font-size:13.5px; font-weight:800;">🔑 Enter Activation Key</button>
+      <button id="loginActKeyBtn" type="button" onclick="openActKeyModal()" style="display:none !important; background:#fff; color:var(--primary-dark); border:1.5px solid #c7d2fe; margin-top:10px; font-size:13.5px; font-weight:800;">🔑 Enter Activation Key</button>
     </div>
 
     <button onclick="shareAppLink()" style="background:#dcfce7; color:var(--success); margin-top:10px; display:flex; align-items:center; justify-content:center;"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex:0 0 auto; vertical-align:-3px; margin-right:5px;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>Share This App</button>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO3011MO280</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU281</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -31999,7 +31999,7 @@ function renderPackagePlansView(){
     const _msg = (_kind === 'notInApp')
       ? 'Please open AIO POS from the app icon installed from Google Play.'
       : (_kind === 'clientAppUnavailable')
-        ? 'Close AIO POS fully (swipe it away from recent apps), then open it again from its icon. If it still fails, update the Google Play Store app.'
+        ? '<div style="text-align:left;line-height:1.7">1️⃣ Open <b>Play Store</b> → tap your photo (top right) → make sure the <b>same Google account</b> that installed AIO POS is selected.<br>2️⃣ In Play Store search <b>AIO POS</b> — if it says <b>Update</b>, update it.<br>3️⃣ Close AIO POS fully (swipe away from recent apps) and open it again.<br><small style="color:var(--muted)">Your current subscription and data are safe — this only affects buying a new plan.</small></div>'
         : 'Google Play is not responding right now. Please tap <b>Try Again</b>. If it still does not open, close the app fully and open it again.';
     const _retryBtn = (_kind === 'notInApp') ? '' : `<button class="testPrintBtn" onclick="playBillingLoadFailed=false; playBillingDetailsCache=null; pbServiceCache=null; window.pbErrKind=''; renderPackagePlansView(); loadPlayBillingDetails().then(()=>renderPackagePlansView());">🔄 Try Again</button>`;
     wrap.innerHTML = `
@@ -36332,9 +36332,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO3011MO280'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0112TU281'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Package Plans: if Google Play connection is lost, the app refreshes once by itself and reopens the plans (fix restored).';
+  const UPDATE_NOTE = 'Package Plans: clear step-by-step help when Google Play is not available; old Activation Key button never shows on the login page.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
