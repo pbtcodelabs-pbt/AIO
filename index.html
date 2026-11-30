@@ -31946,6 +31946,19 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 
 let ppPhones = 1; // AIO2810WE113: Package Plans میں چنے گئے فون (1 = صرف میں)
 function setPlanPhones(n){ ppPhones = Math.min(PLAN_MAX_PACK, Math.max(1, parseInt(n) || 1)); renderPackagePlansView(); }
+function pbAutoReload(){
+  try{
+    const last = Number(localStorage.getItem('aioPos_pbReloadAt') || 0);
+    if(Date.now() - last < 20 * 60 * 1000) return false;
+    localStorage.setItem('aioPos_pbReloadAt', String(Date.now()));
+    sessionStorage.setItem('aioPos_pbReopen', String(parseInt(ppPhones) || 1));
+    const w = document.getElementById('packagePlansWrap');
+    if(w) w.innerHTML = '<div style="text-align:center;padding:26px 10px;font-weight:700;color:var(--text)">🔄 Reconnecting to Google Play…<div style="font-size:12px;color:var(--muted);margin-top:8px;font-weight:600">The app will refresh once and open the plans again.</div></div>';
+    setTimeout(() => { try{ location.reload(); }catch(e){} }, 900);
+    return true;
+  }catch(e){ return false; }
+}
+try{ const _pr = sessionStorage.getItem('aioPos_pbReopen'); if(_pr){ sessionStorage.removeItem('aioPos_pbReopen'); window.addEventListener('load', () => setTimeout(() => { try{ openPackagePlansModal(parseInt(_pr) || 1); }catch(e){} }, 2500)); } }catch(e){}
 function openPackagePlansModal(phones){
   ppPhones = Math.min(PLAN_MAX_PACK, Math.max(1, parseInt(phones) || parseInt(AppState.settings.planDevices) || 1));
   selectedPlanDays = null;
@@ -31980,10 +31993,13 @@ function renderPackagePlansView(){
   // یہاں کوئی "لوکل" حصہ سرے سے موجود ہی نہیں — ناکامی کی صورت میں بھی صرف "دوبارہ کوشش کریں" دکھائیں ----------
   if(playBillingLoadFailed){
     const _kind = window.pbErrKind || '';
+    /* AIO3011MO278 (مالک: «ہر روز ایک دن بعد Package Plans نہیں کھلتے»): ایپ پیچھے کھلی پڑی رہے تو Chrome کا Google Play سے رابطہ ٹوٹ جاتا ہے (clientAppUnavailable) —
+       اب ایک بار خود ایپ تازہ (reload) کر کے Package Plans دوبارہ کھولتی ہے (20 منٹ میں ایک بار، تاکہ چکر نہ بنے) */
+    if(_kind === 'clientAppUnavailable' && pbAutoReload()) return;
     const _msg = (_kind === 'notInApp')
       ? 'Please open AIO POS from the app icon installed from Google Play.'
       : (_kind === 'clientAppUnavailable')
-        ? 'Update the Google Play Store app, then fully close and reopen AIO POS.'
+        ? 'Close AIO POS fully (swipe it away from recent apps), then open it again from its icon. If it still fails, update the Google Play Store app.'
         : 'Google Play is not responding right now. Please tap <b>Try Again</b>. If it still does not open, close the app fully and open it again.';
     const _retryBtn = (_kind === 'notInApp') ? '' : `<button class="testPrintBtn" onclick="playBillingLoadFailed=false; playBillingDetailsCache=null; pbServiceCache=null; window.pbErrKind=''; renderPackagePlansView(); loadPlayBillingDetails().then(()=>renderPackagePlansView());">🔄 Try Again</button>`;
     wrap.innerHTML = `
@@ -36316,9 +36332,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO3011MO277'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO3011MO278'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill History: "Sold by" now on its own line; customer name, amount and Due / payment badge no longer cut off.';
+  const UPDATE_NOTE = 'Package Plans: if Google Play connection is lost after the app stayed open for long, the app now refreshes once by itself and reopens the plans.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
