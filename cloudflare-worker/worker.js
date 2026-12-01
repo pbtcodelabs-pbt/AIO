@@ -2073,16 +2073,22 @@ export class McsStats {
         return Response.json(this.sidResetCore(L, b.agentFirst || (L[0] && L[0].mob) || "", now));
       }
       if (b.act === "reglist") {   /* MCS1211TH347: ڈویلپر / کو-ڈویلپر / منظور ایجنٹ — سب سائن اپ شدہ IDs (نام، موبائل، ضلع) رجسٹریشن فارم کی ڈراپ ڈاؤن کے لیے */
-        let ok = !!b.admin;
+        let ok = !!b.admin, agCode = "";
         if (!ok && b.phone && b.pin) {
           const ph = String(b.phone), pin = String(b.pin);
-          for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { let x = {}; try { x = JSON.parse(r.data); } catch (e) {} if (x.phone === ph && x.status === "approved" && !x.off && x.pin && x.pin === pin) { ok = true; break; } }
-          if (!ok) { const c = this.cdAuth(ph, pin); if (c && c.p.biz) ok = true; }
+          const c = this.cdAuth(ph, pin); if (c && c.p.biz) ok = true;   /* Admin 2 (کو-ڈویلپر) = سب */
+          if (!ok) for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { let x = {}; try { x = JSON.parse(r.data); } catch (e) {} if (x.phone === ph && x.status === "approved" && !x.off && x.pin && x.pin === pin) { ok = true; agCode = String(x.code || x.id || "-"); break; } }
         }
         if (!ok) return Response.json({ ok: false, reason: "login" });
         /* MCS1211TH351 (مالک کا حکم): فہرست (رجسٹریشن فارم کی ID) = صرف رجسٹرڈ کاروبار (MCS00101…)؛ DEV / CODEV / PBT / AG ریفرل کی فہرست میں، یہاں نہیں */
         const L = [], uBy = (mob) => { const k2 = this.sql.exec("SELECT id FROM mcsukey WHERE k = ?", "m:" + mob).toArray()[0]; if (!k2) return null; const r2 = this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", k2.id).toArray()[0]; try { return r2 ? JSON.parse(r2.data) : null; } catch (e) { return null; } };
         for (const r of this.sql.exec("SELECT mob, sid, subn FROM mcssid ORDER BY sid").toArray()) { const u = uBy(r.mob) || {}; L.push({ sid: r.sid, subid: r.subn ? r.sid + "M" + r.subn : "", name: u.name || this.finCfg("sidname_" + r.mob, "") || "", mobile: r.mob, district: u.district || "", kind: r.subn ? "reg" : "new" }); }   /* MCS1211TH352: نئے سائن اپ (kind new) بھی */
+        /* MCS0112TU732 (مالک کا حکم): ایجنٹ کو صرف وہی جن کا کاروبار اس نے رجسٹر / ریفر کیا (prof کا ref = ایجنٹ کا کوڈ)؛ ایڈمن 1 / ایڈمن 2 کو سب */
+        if (agCode) {
+          const nz = (v) => refNorm(v).replace(/[\s_-]+/g, ""), me = nz(agCode), mine = new Set();
+          for (const x of this.sql.exec("SELECT rec, data FROM prof").toArray()) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} if (me && nz(String(d.ref || "")) === me) { const m = this.sidMob(x.rec); if (m) mine.add(m); } }
+          return Response.json({ ok: true, list: L.filter((x) => mine.has(x.mobile)), scope: "agent" });
+        }
         return Response.json({ ok: true, list: L });
       }
       if (b.act === "reglook") {   /* MCS1211TH333: ایجنٹ / ڈویلپر — سائن اپ شدہ بندے کی ID (یا موبائل) + 4 ہندسوں کا کوڈ → نام، موبائل، ضلع (15 منٹ میں 8 غلط = روک) */
