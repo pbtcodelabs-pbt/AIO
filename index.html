@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU283</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU284</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU283</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU284</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36332,9 +36332,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0112TU283'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0112TU284'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'New Take a Tour and 57-second video made from the real AIO POS screens (new design), also on the sign-up page.';
+  const UPDATE_NOTE = 'Take a Tour is now a full 3-minute how-to: make a bill, scanner, print and share, customers, suppliers, products, reports, backup and restore — with chapters.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -36534,7 +36534,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     </div>
 
 <script src="https://pbtcodelabs-pbt.github.io/help/widget.js" data-app="AIO" defer></script>
-<!-- 🎬🧭 AIO0112TU283 (مالک کا حکم): «Take a Tour» اور 57 سیکنڈ کی ویڈیو اب ایپ کی **اصل اسکرینوں** (نیا ڈیزائن) سے —
+<!-- 🎬🧭 AIO0112TU283 / AIO0112TU284 (مالک کا حکم): «Take a Tour» = 3 منٹ کا مکمل طریقہ (حصوں کے بٹن)؛ 57 سیکنڈ کی تعارفی ویڈیو اصل اسکرینوں سے —
      ٹور کی تصویریں `tour/<en|ur>-01…09.jpg`؛ ویڈیو ہیلپ ڈیسک کے `help/media/aio-pos-<en|ur>.mp4` (وہی ہیلپ ڈیسک «🎬 تعارفی ویڈیوز» میں) —
      دیکھیں، ⬇️ Download، 📤 WhatsApp Share (ویڈیو پہلے لا کر پھر «Share now»)۔ پرانا فون میں بننے والا گرافکس والا ٹور ختم۔ -->
 <style>
@@ -36545,6 +36545,11 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
 .aioLangBar button,.aioActBar button,.aioTourNav button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;background:#e2e8f0;color:#0f172a;width:auto;margin:0}
 .aioLangBar button.on{background:#16a34a;color:#fff}
 .aioActBar button{background:#16a34a;color:#fff}.aioActBar button:disabled{opacity:.45;cursor:default}.aioActBar .wa{background:#25d366;color:#053b1a}
+#aioTourVid{display:block;width:100%;max-width:440px;max-height:calc(100vh - 290px);aspect-ratio:9/16;object-fit:contain;border-radius:16px;background:#064e1b;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#aioTourCh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:440px}
+#aioTourCh button{border:0;border-radius:10px;padding:7px 4px;font-weight:800;font-size:12px;line-height:1.25;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;margin:0;width:auto}
+#aioTourCh.ur button{font-family:'Jameel Noori Nastaleeq Kasheeda','Noto Nastaliq Urdu',serif;font-size:14px;line-height:1.6;padding:3px 4px}
+#aioTourCh button.on{background:#facc15;color:#1f2937}
 #aioTourImg,#aioVidOv video{display:block;height:calc(100vh - 170px);max-height:1000px;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:18px;background:#064e1b;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #aioTourBar{width:100%;max-width:440px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}#aioTourBar i{display:block;height:100%;width:0;background:#4ade80}
 .aioTourNav .cnt{color:#cbd5e1;font-size:13px;font-weight:800;min-width:48px;text-align:center}
@@ -36562,51 +36567,65 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   function setLang(l){ try{ localStorage.setItem(LK, l); }catch(e){} }
   function img(l, i){ return 'tour/' + l + '-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg'; }
 
-  /* ================= 🧭 Take a Tour — اصل اسکرینیں ================= */
-  var T = { i:0, lang:'en', auto:true, tm:null, t0:0 };
+  /* ================= 🧭 Take a Tour — مکمل طریقہ (AIO0112TU284، مالک کا حکم): 3 منٹ کی ویڈیو، اصل ایپ میں قدم بہ قدم —
+     زوم + ٹچ کا نشان؛ 9 حصے (بل، اسکینر، پرنٹ / شیئر، گاہک، سپلائر، پراڈکٹ، اُدھار کھاتہ، رپورٹس، بیک اپ، واپسی) — حصے کے بٹن سے سیدھا وہیں ================= */
+  var CH = [[0,'🧾','How to make a bill','بل کیسے بنائیں'],[43,'🖨️','Print & share','بل پرنٹ اور شیئر'],[49,'👤','New customer','نیا گاہک بنائیں'],[74,'🚚','Add supplier','سپلائر جوڑیں'],[91.6,'📦','New product','نیا پراڈکٹ ڈالیں'],[120.6,'📒','Udhaar account','اُدھار کھاتہ'],[127.2,'📊','Reports','رپورٹس'],[149.8,'☁️','Backup','بیک اپ'],[162.4,'🔄','Restore','ڈیٹا واپس']];
+  var TL = 'en';
   function tourBuild(){
     var ov = g('aioTourOv'); if(ov) return ov;
     ov = document.createElement('div'); ov.id = 'aioTourOv';
     ov.innerHTML = '<button class="tbX" type="button" aria-label="Close">✕</button>' +
       '<div class="aioLangBar"><button type="button" data-l="en">English</button><button type="button" data-l="ur">اردو</button></div>' +
-      '<img id="aioTourImg" alt="AIO POS tour"><div id="aioTourBar"><i></i></div>' +
-      '<div class="aioTourNav"><button type="button" class="tPrev">◀</button><span class="cnt"></span><button type="button" class="tAuto">⏸</button><button type="button" class="tNext">▶</button><button type="button" class="tPlay" style="background:#facc15">▶ Google Play</button></div>';
+      '<video id="aioTourVid" controls playsinline preload="metadata"></video>' +
+      '<div id="aioTourCh"></div>' +
+      '<div class="aioActBar"><button type="button" class="tDl">⬇️ Download</button><button type="button" class="tSh wa">📤 WhatsApp Share</button></div><div id="aioTourMsg" style="color:#e2e8f0;font-size:12.5px;font-weight:700;min-height:16px;text-align:center"></div>';
     document.body.appendChild(ov);
     ov.querySelector('.tbX').onclick = closeAioTour;
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ T.lang = b.getAttribute('data-l'); setLang(T.lang); tourDraw(); }; });
-    ov.querySelector('.tPrev').onclick = function(){ tourGo(T.i - 1, true); };
-    ov.querySelector('.tNext').onclick = function(){ tourGo(T.i + 1, true); };
-    ov.querySelector('.tAuto').onclick = function(){ T.auto = !T.auto; T.t0 = Date.now(); tourDraw(); };
-    ov.querySelector('.tPlay').onclick = function(){ window.open(PLAY, '_blank'); };
-    var x0 = null; ov.querySelector('#aioTourImg').addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, {passive:true});
-    ov.querySelector('#aioTourImg').addEventListener('touchend', function(e){ if(x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if(Math.abs(dx) > 40){ T.auto = false; tourGo(T.i + (dx < 0 ? 1 : -1), true); } });
+    ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ var v = g('aioTourVid'), at = v.currentTime || 0; TL = b.getAttribute('data-l'); setLang(TL); tourDraw(at); }; });
+    ov.querySelector('.tDl').onclick = function(){ dlFile('aio-tour-' + TL + '.mp4', 'AIO-POS-How-to-' + (TL === 'ur' ? 'Urdu' : 'English') + '.mp4', g('aioTourMsg')); };
+    ov.querySelector('.tSh').onclick = function(){ shareFile('aio-tour-' + TL + '.mp4', 'AIO-POS-How-to-' + (TL === 'ur' ? 'Urdu' : 'English') + '.mp4', (TL === 'ur' ? 'AIO POS — دکان کا مکمل سافٹ ویئر، استعمال کا پورا طریقہ 🧾📱\n' : 'AIO POS — how to use it, step by step 🧾📱\n') + 'Google Play: ' + PLAY, this, g('aioTourMsg')); };
+    ov.querySelector('#aioTourVid').addEventListener('timeupdate', chPaint);
     return ov;
   }
-  function tourDraw(){
-    var ov = tourBuild();
-    ov.querySelector('#aioTourImg').src = img(T.lang, T.i);
-    for(var k = 1; k <= 2; k++){ if(T.i + k < N){ var pre = new Image(); pre.src = img(T.lang, T.i + k); } }
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === T.lang); });
-    ov.querySelector('.cnt').textContent = (T.i + 1) + ' / ' + N;
-    ov.querySelector('.tAuto').textContent = T.auto ? '⏸' : '▶ Auto';
+  function chPaint(){
+    var v = g('aioTourVid'), t = v ? v.currentTime : 0, cur = 0;
+    CH.forEach(function(c, k){ if(t >= c[0] - .05) cur = k; });
+    document.querySelectorAll('#aioTourCh button').forEach(function(b, k){ b.classList.toggle('on', k === cur); });
   }
-  function tourGo(i, manual){
-    if(i < 0) i = 0;
-    if(i >= N){ i = N - 1; if(!manual) T.auto = false; }
-    T.i = i; T.t0 = Date.now(); tourDraw();
+  function tourDraw(at){
+    var ov = tourBuild(), v = ov.querySelector('#aioTourVid'), ur = TL === 'ur';
+    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === TL); });
+    var box = ov.querySelector('#aioTourCh'); box.dir = ur ? 'rtl' : 'ltr'; box.className = ur ? 'ur' : '';
+    box.innerHTML = CH.map(function(c, k){ return '<button type="button" data-k="' + k + '">' + c[1] + ' ' + (ur ? c[3] : c[2]) + '</button>'; }).join('');
+    box.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ var c = CH[+b.getAttribute('data-k')], go = function(){ try{ v.currentTime = c[0] + .05; v.play().catch(function(){}); }catch(e){} chPaint(); }; if(v.readyState >= 1) go(); else { v.addEventListener('loadedmetadata', function f(){ v.removeEventListener('loadedmetadata', f); go(); }); try{ v.load(); }catch(e){} } }; });
+    if(v.getAttribute('data-l') !== TL){
+      v.poster = MEDIA + 'aio-tour-' + TL + '.jpg'; v.src = MEDIA + 'aio-tour-' + TL + '.mp4'; v.setAttribute('data-l', TL);
+      if(at){ v.addEventListener('loadedmetadata', function f(){ v.removeEventListener('loadedmetadata', f); try{ v.currentTime = at; }catch(e){} }); }
+    }
+    var sh = ov.querySelector('.tSh'); sh.textContent = '📤 WhatsApp Share'; sh.disabled = false;
+    try{ v.play().catch(function(){}); }catch(e){}
+    chPaint();
   }
-  function tourTick(){
-    var ov = g('aioTourOv'); if(!ov || ov.style.display === 'none') return;
-    var bar = ov.querySelector('#aioTourBar i'), d = DUR[T.i] * 1000, el = Date.now() - T.t0;
-    if(T.auto){ bar.style.width = Math.min(100, el / d * 100) + '%'; if(el >= d){ if(T.i >= N - 1){ T.auto = false; tourDraw(); } else tourGo(T.i + 1); } }
-    else bar.style.width = ((T.i + 1) / N * 100) + '%';
+  window.openAioTour = function(lang){ TL = getLang(lang); var ov = tourBuild(); ov.style.display = 'flex'; tourDraw(0); };
+  window.closeAioTour = function(){ var ov = g('aioTourOv'); if(!ov) return; try{ ov.querySelector('video').pause(); }catch(e){} ov.style.display = 'none'; };
+
+  /* ڈاؤن لوڈ / شیئر — دونوں ویڈیوز کے لیے */
+  var BL = {};
+  function getBlob(f){ if(BL[f]) return Promise.resolve(BL[f]); return fetch(MEDIA + f).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ BL[f] = b; return b; }); }
+  function dlFile(f, name, msgEl){ if(msgEl) msgEl.textContent = '⏳ Downloading…';
+    getBlob(f).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 1500); if(msgEl) msgEl.textContent = '✅ Saved — ' + name; })
+      .catch(function(){ if(msgEl) msgEl.textContent = '📶 Could not download — check internet and try again'; }); }
+  /* ویڈیو پہلے لائیں، پھر «Share now» — fetch کے فوراً بعد سیدھا share کروم روک دیتا ہے */
+  function shareFile(f, name, txt, btn, msgEl){
+    if(!navigator.canShare){ window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); return; }
+    if(btn._file && btn._file.name === name){ navigator.share({ files: [btn._file], text: txt }).catch(function(){}); return; }
+    btn.disabled = true; if(msgEl) msgEl.textContent = '⏳ Preparing the video…';
+    getBlob(f).then(function(b){
+      var file = new File([b], name, { type: 'video/mp4' }); btn.disabled = false;
+      if(!navigator.canShare({ files: [file] })){ window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); if(msgEl) msgEl.textContent = ''; return; }
+      btn._file = file; btn.textContent = '📤 Share now'; if(msgEl) msgEl.textContent = '✅ Ready — tap «Share now»';
+    }).catch(function(){ btn.disabled = false; if(msgEl) msgEl.textContent = '📶 Could not load — check internet and try again'; });
   }
-  window.openAioTour = function(lang){
-    T.lang = getLang(lang); T.i = 0; T.auto = true; T.t0 = Date.now();
-    var ov = tourBuild(); tourDraw(); ov.style.display = 'flex';
-    if(!T.tm) T.tm = setInterval(tourTick, 100);
-  };
-  window.closeAioTour = function(){ var ov = g('aioTourOv'); if(ov) ov.style.display = 'none'; if(T.tm){ clearInterval(T.tm); T.tm = null; } };
 
   /* ================= 🎬 57 سیکنڈ کی ویڈیو — ہیلپ ڈیسک والی اصل ویڈیو ================= */
   var V = { lang:'en', blob:{}, busy:false };
