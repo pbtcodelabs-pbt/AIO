@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU282</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0112TU283</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU282</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0112TU283</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36332,9 +36332,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0112TU282'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0112TU283'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Data safety: storage marked permanent; if bills / customers / products suddenly drop to less than half, the app warns you (Sync now / Help Desk) and never overwrites the old count.';
+  const UPDATE_NOTE = 'New Take a Tour and 57-second video made from the real AIO POS screens (new design), also on the sign-up page.';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -36534,117 +36534,72 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     </div>
 
 <script src="https://pbtcodelabs-pbt.github.io/help/widget.js" data-app="AIO" defer></script>
-<!-- 🎬🧭 AIO3011MO278 (مالک کا حکم): پرانی ویڈیوز (ہیلپ ڈیسک کے media فولڈر والی) ختم — اب لاگ اِن پر «Take a Tour» (ایپ کے اندر چلنے والا ٹور) اور 57 سیکنڈ کی نئی ویڈیو اردو / انگلش دونوں میں۔
-     ویڈیو کسی سرور پر نہیں پڑی: بٹن دباتے ہی فون میں نئے گرافکس سے تیار ہوتی ہے، پھر «Download» اور «WhatsApp Share» -->
+<!-- 🎬🧭 AIO0112TU283 (مالک کا حکم): «Take a Tour» اور 57 سیکنڈ کی ویڈیو اب ایپ کی **اصل اسکرینوں** (نیا ڈیزائن) سے —
+     ٹور کی تصویریں `tour/<en|ur>-01…09.jpg`؛ ویڈیو ہیلپ ڈیسک کے `help/media/aio-pos-<en|ur>.mp4` (وہی ہیلپ ڈیسک «🎬 تعارفی ویڈیوز» میں) —
+     دیکھیں، ⬇️ Download، 📤 WhatsApp Share (ویڈیو پہلے لا کر پھر «Share now»)۔ پرانا فون میں بننے والا گرافکس والا ٹور ختم۔ -->
 <style>
-#aioTourOv,#aioVidOv{position:fixed;inset:0;z-index:100080;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:rgba(2,16,6,.94)}
+#aioTourOv,#aioVidOv{position:fixed;inset:0;z-index:100080;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:rgba(2,16,6,.95)}
 #aioTourOv *,#aioVidOv *{box-sizing:border-box}
 #aioTourOv .tbX,#aioVidOv .tbX{position:absolute;top:10px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#0f172a;font-size:20px;font-weight:900;cursor:pointer;margin:0;padding:0;z-index:3}
-.aioLangBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.aioLangBar button,.aioActBar button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;background:#e2e8f0;color:#0f172a;width:auto;margin:0}
+.aioLangBar,.aioActBar,.aioTourNav{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.aioLangBar button,.aioActBar button,.aioTourNav button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;background:#e2e8f0;color:#0f172a;width:auto;margin:0}
 .aioLangBar button.on{background:#16a34a;color:#fff}
-.aioActBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.aioActBar button{background:#16a34a;color:#fff}
-.aioActBar button:disabled{opacity:.4;cursor:default}
-.aioActBar .wa{background:#25d366;color:#053b1a}
-#aioTourCard{position:relative;width:100%;max-width:440px;flex:1;max-height:calc(100vh - 150px);border-radius:22px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px;overflow:hidden;transition:background .4s}
-#aioTourCard .tIc{width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:84px;line-height:1;margin-bottom:18px;animation:aioPop .5s ease}
-#aioTourCard .tT{font-size:28px;font-weight:900;line-height:1.3;margin-bottom:6px}
-#aioTourCard .tS{font-size:17px;font-weight:600;opacity:.92;margin-bottom:14px}
-#aioTourCard .tP{width:100%;display:flex;flex-direction:column;gap:9px}
-#aioTourCard .tP div{background:rgba(255,255,255,.15);border-radius:14px;padding:11px 14px;font-size:16px;font-weight:700;line-height:1.5;animation:aioUp .45s ease both}
-#aioTourCard.ur .tT{font-size:30px;line-height:1.9}
-#aioTourCard.ur .tS{font-size:19px;line-height:1.9}
-#aioTourCard.ur .tP div{font-size:18px;line-height:2}
-#aioTourCard.ur,#aioTourCard.ur *{font-family:'Jameel Noori Nastaleeq Kasheeda','Noto Nastaliq Urdu','Noto Naskh Arabic',serif}
-@keyframes aioPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@keyframes aioUp{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
-#aioTourBar{width:100%;max-width:440px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}
-#aioTourBar i{display:block;height:100%;width:0;background:#4ade80}
-.aioTourNav{display:flex;gap:10px;align-items:center;justify-content:center}
-.aioTourNav button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;background:#e2e8f0;color:#0f172a;width:auto;margin:0}
+.aioActBar button{background:#16a34a;color:#fff}.aioActBar button:disabled{opacity:.45;cursor:default}.aioActBar .wa{background:#25d366;color:#053b1a}
+#aioTourImg,#aioVidOv video{display:block;height:calc(100vh - 170px);max-height:1000px;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:18px;background:#064e1b;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#aioTourBar{width:100%;max-width:440px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}#aioTourBar i{display:block;height:100%;width:0;background:#4ade80}
 .aioTourNav .cnt{color:#cbd5e1;font-size:13px;font-weight:800;min-width:48px;text-align:center}
-#aioVidStage{position:relative;aspect-ratio:9/16;max-height:calc(100vh - 190px);max-width:100%;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#aioVidStage canvas,#aioVidStage video{width:100%;height:100%;display:block;background:#000}
-#aioVidStage video{position:absolute;inset:0;display:none}
 #aioVidMsg{color:#e2e8f0;font-size:13px;font-weight:700;text-align:center;min-height:18px;max-width:440px}
 </style>
 <script>
 (function(){
   var PLAY = 'https://play.google.com/store/apps/details?id=com.pbtcodelabs.aiopos';
-  var SL = [
-    { ic:'🧾', d:6, c:['#0e7a2c','#064e1b'],
-      en:{ t:'AIO POS', s:'All-in-one software for your shop', p:['Billing • Stock • Udhaar • Reports'] },
-      ur:{ t:'AIO POS', s:'آپ کی دکان کا مکمل نظام', p:['بلنگ • اسٹاک • اُدھار • رپورٹس'] } },
-    { ic:'📷', d:7, c:['#15803d','#064e1b'],
-      en:{ t:'Bill in seconds', s:'', p:['Scan the barcode — the item joins the bill','Print an 80mm receipt or share a PDF'] },
-      ur:{ t:'سیکنڈوں میں بل', s:'', p:['بارکوڈ اسکین کریں، آئٹم خود بل میں آ جائے','80mm رسید پرنٹ کریں یا PDF شیئر کریں'] } },
-    { ic:'📦', d:7, c:['#0f766e','#064e3b'],
-      en:{ t:'Stock under control', s:'', p:['Live stock for every item','Low-stock alerts','Purchase orders to restock'] },
-      ur:{ t:'اسٹاک آپ کے قابو میں', s:'', p:['ہر آئٹم کا تازہ اسٹاک','کم اسٹاک کا الرٹ','مال منگوانے کے لیے پرچیز آرڈر'] } },
-    { ic:'📒', d:7, c:['#b45309','#78350f'],
-      en:{ t:'Udhaar, never forgotten', s:'', p:['A ledger for every customer','See at a glance who owes you'] },
-      ur:{ t:'اُدھار کا پورا حساب', s:'', p:['ہر گاہک کا الگ کھاتہ','ایک نظر میں دیکھیں کس سے کتنا لینا ہے'] } },
-    { ic:'📱', d:8, c:['#1d4ed8','#1e3a8a'],
-      en:{ t:'Many phones, one shop', s:'', p:['You and your staff — each on their own phone','The same data on every phone','Connect with a shop code in a minute'] },
-      ur:{ t:'کئی فون، ایک دکان', s:'', p:['آپ اور آپ کا عملہ، ہر ایک اپنے فون پر','ہر فون پر ایک جیسا ڈیٹا','دکان کے کوڈ سے ایک منٹ میں جڑیں'] } },
-    { ic:'✅', d:8, c:['#7c3aed','#4c1d95'],
-      en:{ t:'Staff bills need your OK', s:'', p:['Staff make bills on their phones','Bills wait in “Bills Awaiting Approval”','Final only when the owner approves'] },
-      ur:{ t:'ملازم کا بل، مالک کی منظوری', s:'', p:['ملازم اپنے فون پر بل بناتا ہے','بل «Bills Awaiting Approval» میں رک جاتا ہے','مالک منظور کرے تو ہی بل پکا ہوتا ہے'] } },
-    { ic:'☁️', d:7, c:['#0369a1','#0c4a6e'],
-      en:{ t:'Reports & safe backup', s:'', p:['Bill history — who sold what','Backup to Google Drive','PIN and fingerprint lock'] },
-      ur:{ t:'رپورٹس اور محفوظ بیک اپ', s:'', p:['بل ہسٹری میں یہ بھی کہ کس نے بیچا','گوگل ڈرائیو میں بیک اپ','PIN اور فنگر پرنٹ لاک'] } },
-    { ic:'▶️', d:7, c:['#0e7a2c','#064e1b'],
-      en:{ t:'Get AIO POS', s:'Free to try on Google Play', p:['Search “AIO POS” on Google Play'] },
-      ur:{ t:'AIO POS حاصل کریں', s:'پلے اسٹور پر مفت آزمائیں', p:['پلے اسٹور پر AIO POS تلاش کریں'] } }
-  ];
-  var D = SL.reduce(function(a, s){ return a + s.d; }, 0);   /* 57 سیکنڈ */
+  var MEDIA = 'https://pbtcodelabs-pbt.github.io/help/media/';
+  var DUR = [6, 7, 6, 7, 7, 6, 6, 6, 6];   /* 57 سیکنڈ — ویڈیو جیسی ہی سلائیڈیں */
+  var N = DUR.length;
   var g = function(id){ return document.getElementById(id); };
-  var ESC = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); };
   var LK = 'aioTourLang';
   function getLang(l){ if(l === 'ur' || l === 'en') return l; try{ return localStorage.getItem(LK) === 'ur' ? 'ur' : 'en'; }catch(e){ return 'en'; } }
   function setLang(l){ try{ localStorage.setItem(LK, l); }catch(e){} }
+  function img(l, i){ return 'tour/' + l + '-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg'; }
 
-  /* ================= 🧭 Take a Tour (ایپ کے اندر، ہاتھ سے یا خودکار) ================= */
+  /* ================= 🧭 Take a Tour — اصل اسکرینیں ================= */
   var T = { i:0, lang:'en', auto:true, tm:null, t0:0 };
   function tourBuild(){
     var ov = g('aioTourOv'); if(ov) return ov;
     ov = document.createElement('div'); ov.id = 'aioTourOv';
     ov.innerHTML = '<button class="tbX" type="button" aria-label="Close">✕</button>' +
       '<div class="aioLangBar"><button type="button" data-l="en">English</button><button type="button" data-l="ur">اردو</button></div>' +
-      '<div id="aioTourCard"></div><div id="aioTourBar"><i></i></div>' +
-      '<div class="aioTourNav"><button type="button" class="tPrev">◀</button><span class="cnt"></span><button type="button" class="tAuto">⏸</button><button type="button" class="tNext">▶</button></div>';
+      '<img id="aioTourImg" alt="AIO POS tour"><div id="aioTourBar"><i></i></div>' +
+      '<div class="aioTourNav"><button type="button" class="tPrev">◀</button><span class="cnt"></span><button type="button" class="tAuto">⏸</button><button type="button" class="tNext">▶</button><button type="button" class="tPlay" style="background:#facc15">▶ Google Play</button></div>';
     document.body.appendChild(ov);
     ov.querySelector('.tbX').onclick = closeAioTour;
     ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ T.lang = b.getAttribute('data-l'); setLang(T.lang); tourDraw(); }; });
     ov.querySelector('.tPrev').onclick = function(){ tourGo(T.i - 1, true); };
     ov.querySelector('.tNext').onclick = function(){ tourGo(T.i + 1, true); };
     ov.querySelector('.tAuto').onclick = function(){ T.auto = !T.auto; T.t0 = Date.now(); tourDraw(); };
+    ov.querySelector('.tPlay').onclick = function(){ window.open(PLAY, '_blank'); };
+    var x0 = null; ov.querySelector('#aioTourImg').addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, {passive:true});
+    ov.querySelector('#aioTourImg').addEventListener('touchend', function(e){ if(x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if(Math.abs(dx) > 40){ T.auto = false; tourGo(T.i + (dx < 0 ? 1 : -1), true); } });
     return ov;
   }
   function tourDraw(){
-    var ov = tourBuild(), s = SL[T.i], x = s[T.lang], card = g('aioTourCard');
-    card.className = T.lang === 'ur' ? 'ur' : '';
-    card.dir = T.lang === 'ur' ? 'rtl' : 'ltr';
-    card.style.background = 'linear-gradient(160deg,' + s.c[0] + ',' + s.c[1] + ')';
-    card.innerHTML = '<div class="tIc">' + s.ic + '</div><div class="tT">' + ESC(x.t) + '</div>' +
-      (x.s ? '<div class="tS">' + ESC(x.s) + '</div>' : '') +
-      '<div class="tP">' + x.p.map(function(p, k){ return '<div style="animation-delay:' + (0.25 + k * 0.35) + 's">' + ESC(p) + '</div>'; }).join('') + '</div>' +
-      (T.i === SL.length - 1 ? '<a href="' + PLAY + '" target="_blank" rel="noopener" style="margin-top:16px;background:#fff;color:#064e1b;border-radius:999px;padding:11px 22px;font-weight:900;font-size:15px;text-decoration:none;font-family:Arial,sans-serif">Google Play ▶</a>' : '');
+    var ov = tourBuild();
+    ov.querySelector('#aioTourImg').src = img(T.lang, T.i);
+    for(var k = 1; k <= 2; k++){ if(T.i + k < N){ var pre = new Image(); pre.src = img(T.lang, T.i + k); } }
     ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === T.lang); });
-    ov.querySelector('.cnt').textContent = (T.i + 1) + ' / ' + SL.length;
+    ov.querySelector('.cnt').textContent = (T.i + 1) + ' / ' + N;
     ov.querySelector('.tAuto').textContent = T.auto ? '⏸' : '▶ Auto';
   }
   function tourGo(i, manual){
     if(i < 0) i = 0;
-    if(i >= SL.length){ if(manual){ i = SL.length - 1; } else { T.auto = false; i = SL.length - 1; } }
+    if(i >= N){ i = N - 1; if(!manual) T.auto = false; }
     T.i = i; T.t0 = Date.now(); tourDraw();
   }
   function tourTick(){
-    var ov = g('aioTourOv'); if(!ov || ov.style.display === 'none'){ return; }
-    var bar = ov.querySelector('#aioTourBar i'), d = SL[T.i].d * 1000, el = Date.now() - T.t0;
-    if(T.auto){ bar.style.width = Math.min(100, el / d * 100) + '%'; if(el >= d){ if(T.i >= SL.length - 1){ T.auto = false; tourDraw(); } else tourGo(T.i + 1); } }
-    else bar.style.width = ((T.i + 1) / SL.length * 100) + '%';
+    var ov = g('aioTourOv'); if(!ov || ov.style.display === 'none') return;
+    var bar = ov.querySelector('#aioTourBar i'), d = DUR[T.i] * 1000, el = Date.now() - T.t0;
+    if(T.auto){ bar.style.width = Math.min(100, el / d * 100) + '%'; if(el >= d){ if(T.i >= N - 1){ T.auto = false; tourDraw(); } else tourGo(T.i + 1); } }
+    else bar.style.width = ((T.i + 1) / N * 100) + '%';
   }
   window.openAioTour = function(lang){
     T.lang = getLang(lang); T.i = 0; T.auto = true; T.t0 = Date.now();
@@ -36653,141 +36608,56 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   };
   window.closeAioTour = function(){ var ov = g('aioTourOv'); if(ov) ov.style.display = 'none'; if(T.tm){ clearInterval(T.tm); T.tm = null; } };
 
-  /* ================= 🎬 57 سیکنڈ کی ویڈیو — فون میں بنتی ہے (canvas + MediaRecorder) ================= */
-  var W = 720, H = 1280;
-  function fontFor(lang, size, w){ return (w || 700) + ' ' + size + 'px ' + (lang === 'ur' ? "'Jameel Noori Nastaleeq Kasheeda','Noto Nastaliq Urdu','Noto Naskh Arabic','Segoe UI',serif" : "'AIOInter','Segoe UI',Arial,sans-serif"); }
-  function wrap(ctx, text, maxW){
-    var words = String(text).split(' '), lines = [], cur = '';
-    words.forEach(function(w){ var t = cur ? cur + ' ' + w : w; if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; });
-    if(cur) lines.push(cur); return lines;
-  }
-  function ease(x){ x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
-  function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function frame(ctx, t, lang){
-    var i = 0, acc = 0; for(; i < SL.length; i++){ if(t < acc + SL[i].d) break; acc += SL[i].d; }
-    if(i >= SL.length){ i = SL.length - 1; acc = D - SL[i].d; }
-    var s = SL[i], lt = t - acc, x = s[lang], ur = lang === 'ur', lhK = ur ? 1.85 : 1.3;
-    ctx.direction = ur ? 'rtl' : 'ltr';
-    var bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, s.c[0]); bg.addColorStop(1, s.c[1]);
-    ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = .08; ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(640, 170 + Math.sin(t) * 12, 260, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(40, 1120 - Math.cos(t) * 12, 330, 0, 7); ctx.fill();
-    var fade = Math.min(ease(lt / .5), ease((s.d - lt) / .4));
-    ctx.globalAlpha = fade;
-    var sc = .6 + .4 * ease(lt / .6);
-    ctx.save(); ctx.translate(360, 310); ctx.scale(sc, sc);
-    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(0, 0, 170, 0, 7); ctx.fill();
-    ctx.font = '190px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
-    ctx.fillText(s.ic, 0, 10); ctx.restore();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    var y = 590, ts = i === 0 ? 112 : 58;
-    ctx.font = fontFor(lang, ts, 800); ctx.fillStyle = '#fff';
-    wrap(ctx, x.t, 640).forEach(function(l){ y += ts * lhK * .8; ctx.fillText(l, 360, y); y += ts * lhK * .2; });
-    if(x.s){ ctx.font = fontFor(lang, 34, 600); ctx.fillStyle = 'rgba(255,255,255,.92)'; wrap(ctx, x.s, 640).forEach(function(l){ y += 34 * lhK * .9; ctx.fillText(l, 360, y); y += 34 * lhK * .1; }); }
-    y += 26;
-    var bs = 38, bl = bs * lhK;
-    ctx.font = fontFor(lang, bs, 700);
-    x.p.forEach(function(p, k){
-      var lines = wrap(ctx, p, 580), h = lines.length * bl + 36;
-      var a = ease((lt - .8 - k * .9) / .5), dy = (1 - a) * 34;
-      ctx.globalAlpha = fade * a;
-      ctx.fillStyle = 'rgba(255,255,255,.16)'; rr(ctx, 40, y + dy, 640, h, 22); ctx.fill();
-      ctx.fillStyle = '#fff';
-      lines.forEach(function(l, n){ ctx.fillText(l, 360, y + dy + 18 + (n + .8) * bl); });
-      y += h + 18;
-    });
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(ctx, 40, 1206, 640, 8, 4); ctx.fill();
-    ctx.fillStyle = '#fff'; rr(ctx, 40, 1206, Math.max(8, 640 * Math.min(1, t / D)), 8, 4); ctx.fill();
-    ctx.direction = 'ltr'; ctx.textAlign = 'center'; ctx.font = '800 26px Arial,sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillText('AIO POS  •  Google Play', 360, 1250);
-  }
-  window.__aioVidFrame = frame;
-
-  function pickMime(){
-    var c = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-    if(!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
-    for(var i = 0; i < c.length; i++){ if(MediaRecorder.isTypeSupported(c[i])) return c[i]; }
-    return '';
-  }
-  function record(lang, canvas, tok, onProg){
-    return new Promise(function(res, rej){
-      if(!canvas.captureStream || !window.MediaRecorder){ rej('unsupported'); return; }
-      var ctx = canvas.getContext('2d'), stream = canvas.captureStream(30), mime = pickMime(), rec, chunks = [], tm = null;
-      try{ rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }catch(e){ rej(e); return; }
-      rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
-      rec.onstop = function(){ clearInterval(tm); if(tok.cancel){ rej('cancel'); return; } res(new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] })); };
-      var t0 = performance.now(); frame(ctx, 0, lang); rec.start(500);
-      tm = setInterval(function(){
-        if(tok.cancel){ clearInterval(tm); try{ rec.stop(); }catch(e){} return; }
-        var t = (performance.now() - t0) / 1000;
-        if(t >= D){ frame(ctx, D - .01, lang); clearInterval(tm); onProg(D); setTimeout(function(){ try{ rec.stop(); }catch(e){} }, 350); return; }
-        frame(ctx, t, lang); onProg(t);
-      }, 33);
-    });
-  }
-
-  var V = { lang:'en', tok:null, blobs:{}, urls:{}, busy:false, lock:null };
-  function vidName(l){ var b = V.blobs[l]; return 'AIO-POS-' + (l === 'ur' ? 'Urdu' : 'English') + '-57s.' + (b && /mp4/.test(b.type) ? 'mp4' : 'webm'); }
-  function vidText(l){ return (l === 'ur' ? 'AIO POS — آپ کی دکان کا مکمل نظام 🧾📱\n' : 'AIO POS — all-in-one software for your shop 🧾📱\n') + 'Google Play: ' + PLAY; }
+  /* ================= 🎬 57 سیکنڈ کی ویڈیو — ہیلپ ڈیسک والی اصل ویڈیو ================= */
+  var V = { lang:'en', blob:{}, busy:false };
+  function vName(l){ return 'AIO-POS-' + (l === 'ur' ? 'Urdu' : 'English') + '-57s.mp4'; }
+  function vText(l){ return (l === 'ur' ? 'AIO POS — آپ کی پوری دکان، ایک ایپ میں 🧾📱\n' : 'AIO POS — your whole shop in one app 🧾📱\n') + 'Google Play: ' + PLAY; }
+  function vMsg(t){ var m = g('aioVidMsg'); if(m) m.textContent = t; }
   function vidBuild(){
     var ov = g('aioVidOv'); if(ov) return ov;
     ov = document.createElement('div'); ov.id = 'aioVidOv';
     ov.innerHTML = '<button class="tbX" type="button" aria-label="Close">✕</button>' +
       '<div class="aioLangBar"><button type="button" data-l="en">English</button><button type="button" data-l="ur">اردو</button></div>' +
-      '<div id="aioVidStage"><canvas width="' + W + '" height="' + H + '"></canvas><video controls playsinline></video></div>' +
-      '<div id="aioVidMsg"></div>' +
-      '<div class="aioActBar"><button type="button" class="vDl" disabled>⬇️ Download</button><button type="button" class="vSh wa" disabled>📤 WhatsApp Share</button></div>';
+      '<video controls playsinline preload="metadata"></video><div id="aioVidMsg"></div>' +
+      '<div class="aioActBar"><button type="button" class="vDl">⬇️ Download</button><button type="button" class="vSh wa">📤 WhatsApp Share</button></div>';
     document.body.appendChild(ov);
     ov.querySelector('.tbX').onclick = closeIntroVideo;
     ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ openIntroVideo(b.getAttribute('data-l')); }; });
-    ov.querySelector('.vDl').onclick = vidDownload;
-    ov.querySelector('.vSh').onclick = vidShare;
+    ov.querySelector('.vDl').onclick = vDownload;
+    ov.querySelector('.vSh').onclick = vShare;
     return ov;
   }
-  function vidMsg(t){ var m = g('aioVidMsg'); if(m) m.textContent = t; }
-  function vidUi(){
-    var ov = g('aioVidOv'); if(!ov) return;
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === V.lang); });
-    var ready = !!V.blobs[V.lang];
-    ov.querySelector('.vDl').disabled = !ready; ov.querySelector('.vSh').disabled = !ready;
-    var cv = ov.querySelector('canvas'), vd = ov.querySelector('video');
-    cv.style.display = ready ? 'none' : 'block'; vd.style.display = ready ? 'block' : 'none';
-    if(ready){ if(vd.getAttribute('data-l') !== V.lang){ vd.src = V.urls[V.lang]; vd.setAttribute('data-l', V.lang); } }
-    else { try{ vd.pause(); }catch(e){} }
+  function fetchBlob(l){
+    if(V.blob[l]) return Promise.resolve(V.blob[l]);
+    return fetch(MEDIA + 'aio-pos-' + l + '.mp4').then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ V.blob[l] = b; return b; });
   }
-  function vidStop(){ if(V.tok) V.tok.cancel = true; V.busy = false; try{ if(V.lock){ V.lock.release(); V.lock = null; } }catch(e){} }
   window.openIntroVideo = function(lang){
     V.lang = getLang(lang); setLang(V.lang);
-    var ov = vidBuild(); vidStop(); ov.style.display = 'flex'; vidUi();
-    if(V.blobs[V.lang]){ vidMsg('✅ Ready — 57 seconds · Download or share on WhatsApp'); try{ ov.querySelector('video').play(); }catch(e){} return; }
-    var lang2 = V.lang, tok = { cancel:false }; V.tok = tok; V.busy = true;
-    try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ V.lock = l; }).catch(function(){}); }catch(e){}
-    var cv = ov.querySelector('canvas');
-    var go = function(){
-      record(lang2, cv, tok, function(t){ vidMsg('⏳ Making the video… ' + Math.floor(t) + ' / ' + D + ' s — please keep this screen open'); }).then(function(blob){
-        V.blobs[lang2] = blob; V.urls[lang2] = URL.createObjectURL(blob); V.busy = false; vidStop();
-        if(V.lang === lang2){ vidUi(); vidMsg('✅ Ready — 57 seconds · Download or share on WhatsApp'); try{ ov.querySelector('video').play(); }catch(e){} }
-      }).catch(function(e){ V.busy = false; vidStop(); if(e !== 'cancel') vidMsg('⚠️ This phone cannot make the video. Please use «Take a Tour» instead.'); });
-    };
-    vidMsg('⏳ Preparing…');
-    (document.fonts && document.fonts.load ? Promise.race([document.fonts.load(fontFor(lang2, 40, 800), 'اردو AIO'), new Promise(function(r){ setTimeout(r, 1200); })]) : Promise.resolve()).then(go, go);
+    var ov = vidBuild(), vd = ov.querySelector('video');
+    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === V.lang); });
+    if(vd.getAttribute('data-l') !== V.lang){ vd.poster = MEDIA + 'aio-' + V.lang + '.jpg'; vd.src = MEDIA + 'aio-pos-' + V.lang + '.mp4'; vd.setAttribute('data-l', V.lang); }
+    ov.querySelector('.vSh').textContent = '📤 WhatsApp Share'; ov.querySelector('.vSh').onclick = vShare;
+    vMsg('57 seconds · real AIO POS screens'); ov.style.display = 'flex';
+    try{ vd.play().catch(function(){}); }catch(e){}
   };
-  window.closeIntroVideo = function(){ var ov = g('aioVidOv'); if(!ov) return; vidStop(); try{ ov.querySelector('video').pause(); }catch(e){} ov.style.display = 'none'; };
-  function vidDownload(){
-    var b = V.blobs[V.lang]; if(!b) return;
-    var a = document.createElement('a'); a.href = V.urls[V.lang]; a.download = vidName(V.lang); document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500);
+  window.closeIntroVideo = function(){ var ov = g('aioVidOv'); if(!ov) return; try{ ov.querySelector('video').pause(); }catch(e){} ov.style.display = 'none'; };
+  function vDownload(){
+    var l = V.lang; vMsg('⏳ Downloading…');
+    fetchBlob(l).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = vName(l); document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 1500); vMsg('✅ Saved — ' + vName(l)); })
+      .catch(function(){ vMsg('📶 Could not download — check internet and try again'); });
   }
-  async function vidShare(){
-    var l = V.lang, b = V.blobs[l]; if(!b) return;
-    var f = new File([b], vidName(l), { type: b.type }), txt = vidText(l);
-    if(navigator.canShare && navigator.canShare({ files: [f] })){
-      try{ await navigator.share({ files: [f], text: txt }); }catch(e){ if(e && e.name !== 'AbortError') vidDownload(); }
-      return;
-    }
-    vidDownload();
-    setTimeout(function(){ window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); }, 600);
+  /* ویڈیو پہلے لائیں، پھر «Share now» — fetch کے فوراً بعد سیدھا share کروم روک دیتا ہے */
+  function vShare(){
+    var l = V.lang, ov = g('aioVidOv'), btn = ov.querySelector('.vSh');
+    if(!navigator.canShare){ window.open('https://wa.me/?text=' + encodeURIComponent(vText(l)), '_blank'); return; }
+    btn.disabled = true; vMsg('⏳ Preparing the video…');
+    fetchBlob(l).then(function(b){
+      var f = new File([b], vName(l), { type: 'video/mp4' });
+      btn.disabled = false;
+      if(!navigator.canShare({ files: [f] })){ window.open('https://wa.me/?text=' + encodeURIComponent(vText(l)), '_blank'); vMsg(''); return; }
+      btn.textContent = '📤 Share now'; vMsg('✅ Ready — tap «Share now»');
+      btn.onclick = function(){ navigator.share({ files: [f], text: vText(l) }).catch(function(){}); };
+    }).catch(function(){ btn.disabled = false; vMsg('📶 Could not load — check internet and try again'); });
   }
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeIntroVideo(); closeAioTour(); } });
 })();
@@ -37103,6 +36973,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       <label class="mdLbl">📱 Mobile number</label><input id="aiMob" class="mdInput" inputmode="tel" maxlength="16" value="${E(m.mobile || s.businessPhone || '')}" placeholder="03XXXXXXXXX">
       <div class="aiErr" id="aiErr"></div>
       <button type="button" class="mdBigBtn" id="aiGo" onclick="aioIdRegGo()">✅ Create my AIO ID</button>
+      <button type="button" onclick="openAioTour()" style="margin-top:8px;background:#ecfdf5;color:#065f46;border:1.5px solid #86efac;border-radius:12px;padding:10px;font-weight:800;width:100%">🧭 Take a Tour — see AIO POS first</button>
       ${off ? `<button type="button" class="mdBigBtn ghost" style="background:#fff;color:#64748b;box-shadow:none;border:1.5px solid #cbd5e1" onclick="aioIdLater()">📶 No internet — continue for now</button>` : ''}`, false);
     aioGsiBtn();
   };
