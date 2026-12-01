@@ -1498,6 +1498,27 @@ export class McsStats {
       }
       return Response.json({ ok: false, reason: "bad_op" });
     }
+    if (op === "/mcs_prune") {   /* MCS0112TU730 (مالک کا حکم — «صرف MCS نمبر والے رکھیں، باقی سب حذف»): بغیر MCS نمبر کے لاگ اِن اکاؤنٹ حذف — پہلے ہر حذف شدہ قطار prunebk میں (واپسی ممکن)؛ ایڈمن / کو-ڈویلپر کبھی نہیں */
+      const b = await request.json();
+      this.sql.exec("CREATE TABLE IF NOT EXISTS prunebk (id TEXT, kind TEXT, data TEXT, ts INTEGER, PRIMARY KEY (id, kind))");
+      const keep = (u) => { const mob = (u && u.mobile) || ""; return !!(this.sidGet(mob) || this.staffSid(mob) || /^ADMIN/.test(String((u && u.sid) || ""))); };
+      const users = this.sql.exec("SELECT id, data, pwh, ts, seen FROM mcsuser").toArray().map((r) => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} return { r, d }; });
+      const del = users.filter((x) => !keep(x.d));
+      const kept = this.sql.exec("SELECT mob, sid FROM mcssid ORDER BY sid").toArray().map((r) => { const u = users.find((x) => this.sidMob(x.d.mobile) === r.mob); return { sid: r.sid, mob: r.mob, name: u ? String(u.d.name || "") : "", district: u ? String(u.d.district || "") : "" }; });
+      if (b.op === "run") {
+        const now = Date.now();
+        for (const x of del) {
+          const keys = this.sql.exec("SELECT k FROM mcsukey WHERE id = ?", x.r.id).toArray().map((k) => k.k);
+          this.sql.exec("INSERT INTO prunebk (id, kind, data, ts) VALUES (?, 'mcsuser', ?, ?) ON CONFLICT (id, kind) DO UPDATE SET data = excluded.data, ts = excluded.ts", x.r.id, JSON.stringify({ row: x.r, keys }), now);
+          this.sql.exec("DELETE FROM mcsukey WHERE id = ?", x.r.id);
+          try { this.sql.exec("DELETE FROM mcssess WHERE id = ?", x.r.id); } catch (e) {}
+          this.sql.exec("DELETE FROM mcsuser WHERE id = ?", x.r.id);
+        }
+        this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('prune730', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify({ at: now, accDel: del.length, kept: kept.length }));
+        try { this.finLog("prune730", { accDel: del.length, kept: kept.length }); } catch (e) {}
+      }
+      return Response.json({ ok: true, op: b.op === "run" ? "run" : "scan", accounts: users.length, accDel: del.length, kept });
+    }
     if (op === "/mcs_del") {   /* MCS2211SU617 (مالک کا حکم): ایڈمن نے جو کارڈ حذف کیا اس کی فہرست — ہر فون یہاں سے پڑھ کر اپنے پاس سے بھی فوراً ہٹاتا ہے (اپنا کارڈ ہو تب بھی) */
       const b = await request.json();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mcsdel (id TEXT PRIMARY KEY, ts INTEGER, data TEXT)");
@@ -3543,6 +3564,10 @@ async function handleAgent(request, env, path) {
     const data = js(b.data, 6000), res = js(b.res, 3000); if (data === null || res === null) return reply({ ok: false, reason: "too_big" });
     return fwd("/sm_code", { op, code, kind, app, data, res, uid, dev, st: S(b.st, 10), tid: S(b.tid, 80), shot: op === "proof" && /^data:image\/(jpeg|png|webp);base64,/.test(String(b.shot || "")) && String(b.shot).length < 400000 ? String(b.shot) : "", ip: request.headers.get("CF-Connecting-IP") || "" });
   }
+  if (path === "/mcsprune") {   /* MCS0112TU730: صرف MCS نمبر والے رکھیں — صرف ایڈمن */
+    if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
+    return fwd("/mcs_prune", { op: b.op === "run" ? "run" : "scan" });
+  }
   if (path === "/mcsdel") {   /* MCS2211SU617: حذف شدہ کارڈوں کی فہرست — لکھنا صرف ایڈمن، پڑھنا سب (صرف ID) */
     if (b.op === "add") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "add", ids: b.ids, mob: b.mob, nm: b.nm }); }
     return fwd("/mcs_del", { op: "list", since: b.since });
@@ -3942,7 +3967,7 @@ export default {
     if (new URL(request.url).pathname === "/mcsbuy" && request.method === "POST") return handleMcsBuy(request, env, ctx);
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
-    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/smcode", "/smrestore", "/mdpar", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
+    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/mcsauth" && request.method === "POST") return handleMcsAuth(request, env);
     { const ep = new URL(request.url).pathname; if (["/entclaim", "/entstatus", "/entadmin", "/entdev"].includes(ep) && request.method === "POST") return handleEnt(request, env, ep); }
