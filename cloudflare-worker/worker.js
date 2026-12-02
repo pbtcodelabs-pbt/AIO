@@ -3221,6 +3221,45 @@ const MCS_ADMIN_EMAILS = ["pbtcodelabs@gmail.com"];
 let fbJwks = null, fbJwksAt = 0;
 function b64uToBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
 let PP_ENV = null;   /* AGP0911MO015: ڈویلپر کا PIN سیشن (pps.…) بھی ایڈمن مانا جاتا ہے */
+/* 📲 PBT-PLAN کام 12 (مالک کا حکم، 2 دسمبر 2026): GitHub Release کی AAB سیدھا Google Play پر — اسی سروس چابی (SERVICE_ACCOUNT_JSON) سے جو خریداری جانچتی ہے؛
+   صرف مالک (ہیلپ ڈیسک کا فائربیس لاگ اِن)۔ act: "check" = صرف اجازت کی جانچ (کچھ نہیں بدلتا)؛ "release" = اپلوڈ + ٹریک + commit۔
+   Play Console میں اس سروس اکاؤنٹ کو اس ایپ کے لیے «Release to production…» اجازت درکار — ورنہ صاف وجہ واپس۔ */
+const PLAY_PKGS = ["com.pbtcodelabs.mycityshines", "com.pbtcodelabs.aiopos", "com.pbtcodelabs.ffpos"];
+async function handlePlayRel(request, env) {
+  if (!(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
+  let b = {}; try { b = await request.json(); } catch (e) { return reply({ ok: false, reason: "json" }, 400); }
+  const pkg = String(b.pkg || ""), act = String(b.act || "check"), track = b.track === "internal" ? "internal" : "production";
+  if (!PLAY_PKGS.includes(pkg)) return reply({ ok: false, reason: "pkg" }, 400);
+  const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg;
+  let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
+  const H = { Authorization: "Bearer " + tok };
+  const g = async (url, opt) => { const r = await fetch(url, opt); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status, body: j }); return j; };
+  let editId = "";
+  try {
+    const ed = await g(base + "/edits", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: "{}" }); editId = ed.id;
+    if (act === "check") {
+      const t = await g(base + "/edits/" + editId + "/tracks/" + track, { headers: H });
+      await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H });
+      return reply({ ok: true, act, track, releases: (t.releases || []).map((r) => ({ status: r.status, versionCodes: r.versionCodes, name: r.name })) });
+    }
+    if (act !== "release") return reply({ ok: false, reason: "act" }, 400);
+    const aab = String(b.aab || "");
+    if (!/^https:\/\/github\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.\-\/]+\.aab$/.test(aab)) return reply({ ok: false, reason: "aab_url" }, 400);
+    const fr = await fetch(aab, { redirect: "follow" }); if (!fr.ok) return reply({ ok: false, reason: "aab_fetch", status: fr.status });
+    const bytes = await fr.arrayBuffer(); if (bytes.byteLength < 100000 || bytes.byteLength > 150e6) return reply({ ok: false, reason: "aab_size", size: bytes.byteLength });
+    const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes });
+    const vc = String(up.versionCode);
+    const notes = String(b.notes || "").slice(0, 480);
+    const rel = { versionCodes: [vc], status: "completed" }; if (notes) rel.releaseNotes = [{ language: "en-US", text: notes }];
+    await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) });
+    const cm = await g(base + "/edits/" + editId + ":commit", { method: "POST", headers: H });
+    return reply({ ok: true, act, track, versionCode: vc, edit: cm && cm.id });
+  } catch (e) {
+    if (editId) { try { await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H }); } catch (x) {} }
+    const m = (e.body && e.body.error && e.body.error.message) || String(e.message || e);
+    return reply({ ok: false, reason: e.status === 403 || e.status === 401 ? "no_permission" : "play_error", status: e.status || 0, msg: String(m).slice(0, 300) });
+  }
+}
 async function verifyFirebaseAdmin(request) {
   try {
     const h = request.headers.get("Authorization") || ""; const jwt = h.replace(/^Bearer\s+/i, "");
@@ -4046,6 +4085,7 @@ export default {
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
+    if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
       const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
       return stub.fetch("https://s/xfer", { method: "POST", body: await request.text() }).then(r => new Response(r.body, { status: r.status, headers: Object.assign({ "Content-Type": "application/json" }, CORS) }));
