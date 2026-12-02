@@ -458,6 +458,8 @@ export class McsStats {
     /* MCS1111WE312 (مالک کا حکم، 11 نومبر — «System Structure & ID Flow»): ہر موبائل کی ایک سسٹم ID ترتیب سے MCS-001، MCS-002…؛
        ہر ممبرشپ (سبسکرپشن / تجدید) پر MCS-001-01، -02…؛ ایجنٹ AG-001، AG-002… */
     this.sql.exec("CREATE TABLE IF NOT EXISTS mcssid (mob TEXT PRIMARY KEY, sid TEXT UNIQUE, subn INTEGER DEFAULT 0, ts INTEGER)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS mcsinv (id INTEGER PRIMARY KEY AUTOINCREMENT, mob TEXT, who TEXT, ts INTEGER)");   /* MCS0212WE734 (#512): دعوت کا ریکارڈ — کس نے، کب، کتنی بار */
+    this.sql.exec("CREATE INDEX IF NOT EXISTS mcsinv_mob ON mcsinv (mob)");
     try { this.sql.exec("ALTER TABLE sale ADD COLUMN subid TEXT"); } catch (e) {}   /* MCS0411WE147: پلے اسٹور کی ممبرشپ — ٹوکن ← ممبرشپ */
     /* MCS1511SU427: خریداری کا GPA آرڈر نمبر (ایک آرڈر ایک ہی بار) + مفت / ریڈیم کوڈ کا نشان؛ جائزے کی جدول */
     for (const c of ["gpa TEXT", "free INTEGER DEFAULT 0"]) { try { this.sql.exec("ALTER TABLE mbuy ADD COLUMN " + c); } catch (e) {} }
@@ -650,6 +652,25 @@ export class McsStats {
       for (const m of [mob, hold && hold.mob]) { if (!m) continue; const sid = this.sidGet(m); if (sid) { try { this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) SELECT ?, id FROM mcsukey WHERE k = ?", "a:" + sid, "m:" + m); } catch (e) {} } }
       try { this.finLog("admfix431", { slot: k, from: old, swapped: hold ? hold.mob : "" }); } catch (e) {}
     }
+  }
+  /* MCS0212WE734 (#512): دعوت کا نظام — تصدیق (Admin 1 / Admin 2 / ایجنٹ)، ہر موبائل کی دعوتوں کی حالت */
+  invAuth(b) {
+    if (b.admin) return { ok: true, admin1: true, who: "ADMIN1" };
+    if (b.phone && b.pin) {
+      const ph = String(b.phone), pin = String(b.pin);
+      const c = this.cdAuth(ph, pin); if (c && c.p.biz) return { ok: true, admin1: false, who: "ADMIN2" };
+      for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { let x = {}; try { x = JSON.parse(r.data); } catch (e) {} if (x.phone === ph && x.status === "approved" && !x.off && x.pin && x.pin === pin) return { ok: true, admin1: false, who: String(x.code || x.id || "AG") }; }
+    }
+    return { ok: false };
+  }
+  invState(mob) {
+    const rows = this.sql.exec("SELECT who, ts FROM mcsinv WHERE mob = ? ORDER BY ts DESC, id DESC", mob).toArray();
+    return { n: rows.length, last: rows[0] ? rows[0].ts : 0, by: rows[0] ? rows[0].who : "" };
+  }
+  invSummary() {
+    const out = {};
+    for (const r of this.sql.exec("SELECT mob, COUNT(*) AS n, MAX(ts) AS last FROM mcsinv GROUP BY mob").toArray()) { const l = this.sql.exec("SELECT who FROM mcsinv WHERE mob = ? ORDER BY ts DESC, id DESC LIMIT 1", r.mob).toArray()[0]; out[r.mob] = { n: r.n, last: r.last, by: l ? l.who : "" }; }
+    return out;
   }
   sidRen(a, b) {   /* ایک سسٹم ID بدلیں: mcssid + لاگ اِن کی چابی (a:MCS-NNN) + فروخت کی سبسکرپشن ID (MCS-NNN-01) — سب ساتھ */
     this.sql.exec("UPDATE mcssid SET sid = ? WHERE sid = ?", b, a);
@@ -2083,13 +2104,26 @@ export class McsStats {
         /* MCS1211TH351 (مالک کا حکم): فہرست (رجسٹریشن فارم کی ID) = صرف رجسٹرڈ کاروبار (MCS00101…)؛ DEV / CODEV / PBT / AG ریفرل کی فہرست میں، یہاں نہیں */
         const L = [], uBy = (mob) => { const k2 = this.sql.exec("SELECT id FROM mcsukey WHERE k = ?", "m:" + mob).toArray()[0]; if (!k2) return null; const r2 = this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", k2.id).toArray()[0]; try { return r2 ? JSON.parse(r2.data) : null; } catch (e) { return null; } };
         for (const r of this.sql.exec("SELECT mob, sid, subn FROM mcssid ORDER BY sid").toArray()) { const u = uBy(r.mob) || {}; L.push({ sid: r.sid, subid: r.subn ? r.sid + "M" + r.subn : "", name: u.name || this.finCfg("sidname_" + r.mob, "") || "", mobile: r.mob, district: u.district || "", kind: r.subn ? "reg" : "new" }); }   /* MCS1211TH352: نئے سائن اپ (kind new) بھی */
+        { const invMap = this.invSummary(); for (const x of L) { const v = invMap[x.mobile]; if (v) x.inv = v; } }   /* MCS0212WE734 (#512): دعوت 2 بار · آخری AG003 · کل */
         /* MCS0112TU732 (مالک کا حکم): ایجنٹ کو صرف وہی جن کا کاروبار اس نے رجسٹر / ریفر کیا (prof کا ref = ایجنٹ کا کوڈ)؛ ایڈمن 1 / ایڈمن 2 کو سب */
         if (agCode) {
           const nz = (v) => refNorm(v).replace(/[\s_-]+/g, ""), me = nz(agCode), mine = new Set();
           for (const x of this.sql.exec("SELECT rec, data FROM prof").toArray()) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} if (me && nz(String(d.ref || "")) === me) { const m = this.sidMob(x.rec); if (m) mine.add(m); } }
-          return Response.json({ ok: true, list: L.filter((x) => mine.has(x.mobile)), scope: "agent" });
+          return Response.json({ ok: true, list: L.filter((x) => x.kind !== "reg" || mine.has(x.mobile)), scope: "agent" });   /* MCS0212WE734 (#512): ایجنٹ کو سائن اپ / ادھورا کارڈ سب (کھلا میدان)، رجسٹرڈ صرف اپنے ریفرل والے */
         }
         return Response.json({ ok: true, list: L });
+      }
+      if (b.act === "invmark") {   /* MCS0212WE734 (#512): «💬 Invite on WhatsApp» دبانے پر نشانی — 3 دن کا وقفہ، زیادہ سے زیادہ 3 دعوتیں (Admin 1 پر پابندی نہیں) */
+        const au = this.invAuth(b); if (!au.ok) return Response.json({ ok: false, reason: "login" });
+        const mob = this.sidMob(String(b.mobile || "")); if (!mob) return Response.json({ ok: false, reason: "bad_mobile" });
+        const t = Date.now(), st = this.invState(mob), GAP = 3 * 864e5;
+        if (!au.admin1) {
+          if (st.n >= 3) return Response.json({ ok: false, reason: "max", n: st.n, last: st.last, by: st.by });
+          if (st.last && t - st.last < GAP) return Response.json({ ok: false, reason: "wait", n: st.n, last: st.last, by: st.by, next: st.last + GAP });
+        }
+        this.sql.exec("INSERT INTO mcsinv (mob, who, ts) VALUES (?, ?, ?)", mob, au.who, t);
+        const s2 = this.invState(mob);
+        return Response.json({ ok: true, n: s2.n, last: s2.last, by: s2.by, next: t + GAP });
       }
       if (b.act === "reglook") {   /* MCS1211TH333: ایجنٹ / ڈویلپر — سائن اپ شدہ بندے کی ID (یا موبائل) + 4 ہندسوں کا کوڈ → نام، موبائل، ضلع (15 منٹ میں 8 غلط = روک) */
         if (fails >= 8) return Response.json({ ok: false, reason: "wait" });
@@ -3376,6 +3410,9 @@ async function handleMcsAuth(request, env) {
   } else if (op === "reglist") {   /* MCS1211TH347 */
     const admin = !!(await verifyFirebaseAdmin(request));
     r = await call({ act: "reglist", admin, phone: S(b.phone, 20), pin: S(b.pin, 12) });
+  } else if (op === "invmark") {   /* MCS0212WE734 (#512) */
+    const admin = !!(await verifyFirebaseAdmin(request));
+    r = await call({ act: "invmark", admin, phone: S(b.phone, 20), pin: S(b.pin, 12), mobile: S(b.mobile, 20) });
   } else if (op === "reglook") {   /* MCS1211TH333 */
     const id = S(b.id, 40).toLowerCase(), ids = [], pk = String(b.pk || "").replace(/\D/g, "").slice(0, 4);
     if (/^mcs-?\d{1,5}$/.test(id)) ids.push("a:MCS" + id.replace(/\D/g, "").padStart(3, "0"));
