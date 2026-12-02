@@ -3224,19 +3224,68 @@ let PP_ENV = null;   /* AGP0911MO015: ڈویلپر کا PIN سیشن (pps.…) �
 /* 📲 PBT-PLAN کام 12 (مالک کا حکم، 2 دسمبر 2026): GitHub Release کی AAB سیدھا Google Play پر — اسی سروس چابی (SERVICE_ACCOUNT_JSON) سے جو خریداری جانچتی ہے؛
    صرف مالک (ہیلپ ڈیسک کا فائربیس لاگ اِن)۔ act: "check" = صرف اجازت کی جانچ (کچھ نہیں بدلتا)؛ "release" = اپلوڈ + ٹریک + commit۔
    Play Console میں اس سروس اکاؤنٹ کو اس ایپ کے لیے «Release to production…» اجازت درکار — ورنہ صاف وجہ واپس۔ */
-const PLAY_PKGS = ["com.pbtcodelabs.mycityshines", "com.pbtcodelabs.aiopos", "com.pbtcodelabs.ffpos"];
+/* HD0212WE266 (مالک کا حکم): سب پلے اسٹور ایپس (آئندہ والی بھی) — کوئی بھی com.pbtcodelabs.* پیکج؛ گوگل خود صرف وہی ایپ چلنے دیتا ہے جس کی سروس اکاؤنٹ کو اجازت ہو */
+const PLAY_PKGS = ["com.pbtcodelabs.mycityshines", "com.pbtcodelabs.aiopos", "com.pbtcodelabs.ffpos", "com.pbtcodelabs.ggkhatabook", "io.github.pbtcodelabs_pbt.twa"];
+const PLAY_PKG_RX = /^com\.pbtcodelabs\.[a-z0-9_]+(\.[a-z0-9_]+)*$/;
+/* HD0212WE266 (مالک کا حکم): اسٹور پیج بھی ہیلپ ڈیسک سے — نام / چھوٹی / لمبی تفصیل / YouTube ویڈیو (listing_get، listing_set) اور
+   تصویریں (img_begin = نئی edit + اس قسم کی پرانی تصویریں ہٹا؛ img_add = ایک تصویر؛ img_commit)؛ commit پر گوگل ریویو۔ */
+const PLAY_IMG_TYPES = ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "featureGraphic", "icon"];
 async function handlePlayRel(request, env) {
   if (!(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
   let b = {}; try { b = await request.json(); } catch (e) { return reply({ ok: false, reason: "json" }, 400); }
   const pkg = String(b.pkg || ""), act = String(b.act || "check"), track = b.track === "internal" ? "internal" : "production";
-  if (!PLAY_PKGS.includes(pkg)) return reply({ ok: false, reason: "pkg" }, 400);
+  if (!PLAY_PKGS.includes(pkg) && !PLAY_PKG_RX.test(pkg)) return reply({ ok: false, reason: "pkg" }, 400);
   const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg;
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
   const H = { Authorization: "Bearer " + tok };
   const g = async (url, opt) => { const r = await fetch(url, opt); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status, body: j }); return j; };
+  const JH = Object.assign({ "Content-Type": "application/json" }, H);
+  const commit = async (id) => {
+    try { await g(base + "/edits/" + id + ":commit", { method: "POST", headers: H }); return { review: true }; }
+    catch (e) { const m = JSON.stringify(e.body || ""); if (/changesNotSentForReview/i.test(m)) { await g(base + "/edits/" + id + ":commit?changesNotSentForReview=true", { method: "POST", headers: H }); return { review: false }; } throw e; }
+  };
+  const lang = /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/.test(String(b.lang || "")) ? String(b.lang) : "";
   let editId = "";
+  const keep = act === "img_begin" || act === "img_add";
   try {
-    const ed = await g(base + "/edits", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: "{}" }); editId = ed.id;
+    if (act === "img_add" || act === "img_commit") {
+      editId = String(b.editId || ""); if (!/^[A-Za-z0-9_-]{2,100}$/.test(editId)) return reply({ ok: false, reason: "edit" }, 400);
+    } else { const ed = await g(base + "/edits", { method: "POST", headers: JH, body: "{}" }); editId = ed.id; }
+    if (act === "listing_get") {
+      const d = await g(base + "/edits/" + editId + "/details", { headers: H });
+      const ls = (await g(base + "/edits/" + editId + "/listings", { headers: H })).listings || [];
+      const out = [];
+      for (const l of ls) {
+        const im = {};
+        for (const t of ["phoneScreenshots", "featureGraphic", "icon"]) { try { const r = await g(base + "/edits/" + editId + "/listings/" + l.language + "/" + t, { headers: H }); im[t] = (r.images || []).map((x) => x.url).slice(0, 8); } catch (e) { im[t] = []; } }
+        out.push({ language: l.language, title: l.title || "", shortDescription: l.shortDescription || "", fullDescription: l.fullDescription || "", video: l.video || "", images: im });
+      }
+      await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H });
+      return reply({ ok: true, act, defaultLanguage: d.defaultLanguage || "", listings: out });
+    }
+    if (act === "listing_set") {
+      if (!lang) return reply({ ok: false, reason: "lang" }, 400);
+      const L = { language: lang, title: String(b.title || "").trim().slice(0, 30), shortDescription: String(b.shortDescription || "").trim().slice(0, 80), fullDescription: String(b.fullDescription || "").trim().slice(0, 4000) };
+      const v = String(b.video || "").trim(); if (v) { if (!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(v)) return reply({ ok: false, reason: "video_url" }, 400); L.video = v; } else L.video = "";
+      if (!L.title || !L.shortDescription || !L.fullDescription) return reply({ ok: false, reason: "empty" }, 400);
+      await g(base + "/edits/" + editId + "/listings/" + lang, { method: "PUT", headers: JH, body: JSON.stringify(L) });
+      const c = await commit(editId);
+      return reply({ ok: true, act, lang, review: c.review });
+    }
+    if (act === "img_begin") {
+      const t = String(b.type || ""); if (!lang || !PLAY_IMG_TYPES.includes(t)) return reply({ ok: false, reason: "type" }, 400);
+      await g(base + "/edits/" + editId + "/listings/" + lang + "/" + t, { method: "DELETE", headers: H });
+      return reply({ ok: true, act, editId });
+    }
+    if (act === "img_add") {
+      const t = String(b.type || ""); if (!lang || !PLAY_IMG_TYPES.includes(t)) return reply({ ok: false, reason: "type" }, 400);
+      const mime = b.mime === "image/jpeg" ? "image/jpeg" : "image/png";
+      let bytes; try { bytes = Uint8Array.from(atob(String(b.data || "")), (c) => c.charCodeAt(0)); } catch (e) { return reply({ ok: false, reason: "data" }, 400); }
+      if (bytes.length < 1000 || bytes.length > 15e6) return reply({ ok: false, reason: "img_size", size: bytes.length }, 400);
+      const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/listings/" + lang + "/" + t + "?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": mime }, H), body: bytes });
+      return reply({ ok: true, act, editId, id: up && up.image && up.image.id });
+    }
+    if (act === "img_commit") { const c = await commit(editId); return reply({ ok: true, act, review: c.review }); }
     if (act === "check") {
       const t = await g(base + "/edits/" + editId + "/tracks/" + track, { headers: H });
       await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H });
@@ -3255,7 +3304,7 @@ async function handlePlayRel(request, env) {
     const cm = await g(base + "/edits/" + editId + ":commit", { method: "POST", headers: H });
     return reply({ ok: true, act, track, versionCode: vc, edit: cm && cm.id });
   } catch (e) {
-    if (editId) { try { await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H }); } catch (x) {} }
+    if (editId && !keep) { try { await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H }); } catch (x) {} }
     const m = (e.body && e.body.error && e.body.error.message) || String(e.message || e);
     return reply({ ok: false, reason: e.status === 403 || e.status === 401 ? "no_permission" : "play_error", status: e.status || 0, msg: String(m).slice(0, 300) });
   }
