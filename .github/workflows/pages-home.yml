@@ -48,3 +48,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/${{ inputs.project }}" | python3 -c "import sys,json; d=json.load(sys.stdin); r=d.get('result') or {}; print('SUBDOMAIN:', r.get('subdomain'), 'DOMAINS:', r.get('domains'), 'OK:', d.get('success'), d.get('errors'))"
+      - name: Check the new address (app + Play Store file)
+        continue-on-error: true
+        run: |
+          sleep 20
+          D=$(curl -sS "https://${{ inputs.project }}.pages.dev/sw.js" | grep -oE "[A-Z]{2,5}[0-9]{4}[A-Z]{2}[0-9]{3}" | head -1); echo "VERSION LIVE: $D"
+          curl -sS -o /tmp/al.json -w "assetlinks HTTP %{http_code} %{content_type}\n" "https://${{ inputs.project }}.pages.dev/.well-known/assetlinks.json"; head -c 300 /tmp/al.json; echo
