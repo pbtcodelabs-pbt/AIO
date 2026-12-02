@@ -1,0 +1,59 @@
+# 🏠 الگ گھر (PBT-PLAN، 3 دسمبر 2026): نئے پتے ہمیشہ تازہ — ہر ایپ کے main کا نیا کام خود اس کے نئے پتے (Cloudflare Pages) پر
+# ہر 10 منٹ دیکھتا ہے: ریپو کا تازہ commit ≠ نئے پتے پر لگا commit → وہی pages-home والا طریقہ (سرور / کمپیوٹر کا کوڈ نہیں جاتا)۔
+name: Keep own homes up to date (Cloudflare Pages)
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: pbtcodelabs-pbt/MCS
+            project: pbt-mycityshines
+          - repo: pbtcodelabs-pbt/AIO
+            project: pbt-aio-pos
+    steps:
+      - name: Compare commits
+        id: cmp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(gh api "repos/${{ matrix.repo }}/commits/main" --jq .sha)
+          LIVE=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/${{ matrix.project }}" \
+            | python3 -c "import sys,json; d=json.load(sys.stdin); r=(d.get('result') or {}).get('latest_deployment') or {}; print(((r.get('deployment_trigger') or {}).get('metadata') or {}).get('commit_hash') or '')")
+          echo "main=$SHA live=$LIVE"
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+          if [ -n "$SHA" ] && [ "$SHA" != "$LIVE" ]; then echo "go=1" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: steps.cmp.outputs.go == '1'
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ steps.cmp.outputs.sha }}
+          path: site
+      - name: Prepare files (no .git / workflows / zips / server code)
+        if: steps.cmp.outputs.go == '1'
+        run: |
+          rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules
+          find site -iname '*.zip' -delete
+          test -s site/index.html && test -s site/sw.js   # خالی / آدھی فائل کبھی لائیو نہیں
+          du -sh site
+      - name: Deploy
+        if: steps.cmp.outputs.go == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@3 pages deploy site --project-name "${{ matrix.project }}" --branch main --commit-hash "${{ steps.cmp.outputs.sha }}" --commit-message "sync ${{ steps.cmp.outputs.sha }}" --commit-dirty=true
