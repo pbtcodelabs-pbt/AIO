@@ -3682,7 +3682,7 @@ async function handleAgent(request, env, path) {
     const op = S(b.op, 10), id = S(b.id, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (op === "reg") {
       const name = S(b.name, 60), mobile = String(b.mobile || "").replace(/\D/g, "").slice(-11), gmail = S(b.gmail, 80).toLowerCase();
-      if (dev.length < 6 || name.length < 2 || mobile.length < 10 || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail) && !((S(b.app, 8) === "SM" || S(b.app, 8) === "MD" || S(b.app, 8) === "FM" || S(b.app, 8) === "MA" || S(b.app, 8) === "FF" || S(b.app, 8) === "DG") && !gmail))) return reply({ ok: false, reason: "missing" });   /* SM2211SU301: سبزی منڈی میں Gmail نہیں مانگا جاتا */
+      if (dev.length < 6 || name.length < 2 || (mobile.length < 10 && !(S(b.app, 8) === "FF" || S(b.app, 8) === "DG")) || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail) && !((S(b.app, 8) === "SM" || S(b.app, 8) === "MD" || S(b.app, 8) === "FM" || S(b.app, 8) === "MA" || S(b.app, 8) === "FF" || S(b.app, 8) === "DG") && !gmail))) return reply({ ok: false, reason: "missing" });   /* SM2211SU301: سبزی منڈی میں Gmail نہیں مانگا جاتا */
       return fwd("/aio_id", { op, dev, name, mobile, gmail, district: S(b.district, 60), app: S(b.app, 8) || "AIO", fp: String(b.fp || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), exp0: Math.max(0, Math.min(4102444800000, parseInt(b.exp0, 10) || 0)) });   /* AIO1811WE226: فون کی پہچان · FM2611TH550: exp0 */
     }
     if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG)\d{5}$/.test(id)) return reply({ ok: false, reason: "bad_id" });
