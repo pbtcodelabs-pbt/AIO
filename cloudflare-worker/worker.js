@@ -1721,6 +1721,35 @@ export class McsStats {
       if (b.op === "wipe") { this.sql.exec("DELETE FROM mcstest WHERE ttk = ?", b.ttk); this.sql.exec("DELETE FROM mcsttk WHERE ttk = ?", b.ttk); return Response.json({ ok: true }); }
       return Response.json({ ok: false, reason: "op" });
     }
+    if (op === "/md_join") {   /* MD0212WE157 (مالک کا حکم — سبزی منڈی کے ملازم جیسا): استاد کا موبائل 5 ہندسوں کی «جوڑنے کی ID» بناتا ہے (48 گھنٹے)؛
+         مہتمم (مین موبائل، MD ID + dev) وہی ID لکھے → نام دیکھے → جوڑنے کا کوڈ (<MD>-<8>) اسی ID پر رکھے؛ استاد کا موبائل خود اٹھا کر جڑ جاتا ہے۔ کوڈ صرف اسی ID بنانے والے فون (dev) کو */
+      const b = await request.json(), now = Date.now();
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mdjoin (code TEXT PRIMARY KEY, dev TEXT, data TEXT, ts INTEGER)");
+      this.sql.exec("DELETE FROM mdjoin WHERE ts < ?", now - 48 * 3600e3);
+      const own = () => { const r0 = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.md).toArray()[0]; if (!r0 || r0.dev !== b.mdev) return false; try { return JSON.parse(r0.data || "{}").app === "MD"; } catch (e) { return false; } };
+      if (b.op === "wait") {
+        const ex = this.sql.exec("SELECT code, data FROM mdjoin WHERE dev = ?", b.dev).toArray()[0];
+        const d = { at: now }; if (b.name) d.name = b.name; if (b.mobile) d.mobile = b.mobile;
+        if (ex) { const o = JSON.parse(ex.data || "{}"); if (!o.kc) { this.sql.exec("UPDATE mdjoin SET data = ?, ts = ? WHERE code = ?", JSON.stringify(Object.assign(o, d)), now, ex.code); return Response.json({ ok: true, code: ex.code }); } this.sql.exec("DELETE FROM mdjoin WHERE code = ?", ex.code); }
+        let code = ""; for (let t = 0; t < 60 && !code; t++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!this.sql.exec("SELECT code FROM mdjoin WHERE code = ?", c).toArray().length) code = c; }
+        if (!code) return Response.json({ ok: false, reason: "busy" });
+        this.sql.exec("INSERT INTO mdjoin (code, dev, data, ts) VALUES (?, ?, ?, ?)", code, b.dev, JSON.stringify(d), now);
+        return Response.json({ ok: true, code });
+      }
+      const row = this.sql.exec("SELECT dev, data FROM mdjoin WHERE code = ?", b.code).toArray()[0];
+      if (!row) return Response.json({ ok: false, reason: "none" });
+      const d = JSON.parse(row.data || "{}");
+      if (b.op === "poll") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); return Response.json({ ok: true, kc: d.kc || "", mname: d.mname || "" }); }
+      if (b.op === "done") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); this.sql.exec("DELETE FROM mdjoin WHERE code = ?", b.code); return Response.json({ ok: true }); }
+      if (b.op === "look" || b.op === "give") {
+        if (!own()) return Response.json({ ok: false, reason: "owner" });
+        if (b.op === "look") return Response.json({ ok: true, name: d.name || "", mobile: d.mobile || "", at: d.at || 0, given: !!d.kc });
+        if (!/^MD\d{5}-\d{8}$/.test(b.kc) || b.kc.slice(0, 7) !== b.md) return Response.json({ ok: false, reason: "kc" });
+        d.kc = b.kc; d.mname = b.mname || ""; d.gaveAt = now; this.sql.exec("UPDATE mdjoin SET data = ? WHERE code = ?", JSON.stringify(d), b.code);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ ok: false, reason: "op" });
+    }
     if (op === "/md_par") {   /* MD2511WE091 (مالک کا حکم — ONLINE-PLAN §3): والدین کا لنک — ہر بچے کی ایک تیار رپورٹ (JSON)؛ لنک = خفیہ tok + 4 ہندسوں کا پن (سرور پر صرف SHA-256)؛ صرف اسی مدرسے کا مین موبائل (MD ID + dev) لکھ سکتا ہے؛ والدین صرف اپنا بچہ دیکھیں؛ 5 غلط پن پر 15 منٹ روک */
       const b = await request.json(), now = Date.now();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mdpar (tok TEXT PRIMARY KEY, md TEXT, sid TEXT, pinh TEXT, data TEXT, ts INTEGER, fails INTEGER, lockt INTEGER)");
@@ -3717,6 +3746,14 @@ async function handleAgent(request, env, path) {
     const img = {}; for (const k of ["front", "back", "selfie"]) { const v = String((b.img || {})[k] || ""); if (!/^data:image\/(jpeg|png|webp);base64,/.test(v) || v.length > 700000) return reply({ ok: false, reason: "bad_img", which: k }); img[k] = v; }
     return fwd("/ag_docs", { phone, pin: S(b.pin, 10), dev, cnic: cnic.replace(/^(\d{5})(\d{7})(\d)$/, "$1-$2-$3"), father: S(b.father, 80), img });
   }
+  if (path === "/mdjoin") {   /* MD0212WE157: استاد کا موبائل جوڑنے کی 5 ہندسوں کی ID (سبزی منڈی کے ملازم جیسا) */
+    const opj = String(b.op || ""), code = String(b.code || "").replace(/\D/g, "");
+    if (opj === "wait") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: "wait", dev, name: S(b.name, 40), mobile: String(b.mobile || "").replace(/\D/g, "").slice(-11) }); }
+    if (!/^\d{5}$/.test(code)) return reply({ ok: false, reason: "code" });
+    if (opj === "poll" || opj === "done") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: opj, dev, code }); }
+    if (opj === "look" || opj === "give") { const md = String(b.md || "").toUpperCase(); if (!/^MD\d{5}$/.test(md) || dev.length < 6) return reply({ ok: false, reason: "owner" }); return fwd("/md_join", { op: opj, code, md, mdev: dev, kc: String(b.kc || "").toUpperCase().slice(0, 20), mname: S(b.mname, 60) }); }
+    return reply({ ok: false, reason: "op" }, 400);
+  }
   if (path === "/mdpar") {   /* MD2511WE091: والدین کا لنک (مدرسہ) */
     const tok = String(b.tok || ""); if (!/^[A-Za-z0-9]{20}$/.test(tok) && b.op !== "del") return reply({ ok: false, reason: "tok" });
     if (b.op === "get") { const pin = String(b.pin || "").replace(/\D/g, ""); if (pin.length !== 4) return reply({ ok: false, reason: "pin" }); return fwd("/md_par", { op: "get", tok, pin }); }
@@ -4161,7 +4198,7 @@ export default {
     if (new URL(request.url).pathname === "/mcsbuy" && request.method === "POST") return handleMcsBuy(request, env, ctx);
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
-    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
+    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
