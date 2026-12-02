@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0212WE287</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH288</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0212WE287</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH288</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -8965,7 +8965,7 @@ async function aioDrivePrune(){
 }
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
-  /* AIO0212WE287: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
+  /* AIO0312TH288: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
   if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
   const client = getGDriveTokenClient();
   if(!client) return;
@@ -36340,9 +36340,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0212WE287'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0312TH288'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'New home address: auto Google Drive backup no longer opens a blank Access blocked page after login';
+  const UPDATE_NOTE = 'Home: small Rate us on Google Play button, and after a few days a one-line reminder to share your feedback on Google Play';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40348,6 +40348,55 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
     var go = function(){ if(new URLSearchParams(location.search).has('movehome')) setTimeout(moveOut, 2500); else checkOld(); };
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   }
+})();
+</script>
+<style id="aioRate288css">
+.pbtRate{display:flex;align-items:center;gap:9px;margin:8px 12px;padding:7px 9px;border-radius:14px;background:#fff;border:1.5px solid #dbe3ee;box-shadow:0 2px 8px rgba(15,23,42,.10);font-family:'Segoe UI',Arial,sans-serif;box-sizing:border-box;-webkit-tap-highlight-color:transparent;cursor:pointer;direction:ltr}
+.pbtRate .ri{width:34px;height:34px;border-radius:8px;flex:none;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pbtRate .rt{flex:1;min-width:0;font-size:13px!important;line-height:1.3!important;color:#0f172a;text-align:start}
+.pbtRate .rt b{display:block;font-size:13.5px!important}
+.pbtRate .rt small{font-size:11.5px!important;color:#475569;display:block}
+.pbtRate .rg{flex:none;display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;background:#0f9d58;color:#fff;font:700 12.5px/1.2 Arial,sans-serif!important;border:0;white-space:nowrap}
+.pbtRate .rg svg{width:15px;height:16px;background:#fff;border-radius:4px;padding:1px}
+.pbtRate .rx{flex:none;width:26px;height:26px;border-radius:50%;border:0;background:#f1f5f9;color:#475569;font-size:13px;line-height:26px;padding:0;text-align:center}
+.pbtRate.mini{display:inline-flex;width:auto;margin:6px 12px;padding:4px 11px 4px 6px;gap:6px;box-shadow:none;border-color:#e2e8f0}
+.pbtRate.mini .ri{width:22px;height:22px;border-radius:5px}
+.pbtRate.mini .rt{font-size:12px!important;font-weight:700;color:#0f766e}
+.pbtRate.mini .rt small,.pbtRate.mini .rx,.pbtRate.mini .rg{display:none}
+.pbtRateWrap{text-align:center}
+.pbtRate:active{transform:scale(.97)}
+</style>
+<script id="aioRate288">
+/* ⭐ aioRate288 (مالک کا حکم، 3 دسمبر 2026 — گوگل پلے کی ریٹنگ کی ترغیب، گوگل کے اصولوں کے مطابق):
+   ہوم پر ہمیشہ ایک چھوٹا «⭐ Rate us on Google Play» بٹن؛ ایپ 3 الگ دن کھولنے کے بعد اسی جگہ ایک لائن کی پٹی (آئیکن + «اپنی رائے دیں» + بٹن + ✕)؛
+   ✕ = 14 دن بعد دوبارہ، «Rate» دبانے کے بعد پٹی کبھی نہیں (چھوٹا بٹن رہتا ہے)۔ کوئی «پسند ہے؟» سوال / فلٹر نہیں، کوئی انعام نہیں، «5 ستارے» نہیں — سب کو ایک ہی بٹن سیدھا پلے اسٹور۔ */
+(function(){
+  'use strict';
+  var C = { id:'aioRate288', key:'aioPos_rate_v1', pkg:'com.pbtcodelabs.aiopos', icon:'icon-192.png', anchor:function(){ return document.getElementById('homeIconGrid'); }, after:false, t1:'Your feedback ⭐', t2:'Share it on Google Play — it helps other shops find AIO POS', btn:'Rate', mini:'Rate AIO POS on Google Play' };
+  var PURL = 'https://play.google.com/store/apps/details?id=' + C.pkg;
+  var PLAY = '<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1.2 0.6 13.4 12.8 1.2 25.1C.8 24.8.6 24.3.6 23.7V2C.6 1.4.8.9 1.2.6z" fill="#00a0ff"/><path d="M17.5 16.9 13.4 12.8 17.5 8.7 22.4 11.5C23.8 12.3 23.8 13.4 22.4 14.2z" fill="#ffc800"/><path d="M17.5 16.9 13.4 12.8 1.2 25.1C1.7 25.6 2.4 25.6 3.2 25.2z" fill="#ff3a44"/><path d="M17.5 8.7 3.2.4C2.4 0 1.7 0 1.2.6L13.4 12.8z" fill="#00d26a"/></svg>';
+  function rd(){ try{ return JSON.parse(localStorage.getItem(C.key) || '{}') || {}; }catch(e){ return {}; } }
+  function wr(s){ try{ localStorage.setItem(C.key, JSON.stringify(s)); }catch(e){} }
+  function today(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  (function(){ var s = rd(); s.d = s.d || []; if(s.d.indexOf(today()) < 0 && s.d.length < 5){ s.d.push(today()); wr(s); } })();
+  function due(){ var s = rd(); if(C.always) return !s.rated && !(s.later && Date.now() - s.later < 14 * 864e5); return (s.d || []).length >= 3 && !s.rated && !(s.later && Date.now() - s.later < 14 * 864e5); }
+  function go(){ var s = rd(); s.rated = Date.now(); wr(s); try{ var w = window.open(PURL, '_blank'); if(!w) location.href = PURL; }catch(e){ location.href = PURL; } setTimeout(paint, 400); }
+  function icon(){ try{ return (typeof C.icon === 'function' ? C.icon() : C.icon) || ''; }catch(e){ return C.icon0 || ''; } }
+  function paint(){
+    try{
+      var a = C.anchor(); if(!a || !a.parentNode) return;
+      var w = document.getElementById(C.id + 'w');
+      if(!w){ w = document.createElement('div'); w.id = C.id + 'w'; w.className = 'pbtRateWrap'; w.setAttribute('data-noen', '1'); w.setAttribute('translate', 'no'); }
+      if(C.after){ if(a.nextSibling !== w) a.parentNode.insertBefore(w, a.nextSibling); } else if(a.previousSibling !== w) a.parentNode.insertBefore(w, a);
+      var big = due(), k = (big ? 'b' : 'm') + icon().length;
+      if(w.__k === k) return; w.__k = k;
+      w.innerHTML = '<div class="pbtRate' + (big ? '' : ' mini') + '" role="button" tabindex="0"><img class="ri" alt="" src="' + icon() + '"><div class="rt">' + (big ? '<b>' + C.t1 + '</b><small>' + C.t2 + '</small>' : '⭐ ' + C.mini) + '</div><button type="button" class="rg">' + PLAY + C.btn + '</button><button type="button" class="rx" aria-label="Later">✕</button></div>';
+      var el = w.firstChild;
+      el.addEventListener('click', function(e){ if(e.target.closest('.rx')){ e.stopPropagation(); var s = rd(); s.later = Date.now(); wr(s); w.__k = ''; paint(); return; } go(); });
+    }catch(e){}
+  }
+  window.addEventListener('load', function(){ setTimeout(paint, 1200); });
+  setInterval(paint, 2500);
 })();
 </script>
 </body>
