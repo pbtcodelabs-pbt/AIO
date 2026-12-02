@@ -1915,6 +1915,40 @@ export class McsStats {
     }
     /* ===== MCS2511WE674 (مالک کا حکم، 25 نومبر 2026): مرکزی یاد دہانی و اطلاعات — ایک ہی انجن سب کے لیے (ممبر / ایجنٹ / ایڈمن)؛
        mrem یاد دہانی، mnote اطلاع + پاپ اپ کی حالت، mpush فون، mdeliv ہر چینل کی ترسیل الگ، mprefs ترتیبات؛ وقت سرور کا (UTC ms)، ہر منٹ cron ===== */
+    /* 🏠 الگ گھر — ڈیٹا کا پل (PBT-PLAN، 2 دسمبر 2026): پرانا پتہ اپنا ڈیٹا خفیہ کر کے ٹکڑوں میں رکھتا ہے، نیا پتہ لے کر «ok» کہتا ہے؛
+       سرور صرف بند ڈبہ (AES-GCM ciphertext) دیکھتا ہے — چابی صرف لنک کے # میں؛ ہر ڈبہ 24 گھنٹے بعد خود مٹ، «ok» پر ڈیٹا فوراً مٹ (حالت 30 دن)۔ */
+    if (op === "/xfer") {
+      this.sql.exec("CREATE TABLE IF NOT EXISTS xfer (id TEXT, part INTEGER, data TEXT, ts INTEGER, PRIMARY KEY (id, part))");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS xferst (id TEXT PRIMARY KEY, app TEXT, n INTEGER, st TEXT, ts INTEGER, info TEXT)");
+      let b = {}; try { b = await request.json(); } catch (e) { return Response.json({ ok: false, reason: "json" }, { status: 400 }); }
+      const now = Date.now(), id = String(b.id || ""), act = String(b.act || "");
+      if (!/^[a-f0-9]{32}$/.test(id)) return Response.json({ ok: false, reason: "id" }, { status: 400 });
+      try { this.sql.exec("DELETE FROM xfer WHERE ts < ?", now - 864e5); this.sql.exec("DELETE FROM xferst WHERE ts < ?", now - 30 * 864e5); } catch (e) {}
+      if (act === "put") {
+        const part = Number(b.part), n = Number(b.n), data = String(b.data || "");
+        if (!(part >= 0 && part < 40 && n >= 1 && n <= 40 && part < n) || !data || data.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ ok: false, reason: "part" }, { status: 400 });
+        const tot = this.sql.exec("SELECT COALESCE(SUM(LENGTH(data)), 0) AS s FROM xfer").toArray()[0].s;
+        if (tot > 400e6) return Response.json({ ok: false, reason: "full" }, { status: 503 });
+        const st = this.sql.exec("SELECT st FROM xferst WHERE id = ?", id).toArray()[0];
+        if (st && st.st !== "up") return Response.json({ ok: false, reason: "closed" }, { status: 409 });
+        this.sql.exec("INSERT OR REPLACE INTO xfer (id, part, data, ts) VALUES (?, ?, ?, ?)", id, part, data, now);
+        this.sql.exec("INSERT INTO xferst (id, app, n, st, ts, info) VALUES (?, ?, ?, 'up', ?, '') ON CONFLICT (id) DO UPDATE SET n = excluded.n, ts = excluded.ts", id, String(b.app || "").slice(0, 20), n, now);
+        return Response.json({ ok: true });
+      }
+      if (act === "get") {
+        const part = Number(b.part) || 0, r = this.sql.exec("SELECT data FROM xfer WHERE id = ? AND part = ?", id, part).toArray()[0];
+        const st = this.sql.exec("SELECT n, st FROM xferst WHERE id = ?", id).toArray()[0];
+        if (!r || !st) return Response.json({ ok: false, reason: "gone" }, { status: 404 });
+        return Response.json({ ok: true, n: st.n, data: r.data });
+      }
+      if (act === "ok" || act === "fail") {   /* نیا پتہ: گنتی برابر → ok (ڈیٹا فوراً مٹ)؛ ورنہ fail */
+        this.sql.exec("UPDATE xferst SET st = ?, ts = ?, info = ? WHERE id = ?", act, now, String(b.info || "").slice(0, 300), id);
+        if (act === "ok") this.sql.exec("DELETE FROM xfer WHERE id = ?", id);
+        return Response.json({ ok: true });
+      }
+      if (act === "status") { const st = this.sql.exec("SELECT st, info, ts FROM xferst WHERE id = ?", id).toArray()[0]; return Response.json({ ok: true, st: st ? st.st : "none", info: st ? st.info : "", ts: st ? st.ts : 0 }); }
+      return Response.json({ ok: false, reason: "act" }, { status: 400 });
+    }
     if (op === "/rem" || op === "/rem_tick") {
       this.remInit();
       const b = op === "/rem" ? await request.json() : {}, now = Date.now();
@@ -4012,6 +4046,10 @@ export default {
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
+    if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
+      const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+      return stub.fetch("https://s/xfer", { method: "POST", body: await request.text() }).then(r => new Response(r.body, { status: r.status, headers: Object.assign({ "Content-Type": "application/json" }, CORS) }));
+    }
     if (new URL(request.url).pathname === "/mcsauth" && request.method === "POST") return handleMcsAuth(request, env);
     { const ep = new URL(request.url).pathname; if (["/entclaim", "/entstatus", "/entadmin", "/entdev"].includes(ep) && request.method === "POST") return handleEnt(request, env, ep); }
     { const tp = new URL(request.url).pathname; if (tp === "/mcstest" && request.method === "POST") return handleMcsTest(request, env); }   /* MCS1811WE541: ٹیسٹ موڈ کا الگ خانہ */
