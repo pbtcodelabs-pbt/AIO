@@ -1926,7 +1926,7 @@ export class McsStats {
       try { this.sql.exec("DELETE FROM xfer WHERE ts < ?", now - 864e5); this.sql.exec("DELETE FROM xferst WHERE ts < ?", now - 30 * 864e5); } catch (e) {}
       if (act === "put") {
         const part = Number(b.part), n = Number(b.n), data = String(b.data || "");
-        if (!(part >= 0 && part < 40 && n >= 1 && n <= 40 && part < n) || !data || data.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ ok: false, reason: "part" }, { status: 400 });
+        if (!(part >= 0 && part < 100 && n >= 1 && n <= 100 && part < n) || !data || data.length > 1500000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return Response.json({ ok: false, reason: "part" }, { status: 400 });
         const tot = this.sql.exec("SELECT COALESCE(SUM(LENGTH(data)), 0) AS s FROM xfer").toArray()[0].s;
         if (tot > 400e6) return Response.json({ ok: false, reason: "full" }, { status: 503 });
         const st = this.sql.exec("SELECT st FROM xferst WHERE id = ?", id).toArray()[0];

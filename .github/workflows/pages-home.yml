@@ -28,7 +28,7 @@ jobs:
           path: site
       - name: Prepare files (no .git / workflows / zips)
         run: |
-          rm -rf site/.git site/.github
+          rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules   # سرور کا کوڈ / کمپیوٹر ایپ نئے پتے پر نہیں
           find site -iname '*.zip' -delete
           du -sh site; ls site | head -50
       - name: Create project (if new)
