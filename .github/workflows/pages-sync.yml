@@ -50,7 +50,7 @@ jobs:
       - name: Prepare files (no .git / workflows / zips / server code)
         if: steps.cmp.outputs.go == '1'
         run: |
-          rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules
+          rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules site/play
           find site -iname '*.zip' -delete
           test -s site/index.html && test -s site/sw.js   # خالی / آدھی فائل کبھی لائیو نہیں
           du -sh site

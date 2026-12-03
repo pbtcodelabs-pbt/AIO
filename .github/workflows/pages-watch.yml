@@ -41,7 +41,7 @@ jobs:
             rm -rf site t.tgz && mkdir site
             gh api "repos/$1/tarball/$3" > t.tgz || return 1
             tar -xzf t.tgz -C site --strip-components=1 || return 1
-            rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules
+            rm -rf site/.git site/.github site/cloudflare-worker site/desktop site/tools site/node_modules site/play
             find site -iname '*.zip' -delete
             if ! test -s site/index.html || ! test -s site/sw.js || [ "$(wc -c < site/sw.js)" -lt 1000 ]; then echo "::warning::$1 $3 — index/sw خالی، لائیو نہیں کیا"; return 1; fi
             npx -y wrangler@3 pages deploy site --project-name "$2" --branch main --commit-hash "$3" --commit-message "watch $3" --commit-dirty=true
