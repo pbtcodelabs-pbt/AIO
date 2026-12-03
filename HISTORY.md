@@ -249,3 +249,4 @@
 - **AIO0312TH295 (مالک کا حکم — «فون کے فولڈر والا بیک اپ کام ہی نہیں کر رہا»):** Settings ← Backup میں «📁 Save backup file on this phone» (`exportBackupData` → Downloads، `lastLocalBackupAt`) اور «📂 Restore from backup file» (`#aioBkFileIn295` → `importBackupData`)؛ حالت کی لائن میں فون والی فائل الگ۔ پہلے مقامی فائل والا راستہ ہٹا ہوا تھا — دوبارہ نہ ہٹائیں۔
 - **AIO0312TH296:** بٹنوں کے نام (مالک کا حکم): «📥 Backup to Download Manager» / «📤 Restore from Download Manager»۔
 - **AIO0312TH297:** بٹنوں کے نام (مالک کا حکم — پچھلا «Download Manager» بدلا): «📁 Backup in Files / File Manager» / «📂 Restore from Files / File Manager»۔
+- **AIO0312TH298:** «Files / File Manager» دونوں بٹنوں پر پیلا (File Manager) + نیلا (Files) چھوٹا آئیکن (مالک کا حکم)۔
