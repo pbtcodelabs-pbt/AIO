@@ -1556,6 +1556,11 @@ export class McsStats {
         this.sql.exec("DELETE FROM mcsdel WHERE ts < ?", now - 180 * 864e5);
         return Response.json({ ok: true, ts: now });
       }
+      if (b.op === "undo") {   /* MCS0312TH745 (مالک کا حکم): غلطی سے حذف ہوئے کارڈ واپس — حذف کی فہرست سے نکالیں (صرف ایڈمن، راستے پر جانچ) */
+        const ids = (Array.isArray(b.ids) ? b.ids : []).map((x) => String(x || "").trim().slice(0, 80)).filter(Boolean).slice(0, 50); if (!ids.length) return Response.json({ ok: false, reason: "ids" });
+        let n = 0; for (const id of ids) { n += this.sql.exec("DELETE FROM mcsdel WHERE id = ?", id).rowsWritten || 0; }
+        return Response.json({ ok: true, removed: n });
+      }
       const since = Math.max(0, parseInt(b.since, 10) || 0);
       const rows = this.sql.exec("SELECT id, ts, data FROM mcsdel WHERE ts > ? ORDER BY ts LIMIT 3000", since).toArray();
       return Response.json({ ok: true, now: Date.now(), list: rows.map((r) => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} return { id: r.id, ts: r.ts, mob: d.mob || "" }; }) });
@@ -3795,6 +3800,7 @@ async function handleAgent(request, env, path) {
   }
   if (path === "/mcsdel") {   /* MCS2211SU617: حذف شدہ کارڈوں کی فہرست — لکھنا صرف ایڈمن، پڑھنا سب (صرف ID) */
     if (b.op === "add") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "add", ids: b.ids, mob: b.mob, nm: b.nm }); }
+    if (b.op === "undo") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "undo", ids: b.ids }); }
     return fwd("/mcs_del", { op: "list", since: b.since });
   }
   if (path === "/mcscity") {   /* MCS1711TU494: شہر کی تصویر — دیکھنا سب، لگانا / ہٹانا صرف ایڈمن */
