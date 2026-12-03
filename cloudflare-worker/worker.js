@@ -2858,6 +2858,21 @@ export class McsStats {
         const q = this.sql.exec("SELECT since, until FROM prof WHERE rec = ?", rec).toArray()[0] || {};
         return Response.json({ ok: true, rec, sid: x.sid, sub: String(this.subOf(rec) || "").replace(/-/g, ""), since: q.since || 0, until: q.until || 0, name: x.name });
       }
+      if (b.op === "mcsdel") {   /* MCS0412FR766 (مالک کا حکم — «جانچ کے لیے دیا سال، پیسے نہیں آئے؛ حساب سے نکالو، نمبر خالی»): ہیلپ ڈیسک «🗑️ مستقل ڈیلیٹ»
+           — اس موبائل کی ہر فروخت void (حساب سے باہر، «Removed entries» میں، مٹتی نہیں)، رجسٹریشن ختم (until = ابھی، paid = 0؛ قطار نہیں مٹتی)، MCS نمبر خالی؛ لاگ اِن اکاؤنٹ ویسا (عام صارف) */
+        const x = mcsLook(b.sid); if (!x) return Response.json({ ok: false, reason: "no_sid" });
+        if (this.adminSlotOf(x.mob) || this.staffSid(x.mob)) return Response.json({ ok: false, reason: "staff" });
+        const like = "p" + String(x.mob).slice(2) + "_%";
+        const recs = this.sql.exec("SELECT rec, since, until, paid, pend FROM prof WHERE rec LIKE ?", like).toArray();
+        const sales = this.sql.exec("SELECT id, rec, units FROM sale WHERE rec LIKE ? AND COALESCE(void, 0) = 0", like).toArray();
+        this.sql.exec("UPDATE sale SET void = 1, vwhy = ?, vts = ? WHERE rec LIKE ? AND COALESCE(void, 0) = 0", "owner deleted " + x.sid + " (no payment)", now, like);
+        this.sql.exec("UPDATE prof SET until = MIN(COALESCE(until, 0), ?), paid = 0, pend = 0 WHERE rec LIKE ?", now, like);
+        const stored = this.sidGet(x.mob);
+        this.sql.exec("DELETE FROM mcssid WHERE mob = ?", x.mob);
+        if (stored) this.sql.exec("DELETE FROM mcsukey WHERE k = ?", "a:" + stored);
+        this.finLog("mcsdel", { sid: x.sid, stored, mob: x.mob, recs, sales: sales.map((s) => s.id), by: "helpdesk" });
+        return Response.json({ ok: true, sid: x.sid, voided: sales.length, recs: recs.length });
+      }
       if (b.op === "gencode" && b.app === "MCS") {
         const x = mcsLook(b.sid); if (!x) return Response.json({ ok: false, reason: "no_sid" });
         const out = [];
@@ -3980,7 +3995,7 @@ async function handleEnt(request, env, path) {
     }
     if (app === "MCS" && op === "mcsnew") return fwd("/ent_admin", { op, app });   /* MCS1811WE537: نئے MCS نمبر */
     if (app === "MCS" && (op === "tlook" || op === "tact" || op === "twipe")) return fwd("/ent_admin", { op, app, k: String(b.k || "").slice(0, 40) });   /* MCS1811WE541: ٹیسٹ اکاؤنٹ (صرف ایڈمن) */
-    if (app === "MCS" && op === "mcsact") {   /* MCS1811WE537: کوڈ کے بغیر ایک سال ایکٹیو (صرف ایڈمن) */
+    if (app === "MCS" && (op === "mcsact" || op === "mcsdel")) {   /* MCS1811WE537: کوڈ کے بغیر ایک سال ایکٹیو (صرف ایڈمن) · MCS0412FR766: mcsdel = حساب / رجسٹریشن سے ختم، نمبر خالی */
       const sid = String(b.sid || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
       if (!/^MCS\d{1,5}$/.test(sid)) return reply({ ok: false, reason: "no_sid" });
       return fwd("/ent_admin", { op, app, sid });
