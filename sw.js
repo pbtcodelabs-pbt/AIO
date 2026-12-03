@@ -3,7 +3,15 @@
 // ہر نئی فائل نمبر کے ساتھ CACHE_NAME بھی بدل دیں (نیچے v43 کو v44 وغیرہ کر دیں)
 // تاکہ صارف کے فون پر پرانا ورژن کیش سے نہ چپکا رہے۔
 // ======================================================================
-const CACHE_NAME = 'AIO0312TH289';
+const CACHE_NAME = 'AIO0312TH290';
+/* 🌐 0312TH (مالک کا حکم — نئے پتے پر «This site can't be reached / ERR_FAILED»): Cloudflare Pages پر index.html → «/» موڑ (308)؛
+   موڑا ہوا جواب صفحہ کھولنے (navigate) میں کروم رد کر دیتا ہے۔ یہاں ہر navigate جواب صاف (موڑ کے بغیر) اور خالی ہو تو سیدھا نیٹ — کبھی ERR_FAILED نہیں۔ */
+try { (function () { const o = FetchEvent.prototype.respondWith; if (o.__pbtNav) return;
+  const w = function (p) { const req = this.request; if (!req || req.mode !== 'navigate') return o.call(this, p);
+    return o.call(this, Promise.resolve(p).then(async (r) => { if (!r) return fetch(req);
+      if (r.redirected) return new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }); return r; }, () => fetch(req))); };
+  w.__pbtNav = 1; FetchEvent.prototype.respondWith = w; })(); } catch (e) {}
+
 const CORE_ASSETS = [
   './',
   './index.html',
