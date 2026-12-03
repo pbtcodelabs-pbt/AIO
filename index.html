@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH296</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH297</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH296</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH297</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -6719,11 +6719,11 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           <button id="gdriveRestoreBtn" onclick="restoreFromGoogleDrive()" style="width:100%; margin-top:8px; padding:15px; border:none; border-radius:12px; background:linear-gradient(155deg, #34a853, #1e7e34); color:#fff; font-weight:800; font-size:15px; box-shadow:0 4px 14px rgba(52,168,83,.35); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px;"><svg viewBox="0 0 40 34" width="20" height="17"><polygon points="14,2 26,2 38,22 26,22" fill="#34a853"/><polygon points="8,32 20,32 26,22 14,22" fill="#ffbc04"/><polygon points="2,22 14,2 20,12 8,32" fill="#4285f4"/></svg> Restore from Google Drive</button>
           <!-- 0312TH (مالک کا حکم): فون کے اندر (Downloads) بیک اپ فائل + اسی فائل سے واپسی — Drive کے ساتھ ساتھ -->
           <div style="display:flex; gap:8px; margin-top:8px;">
-            <button type="button" onclick="exportBackupData()" style="flex:1; padding:13px 8px; border:2px solid #0e7a2c; border-radius:12px; background:#fff; color:#0e7a2c; font-weight:800; font-size:13.5px;">📥 Backup to Download Manager</button>
-            <button type="button" onclick="triggerRestoreWithHint('aioBkFileIn295')" style="flex:1; padding:13px 8px; border:2px solid #0e7a2c; border-radius:12px; background:#fff; color:#0e7a2c; font-weight:800; font-size:13.5px;">📤 Restore from Download Manager</button>
+            <button type="button" onclick="exportBackupData()" style="flex:1; padding:13px 8px; border:2px solid #0e7a2c; border-radius:12px; background:#fff; color:#0e7a2c; font-weight:800; font-size:13.5px;">📁 Backup in Files / File Manager</button>
+            <button type="button" onclick="triggerRestoreWithHint('aioBkFileIn295')" style="flex:1; padding:13px 8px; border:2px solid #0e7a2c; border-radius:12px; background:#fff; color:#0e7a2c; font-weight:800; font-size:13.5px;">📂 Restore from Files / File Manager</button>
           </div>
           <input type="file" id="aioBkFileIn295" accept=".json,application/json" style="display:none" onchange="importBackupData(event); this.value='';">
-          <div style="font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.5;">📁 The file is saved in your phone's <b>Downloads</b> folder (name starts with <b>BK.</b>). Keep a copy on WhatsApp / USB for extra safety.</div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.5;">📁 The file is saved in your phone's <b>Files / File Manager → Downloads</b> (name starts with <b>BK.</b>). Keep a copy on WhatsApp / USB for extra safety.</div>
         </div>
 
         <!-- --- ☁️ Cloud Sync — Business Code، ملازمین اسی سے جُڑتے ہیں (Multi-Device) --- -->
@@ -8977,7 +8977,7 @@ async function aioDrivePrune(){
 }
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
-  /* AIO0312TH296: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
+  /* AIO0312TH297: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
   if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
   const client = getGDriveTokenClient();
   if(!client) return;
@@ -30654,7 +30654,7 @@ function renderLastBackupStatus(){
   const dateStr = d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
   const timeStr = d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
   el.innerHTML = `✅ Last backup: <b>${fileName}</b><br>${dateStr} at ${timeStr}`;
-  try{ const la = AppState.settings.lastLocalBackupAt; if(la){ const L = new Date(la); el.innerHTML += `<br>📁 Phone file (Downloads): <b>${AppState.settings.lastLocalBackupFile || ''}</b> — ${L.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})} at ${L.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}`; } else el.innerHTML += '<br>📁 No backup file on this phone yet'; }catch(e){}
+  try{ const la = AppState.settings.lastLocalBackupAt; if(la){ const L = new Date(la); el.innerHTML += `<br>📁 Phone file (Files / File Manager): <b>${AppState.settings.lastLocalBackupFile || ''}</b> — ${L.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})} at ${L.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}`; } else el.innerHTML += '<br>📁 No backup file on this phone yet'; }catch(e){}
   /* AIO0911MO198 (ہیلپ ڈیسک #203، Ali And Company): آخری Google Drive بیک اپ کس Gmail میں گیا */
   try{ const ga = AppState.settings.lastGDriveBackupAt, gm = AppState.settings.gdriveAccountEmail;
     if(ga){ const g = new Date(ga); el.innerHTML += `<br>☁️ Google Drive backup: ${g.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})} at ${g.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}` + (gm ? ` — Gmail: <b>${String(gm).replace(/[<>&]/g, '')}</b>` : ' — Gmail not known yet (shows after the next Drive backup)'); } }catch(e){}
@@ -36358,9 +36358,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0312TH296'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0312TH297'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Settings → Backup: «Backup to Download Manager» and «Restore from Download Manager» buttons';
+  const UPDATE_NOTE = 'Settings → Backup: «Backup in Files / File Manager» and «Restore from Files / File Manager» buttons';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40420,7 +40420,7 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 })();
 </script>
 <style id="aioTile289">
-/* AIO0312TH296 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
+/* AIO0312TH297 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
 html body #screen-home #homeNavGrid .navTile{flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;min-height:clamp(96px,27vw,118px) !important;padding:10px 4px 8px !important;gap:6px !important;text-align:center !important}
 html body #screen-home #homeNavGrid .navTile .ntBox{width:clamp(46px,13.2vw,58px) !important;height:clamp(46px,13.2vw,58px) !important;flex:0 0 auto !important;border-radius:15px !important}
 html body #screen-home #homeNavGrid .navTile .ntBox svg{width:62% !important;height:62% !important}
@@ -40430,7 +40430,7 @@ html body #screen-home #homeNavGrid .navTile .ntLabel,html body #screen-home #ho
 html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
 </style>
 <script id="aioPlayLink293">
-/* AIO0312TH296 (مالک کا حکم — پلے اسٹور کا پہلا گاہک AIO98598): خریداری کے وقت فون پر AIO ID نہ ہو تو سرور پر پیکج ID سے نہیں جڑتا تھا
+/* AIO0312TH297 (مالک کا حکم — پلے اسٹور کا پہلا گاہک AIO98598): خریداری کے وقت فون پر AIO ID نہ ہو تو سرور پر پیکج ID سے نہیں جڑتا تھا
    (اور 83 دن تک دوبارہ تصدیق نہیں ہوتی)۔ اب AIO ID والا فون، جس پر Google Play خریداری ہو، ہر ID پر ایک بار خود دوبارہ تصدیق بھیجتا ہے
    → سرور `/play_sale` اسی ID کا پیکج (ہیلپ ڈیسک میں نظر)۔ کلید `aioPos_playLink` = ID؛ ناکامی پر 6 گھنٹے بعد پھر۔ صرف AIO (Direct میں Play نہیں)۔ */
 (function(){
