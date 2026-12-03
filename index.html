@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH293</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH294</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH293</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH294</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -4085,6 +4085,11 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
       </div>
 
       <!-- ---------- AIO1310TU030: 🔓 PIN Lock (چھوٹا بٹن) اور 🚀 Near Future Plans — ایک ہی پتلی قطار، سب سے اوپر ---------- -->
+      <div class="pendingBillsBanner" id="aioBkBar294" style="display:none;background:linear-gradient(135deg,#facc15,#eab308);color:#1f2937" onclick="aioBkBarTap(event)">
+        <span class="pbIcon">⚠️</span>
+        <span class="pbText" id="aioBkBarTxt294" style="color:#1f2937;font-weight:800">Your records are not backed up</span>
+        <span class="pbArrow" data-x="1" style="color:#1f2937;padding:0 6px">✕</span>
+      </div>
       <div class="homeTopChips">
         <button type="button" id="homePinLockOffBanner" class="admin-only" style="display:none;" onclick="openActivatePinLockModal()" title="PIN Lock is OFF — tap to turn on">🔓 PIN: OFF</button>
         <button type="button" id="homeBackupChip" class="admin-only" onclick="backupToGoogleDrive()" title="Backup now">💾 Backup</button>
@@ -8965,7 +8970,7 @@ async function aioDrivePrune(){
 }
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
-  /* AIO0312TH293: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
+  /* AIO0312TH294: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
   if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
   const client = getGDriveTokenClient();
   if(!client) return;
@@ -8991,7 +8996,7 @@ async function silentAutoBackupToGoogleDrive(){
         xhr.setRequestHeader('Authorization', 'Bearer ' + gDriveAccessToken);
         xhr.setRequestHeader('Content-Type', `multipart/related; boundary=${boundary}`);
         xhr.upload.onprogress = (e) => { if(e.lengthComputable) updateThinProgress((e.loaded / e.total) * 100); };
-        xhr.onload = () => { if(xhr.status >= 200 && xhr.status < 300) resolve(); else reject(new Error('failed')); };
+        xhr.onload = () => { if(xhr.status >= 200 && xhr.status < 300) resolve(); else reject(new Error('failed ' + xhr.status + ' ' + String(xhr.responseText || '').slice(0, 300))); };
         xhr.onerror = () => reject(new Error('network error'));
         xhr.send(multipartBody);
       });
@@ -9001,9 +9006,9 @@ async function silentAutoBackupToGoogleDrive(){
       AppState.settings.lastGDriveBackupAt = new Date().toISOString();
       persistAllData();
       renderHomeLastBackupLine();
-      finishThinProgressSuccess('Auto Backup Successful!'); setTimeout(aioDrivePrune, 2500);
+      AppState.settings.gdriveFullAt = 0; persistAllData(); finishThinProgressSuccess('Auto Backup Successful!'); setTimeout(aioDrivePrune, 2500);
     }catch(err){
-      hideThinProgress(); // ---------- خودکار بیک اپ ناکام ہو تو خاموشی سے چھپا دیں، صارف کو الارم نہ کریں ----------
+      try{ if(/storageQuota|quota has been exceeded/i.test(String(err && err.message || ''))){ AppState.settings.gdriveFullAt = Date.now(); persistAllData(); window.aioBkBar294 && aioBkBar294(); } }catch(e2){} hideThinProgress(); // ---------- خودکار بیک اپ ناکام ہو تو خاموشی سے چھپا دیں، صارف کو الارم نہ کریں ----------
     }
   };
   const requestOptions = { prompt: '', hint: AppState.settings.gdriveAccountEmail };
@@ -9244,6 +9249,7 @@ async function backupToGoogleDrive(){
       hideThinProgress();
       /* 0312TH (مالک کا حکم): گاہک کی Google Drive بھری ہو (403 storageQuotaExceeded) تو لمبا خام پیغام نہیں — صاف بات + بیک اپ فائل اسی فون میں */
       if(/storageQuota|quota has been exceeded/i.test(String(err && err.message || ''))){
+        try{ AppState.settings.gdriveFullAt = Date.now(); persistAllData(); }catch(e3){}
         if(confirm('Your Google Drive is full (no free space), so the backup could not be saved there.\n\nPress OK to save the backup file on this phone instead (Downloads / Files).\n\nTo use Google Drive again, free some space in your Google account (Drive, Gmail, Photos).')){ try{ exportBackupData(); }catch(e2){ alert('Could not save the backup file: ' + e2.message); } }
       } else alert('Could not upload to Google Drive: ' + err.message);
     }finally{
@@ -36343,9 +36349,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0312TH293'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0312TH294'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Google Play package now links to your AIO ID automatically (shows correctly for support)';
+  const UPDATE_NOTE = 'Backup safety: a yellow bar on Home tells you when your records are not backed up (or Google Drive is full), and the app asks to connect Google Drive after your first bill';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40405,7 +40411,7 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 })();
 </script>
 <style id="aioTile289">
-/* AIO0312TH293 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
+/* AIO0312TH294 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
 html body #screen-home #homeNavGrid .navTile{flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;min-height:clamp(96px,27vw,118px) !important;padding:10px 4px 8px !important;gap:6px !important;text-align:center !important}
 html body #screen-home #homeNavGrid .navTile .ntBox{width:clamp(46px,13.2vw,58px) !important;height:clamp(46px,13.2vw,58px) !important;flex:0 0 auto !important;border-radius:15px !important}
 html body #screen-home #homeNavGrid .navTile .ntBox svg{width:62% !important;height:62% !important}
@@ -40415,7 +40421,7 @@ html body #screen-home #homeNavGrid .navTile .ntLabel,html body #screen-home #ho
 html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
 </style>
 <script id="aioPlayLink293">
-/* AIO0312TH293 (مالک کا حکم — پلے اسٹور کا پہلا گاہک AIO98598): خریداری کے وقت فون پر AIO ID نہ ہو تو سرور پر پیکج ID سے نہیں جڑتا تھا
+/* AIO0312TH294 (مالک کا حکم — پلے اسٹور کا پہلا گاہک AIO98598): خریداری کے وقت فون پر AIO ID نہ ہو تو سرور پر پیکج ID سے نہیں جڑتا تھا
    (اور 83 دن تک دوبارہ تصدیق نہیں ہوتی)۔ اب AIO ID والا فون، جس پر Google Play خریداری ہو، ہر ID پر ایک بار خود دوبارہ تصدیق بھیجتا ہے
    → سرور `/play_sale` اسی ID کا پیکج (ہیلپ ڈیسک میں نظر)۔ کلید `aioPos_playLink` = ID؛ ناکامی پر 6 گھنٹے بعد پھر۔ صرف AIO (Direct میں Play نہیں)۔ */
 (function(){
@@ -40438,6 +40444,44 @@ html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
     }catch(e){} finally{ busy = false; }
   }
   window.addEventListener('load', function(){ setTimeout(run, 20000); setInterval(run, 60000); });
+})();
+</script>
+<script id="aioBkGuard294">
+/* 0312TH294 (مالک کا حکم — پلے اسٹور گاہک AIO98598 کا سارا ریکارڈ فون صاف ہونے سے گیا، Drive پر کبھی بیک اپ نہیں بنا تھا):
+   (1) ہوم پر پیلی پٹی `#aioBkBar294` جب ریکارڈ ہو اور: کبھی بیک اپ نہیں / 3 دن سے پرانا / Drive بھری (`gdriveFullAt`) — دبانے پر `backupToGoogleDrive()`
+       (Drive بھری ہو تو اندر فون میں فائل)؛ ✕ صرف آج کے لیے (`aioPos_bkbar` / `aioDr_bkbar`)۔
+   (2) پہلا بل / پروڈکٹ بنتے ہی، Drive نہ جڑی ہو تو «Connect Google Drive Backup?» دوبارہ (پہلی بار کی دعوت «Maybe Later» ہو چکی ہو تب بھی) — پھر ہر 3 دن، جب تک جڑ نہ جائے۔ صرف مالک (admin) کو۔ */
+(function(){
+  var DK = (typeof STORAGE_PREFIX !== 'undefined' ? STORAGE_PREFIX : 'aioPos_') + 'bkbar';
+  function today(){ var n = new Date(); return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); }
+  function has(){ try{ return (invoicesData || []).length + (productsData || []).length + (customersData || []).length > 0; }catch(e){ return false; } }
+  function admin(){ try{ return AppState.currentRole === 'admin' && document.getElementById('app') && document.getElementById('app').style.display !== 'none'; }catch(e){ return false; } }
+  window.aioBkBar294 = function(){
+    var b = document.getElementById('aioBkBar294'), t = document.getElementById('aioBkBarTxt294'); if(!b || !t) return;
+    var S = (typeof AppState !== 'undefined' && AppState.settings) || {}, msg = '';
+    if(has() && admin()){
+      var at = S.lastBackupAt ? new Date(S.lastBackupAt).getTime() : 0, age = at ? (Date.now() - at) / 864e5 : 1e9;
+      if(S.gdriveFullAt && (!at || at < S.gdriveFullAt)) msg = 'Google Drive is full — auto backup stopped. Tap to save a backup file on this phone';
+      else if(!at) msg = 'Your records are not backed up anywhere yet — tap to back up now';
+      else if(age > 3) msg = 'No backup for ' + Math.floor(age) + ' days — tap to back up now';
+    }
+    var hid = false; try{ hid = localStorage.getItem(DK) === today(); }catch(e){}
+    t.textContent = msg; b.style.display = (msg && !hid) ? '' : 'none';
+  };
+  window.aioBkBarTap = function(e){
+    if(e && e.target && e.target.closest && e.target.closest('[data-x]')){ try{ localStorage.setItem(DK, today()); }catch(x){} window.aioBkBar294(); return; }
+    try{ var S = AppState.settings || {}; if(S.gdriveFullAt && (!S.lastBackupAt || new Date(S.lastBackupAt).getTime() < S.gdriveFullAt)){ exportBackupData(); setTimeout(window.aioBkBar294, 800); return; } }catch(x){}
+    try{ backupToGoogleDrive(); }catch(x){}
+  };
+  function ask(){
+    try{
+      var S = AppState.settings || {}; if(S.gdriveAccountEmail || !has() || !admin() || document.hidden) return;
+      if(S.gdriveAskAt && Date.now() - S.gdriveAskAt < 3 * 864e5) return;
+      var m = document.getElementById('gdriveFirstRunModal'); if(!m || document.querySelector('.modalOverlay.show')) return;
+      S.gdriveAskAt = Date.now(); S.gdrivePromptShown = true; persistAllData(); m.classList.add('show');
+    }catch(e){}
+  }
+  window.addEventListener('load', function(){ setTimeout(function(){ window.aioBkBar294(); ask(); }, 6000); setInterval(function(){ window.aioBkBar294(); ask(); }, 30000); });
 })();
 </script>
 </body>
