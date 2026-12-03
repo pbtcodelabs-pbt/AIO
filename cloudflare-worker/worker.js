@@ -3395,13 +3395,26 @@ async function handlePlayRel(request, env) {
     if (!/^https:\/\/github\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.\-\/]+\.aab$/.test(aab) && !/^https:\/\/raw\.githubusercontent\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/main\/play\/[A-Za-z0-9_.-]+\.aab$/.test(aab)) return reply({ ok: false, reason: "aab_url" }, 400);
     const fr = await fetch(aab, { redirect: "follow" }); if (!fr.ok) return reply({ ok: false, reason: "aab_fetch", status: fr.status });
     const bytes = await fr.arrayBuffer(); if (bytes.byteLength < 100000 || bytes.byteLength > 150e6) return reply({ ok: false, reason: "aab_size", size: bytes.byteLength });
-    const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes });
-    const vc = String(up.versionCode);
+    /* AIO0412FR300 (مالک کی اسکرین شاٹ — «This edit has expired»): گوگل بیچ میں edit ختم کر دے (Play Console میں کوئی اور تبدیلی / دوسری edit) تو
+       AAB پہلے سے یادداشت میں — نئی edit بنا کر دوبارہ (3 کوششیں)؛ commit وہی `commit()` جو «changesNotSentForReview» بھی سنبھالتا ہے */
     const notes = String(b.notes || "").slice(0, 480);
-    const rel = { versionCodes: [vc], status: "completed" }; if (notes) rel.releaseNotes = [{ language: "en-US", text: notes }];
-    await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) });
-    const cm = await g(base + "/edits/" + editId + ":commit", { method: "POST", headers: H });
-    return reply({ ok: true, act, track, versionCode: vc, edit: cm && cm.id });
+    let vc = "", cm = null;
+    for (let tries = 0; ; tries++) {
+      try {
+        const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes });
+        vc = String(up.versionCode);
+        const rel = { versionCodes: [vc], status: "completed" }; if (notes) rel.releaseNotes = [{ language: "en-US", text: notes }];
+        await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) });
+        cm = await commit(editId);
+        break;
+      } catch (e) {
+        const m = JSON.stringify(e.body || "") + String(e.message || "");
+        if (tries >= 2 || !/expired|editAlreadyCommitted|editNotFound/i.test(m)) throw e;
+        await new Promise((r) => setTimeout(r, 1500));
+        const ed = await g(base + "/edits", { method: "POST", headers: JH, body: "{}" }); editId = ed.id;
+      }
+    }
+    return reply({ ok: true, act, track, versionCode: vc, review: cm ? cm.review : true });
   } catch (e) {
     if (editId && !keep) { try { await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H }); } catch (x) {} }
     const m = (e.body && e.body.error && e.body.error.message) || String(e.message || e);
