@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH292</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH293</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH292</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH293</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -8965,7 +8965,7 @@ async function aioDrivePrune(){
 }
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
-  /* AIO0312TH292: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
+  /* AIO0312TH293: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
   if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
   const client = getGDriveTokenClient();
   if(!client) return;
@@ -36343,9 +36343,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0312TH292'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0312TH293'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Google Drive full? You now get a clear message and the backup file is saved on your phone instead';
+  const UPDATE_NOTE = 'Google Play package now links to your AIO ID automatically (shows correctly for support)';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40405,7 +40405,7 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 })();
 </script>
 <style id="aioTile289">
-/* AIO0312TH292 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
+/* AIO0312TH293 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
 html body #screen-home #homeNavGrid .navTile{flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;min-height:clamp(96px,27vw,118px) !important;padding:10px 4px 8px !important;gap:6px !important;text-align:center !important}
 html body #screen-home #homeNavGrid .navTile .ntBox{width:clamp(46px,13.2vw,58px) !important;height:clamp(46px,13.2vw,58px) !important;flex:0 0 auto !important;border-radius:15px !important}
 html body #screen-home #homeNavGrid .navTile .ntBox svg{width:62% !important;height:62% !important}
@@ -40414,6 +40414,32 @@ html body #screen-home #homeNavGrid .navTile .ntNum{position:absolute !important
 html body #screen-home #homeNavGrid .navTile .ntLabel,html body #screen-home #homeNavGrid .navTile .ntLabel[data-l]{font-size:clamp(10.5px,2.95vw,12.5px) !important;line-height:1.2 !important;text-align:center !important;white-space:normal !important;overflow-wrap:break-word !important;word-break:normal !important;max-width:100% !important;padding:0 !important;letter-spacing:-.1px !important}
 html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
 </style>
+<script id="aioPlayLink293">
+/* AIO0312TH293 (مالک کا حکم — پلے اسٹور کا پہلا گاہک AIO98598): خریداری کے وقت فون پر AIO ID نہ ہو تو سرور پر پیکج ID سے نہیں جڑتا تھا
+   (اور 83 دن تک دوبارہ تصدیق نہیں ہوتی)۔ اب AIO ID والا فون، جس پر Google Play خریداری ہو، ہر ID پر ایک بار خود دوبارہ تصدیق بھیجتا ہے
+   → سرور `/play_sale` اسی ID کا پیکج (ہیلپ ڈیسک میں نظر)۔ کلید `aioPos_playLink` = ID؛ ناکامی پر 6 گھنٹے بعد پھر۔ صرف AIO (Direct میں Play نہیں)۔ */
+(function(){
+  if(typeof STORAGE_PREFIX === 'undefined' || STORAGE_PREFIX !== 'aioPos_') return;
+  var K = 'aioPos_playLink', busy = false;
+  function id(){ try{ return (JSON.parse(localStorage.getItem('aioPos_aioId') || 'null') || {}).id || ''; }catch(e){ return ''; } }
+  async function run(){
+    var a = id(); if(!a || busy || !('getDigitalGoodsService' in window)) return;
+    var st = {}; try{ st = JSON.parse(localStorage.getItem(K) || '{}') || {}; }catch(e){}
+    if(st.id === a || (st.try === a && Date.now() - (st.at || 0) < 6 * 3600e3)) return;
+    busy = true;
+    try{
+      localStorage.setItem(K, JSON.stringify({ try: a, at: Date.now() }));
+      var svc = await pbGetService(); if(!svc) return;
+      var L = await svc.listPurchases(); var mine = (L || []).filter(function(p){ return PLAY_BILLING_PRODUCTS.some(function(x){ return x.sku === p.itemId; }); });
+      if(!mine.length){ localStorage.setItem(K, JSON.stringify({ id: a, none: 1, at: Date.now() })); return; }
+      var ok = false;
+      for(var i = 0; i < mine.length; i++){ var v = await verifyPurchaseOnServer(mine[i].purchaseToken, mine[i].itemId); if(v) ok = true; }
+      if(ok) localStorage.setItem(K, JSON.stringify({ id: a, at: Date.now() }));
+    }catch(e){} finally{ busy = false; }
+  }
+  window.addEventListener('load', function(){ setTimeout(run, 20000); setInterval(run, 60000); });
+})();
+</script>
 </body>
 
 </html>

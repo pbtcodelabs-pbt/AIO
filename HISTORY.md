@@ -244,3 +244,4 @@
 - **0312TH (AIO):** نئے پتے (Cloudflare Pages) پر کبھی کبھار ERR_FAILED — `sw.js` کے سر میں navigate جواب صاف (308 موڑ والا جواب کروم رد کرتا تھا)؛ یہ حصہ نہ ہٹائیں۔
 - **AIO0312TH291 (worker + play/):** AIO کی نئے پتے والی AAB v49 (APP-BUILDER، اپلوڈ چابی 06:34…83:65) ریپو کے `play/` میں — ہیلپ ڈیسک «🚀» وہیں سے؛ `/playrel` raw `main/play/*.aab` بھی مانتا ہے؛ Pages پر `play/` نہیں جاتا۔
 - **AIO0312TH292 (مالک کا حکم — پلے اسٹور کے پہلے گاہک کی Drive بھری):** `backupToGoogleDrive` میں 403 `storageQuotaExceeded` پر خام JSON کی جگہ صاف پیغام + OK پر `exportBackupData()` (بیک اپ فائل اسی فون میں)۔
+- **AIO0312TH293 (مالک کا حکم — پہلا پلے اسٹور گاہک AIO98598 ہیلپ ڈیسک میں «ٹرائل ختم» دکھتا تھا):** `#aioPlayLink293` — AIO ID والا فون (Play خریداری ہو) ہر ID پر ایک بار `listPurchases` + `verifyPurchaseOnServer` (aio کے ساتھ) → سرور `/play_sale` پیکج اسی ID پر؛ کلید `aioPos_playLink`۔
