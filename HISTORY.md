@@ -250,3 +250,4 @@
 - **AIO0312TH296:** بٹنوں کے نام (مالک کا حکم): «📥 Backup to Download Manager» / «📤 Restore from Download Manager»۔
 - **AIO0312TH297:** بٹنوں کے نام (مالک کا حکم — پچھلا «Download Manager» بدلا): «📁 Backup in Files / File Manager» / «📂 Restore from Files / File Manager»۔
 - **AIO0312TH298:** «Files / File Manager» دونوں بٹنوں پر پیلا (File Manager) + نیلا (Files) چھوٹا آئیکن (مالک کا حکم)۔
+- **AIO0312TH299 (مالک کا حکم — بیک اپ کی سمجھ):** `#aioBkIntro299` ایک بار (AIO ID + مالک اندر) اردو / انگلش کارڈ «Keep your records safe» (Drive جوڑیں / فون میں فائل)، کلید `<prefix>bkintro`؛ پیلی پٹی: شام 5 کے بعد آج ریکارڈ بدلا (`bkday` گنتی) اور آج بیک اپ نہیں تو «Today's work is not backed up yet»؛ Settings میں خودکار اوقات (12 / 8) + «روز ایک بار خود بھی»۔ Direct اسی ورژن پر منجمد۔
