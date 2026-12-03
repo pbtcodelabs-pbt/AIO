@@ -4,7 +4,8 @@ name: Keep own homes up to date (Cloudflare Pages)
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # 3 دسمبر: '*/10' (منٹ 0 سمیت) پر GitHub نے گھنٹوں ایک بار بھی نہیں چلایا — بھیڑ والے پورے منٹ سے ہٹ کر، ہر 10 منٹ
+    - cron: '7,17,27,37,47,57 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
