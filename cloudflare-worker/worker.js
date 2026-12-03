@@ -1532,7 +1532,8 @@ export class McsStats {
       const users = this.sql.exec("SELECT id, data, pwh, ts, seen FROM mcsuser").toArray().map((r) => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} return { r, d }; });
       const del = users.filter((x) => !keep(x.d));
       const kept = this.sql.exec("SELECT mob, sid FROM mcssid ORDER BY sid").toArray().map((r) => { const u = users.find((x) => this.sidMob(x.d.mobile) === r.mob); return { sid: r.sid, mob: r.mob, name: u ? String(u.d.name || "") : "", district: u ? String(u.d.district || "") : "" }; });
-      if (b.op === "run") {
+      if (b.op === "run") return Response.json({ ok: false, reason: "disabled" });   /* MCS0312TH756 (مالک کا حکم): بڑے پیمانے پر حذف ہمیشہ کے لیے بند — اسی سے 1 دسمبر کو ڈیٹا اڑا */
+      if (b.op === "run_never") {
         const now = Date.now();
         for (const x of del) {
           const keys = this.sql.exec("SELECT k FROM mcsukey WHERE id = ?", x.r.id).toArray().map((k) => k.k);
@@ -1630,6 +1631,11 @@ export class McsStats {
           if (!r.ok) throw new Error(col + " " + r.status);
           fs.live[col] = (await r.json()).filter((x) => x.document).map((x) => x.document); info[col + "Live"] = fs.live[col].length;
         }
+        /* MCS0312TH756 (مالک کا حکم — «کسی کا ڈیٹا کبھی نہ اڑے»): صرف لائیو نہیں — فائربیس کے سب کارڈ روز کی بیک اپ میں (پہلے غیر لائیو / ایڈمن کا کارڈ کہیں نہیں بچتا تھا) */
+        fs.all = {};
+        for (const col of ["services", "doctors"]) { fs.all[col] = []; let t2 = "", pg = 0;
+          do { const r = await fetch(FB + "/" + col + "?key=" + K + "&pageSize=300" + (t2 ? "&pageToken=" + t2 : "")); if (!r.ok) throw new Error(col + " all " + r.status); const j = await r.json(); fs.all[col].push(...(j.documents || [])); t2 = j.nextPageToken || ""; pg++; } while (t2 && pg < 40);
+          info[col + "All"] = fs.all[col].length; }
         let tok = ""; do { const r = await fetch(FB + "/appConfig?key=" + K + "&pageSize=100" + (tok ? "&pageToken=" + tok : "")); if (!r.ok) throw new Error("appConfig " + r.status); const j = await r.json(); fs.appConfig.push(...(j.documents || [])); tok = j.nextPageToken || ""; } while (tok);
         info.appConfig = fs.appConfig.length;
       } catch (e) { info.fsErr = String(e.message || e); }
