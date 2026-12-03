@@ -3376,7 +3376,8 @@ async function handlePlayRel(request, env) {
     }
     if (act !== "release") return reply({ ok: false, reason: "act" }, 400);
     const aab = String(b.aab || "");
-    if (!/^https:\/\/github\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.\-\/]+\.aab$/.test(aab)) return reply({ ok: false, reason: "aab_url" }, 400);
+    /* AIO0312TH291: ریپو کے `play/` فولڈر کی AAB بھی (اس سیشن سے GitHub Release نہیں بنتی — APP-BUILDER نجی ہے) */
+    if (!/^https:\/\/github\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.\-\/]+\.aab$/.test(aab) && !/^https:\/\/raw\.githubusercontent\.com\/pbtcodelabs-pbt\/[A-Za-z0-9_.-]+\/main\/play\/[A-Za-z0-9_.-]+\.aab$/.test(aab)) return reply({ ok: false, reason: "aab_url" }, 400);
     const fr = await fetch(aab, { redirect: "follow" }); if (!fr.ok) return reply({ ok: false, reason: "aab_fetch", status: fr.status });
     const bytes = await fr.arrayBuffer(); if (bytes.byteLength < 100000 || bytes.byteLength > 150e6) return reply({ ok: false, reason: "aab_size", size: bytes.byteLength });
     const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes });
