@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH290</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO0312TH292</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH290</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO0312TH292</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -8965,7 +8965,7 @@ async function aioDrivePrune(){
 }
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
-  /* AIO0312TH290: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
+  /* AIO0312TH292: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
   if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
   const client = getGDriveTokenClient();
   if(!client) return;
@@ -9242,7 +9242,10 @@ async function backupToGoogleDrive(){
       });
     }catch(err){
       hideThinProgress();
-      alert('Could not upload to Google Drive: ' + err.message);
+      /* 0312TH (مالک کا حکم): گاہک کی Google Drive بھری ہو (403 storageQuotaExceeded) تو لمبا خام پیغام نہیں — صاف بات + بیک اپ فائل اسی فون میں */
+      if(/storageQuota|quota has been exceeded/i.test(String(err && err.message || ''))){
+        if(confirm('Your Google Drive is full (no free space), so the backup could not be saved there.\n\nPress OK to save the backup file on this phone instead (Downloads / Files).\n\nTo use Google Drive again, free some space in your Google account (Drive, Gmail, Photos).')){ try{ exportBackupData(); }catch(e2){ alert('Could not save the backup file: ' + e2.message); } }
+      } else alert('Could not upload to Google Drive: ' + err.message);
     }finally{
       if(btn){ btn.disabled = false; btn.innerHTML = '<svg viewBox="0 0 40 34" width="20" height="17"><polygon points="14,2 26,2 38,22 26,22" fill="#34a853"/><polygon points="8,32 20,32 26,22 14,22" fill="#ffbc04"/><polygon points="2,22 14,2 20,12 8,32" fill="#4285f4"/></svg> Backup to Google Drive'; }
     }
@@ -36340,9 +36343,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO0312TH290'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO0312TH292'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Fixed: the app sometimes showed "This site can\'t be reached (ERR_FAILED)" for a moment on the new address';
+  const UPDATE_NOTE = 'Google Drive full? You now get a clear message and the backup file is saved on your phone instead';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40402,7 +40405,7 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
 })();
 </script>
 <style id="aioTile289">
-/* AIO0312TH290 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
+/* AIO0312TH292 (مالک کا حکم — «نام آئیکن سے نیچے اتر رہے ہیں، آئیکن بڑے کرو، نیچے جگہ خالی ہے»): ہوم کے شارٹ کٹ اب اوپر بڑا آئیکن، نیچے پورا نام ڈبے کے اندر (درمیان میں، دو لائن تک)؛ نمبر کونے میں چھوٹا */
 html body #screen-home #homeNavGrid .navTile{flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;min-height:clamp(96px,27vw,118px) !important;padding:10px 4px 8px !important;gap:6px !important;text-align:center !important}
 html body #screen-home #homeNavGrid .navTile .ntBox{width:clamp(46px,13.2vw,58px) !important;height:clamp(46px,13.2vw,58px) !important;flex:0 0 auto !important;border-radius:15px !important}
 html body #screen-home #homeNavGrid .navTile .ntBox svg{width:62% !important;height:62% !important}
