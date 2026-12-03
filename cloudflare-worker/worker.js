@@ -1547,6 +1547,27 @@ export class McsStats {
       }
       return Response.json({ ok: true, op: b.op === "run" ? "run" : "scan", accounts: users.length, accDel: del.length, kept });
     }
+    if (op === "/mcs_ubk") {   /* MCS0312TH758 (مالک کا حکم — «بجٹ میکر کا ڈیٹا کہاں محفوظ ہوتا ہے؟»): ہر اکاؤنٹ کے بجٹ میکر خانوں (mcsBG_v1_<اپنا موبائل>_…) کی سرور نقل؛
+       صرف اپنے لاگ اِن سیشن (mcssess) سے، صرف اپنے موبائل والی کلید؛ ہر خانے کا پچھلا ورژن بھی (prev)؛ کبھی خود نہیں مٹتا */
+      const b = await request.json();
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mcsubk (uid TEXT, k TEXT, data TEXT, ts INTEGER, prev TEXT, PRIMARY KEY (uid, k))");
+      const ss = b.th ? this.sql.exec("SELECT id FROM mcssess WHERE tok = ?", String(b.th)).toArray()[0] : null;
+      const ur = ss ? this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", ss.id).toArray()[0] : null;
+      let u = null; try { u = ur ? JSON.parse(ur.data || "{}") : null; } catch (e) {}
+      if (!u || u.del) return Response.json({ ok: false, reason: "session" });
+      const mob = String(u.mobile || "").replace(/\D/g, "").slice(-10), uid = ss.id;
+      if (b.op === "put") {
+        const k = String(b.k || ""), data = String(b.data || "");
+        if (!mob || k.indexOf("mcsBG_v1_" + mob + "_") !== 0 || k.length > 160) return Response.json({ ok: false, reason: "key" });
+        if (data.length > 400000) return Response.json({ ok: false, reason: "size" });
+        const o = this.sql.exec("SELECT data FROM mcsubk WHERE uid = ? AND k = ?", uid, k).toArray()[0];
+        if (o && o.data === data) return Response.json({ ok: true, same: true });
+        this.sql.exec("INSERT INTO mcsubk (uid, k, data, ts, prev) VALUES (?, ?, ?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET prev = mcsubk.data, data = excluded.data, ts = excluded.ts", uid, k, data, Date.now(), o ? o.data : "");
+        return Response.json({ ok: true });
+      }
+      const rows = this.sql.exec("SELECT k, data, ts FROM mcsubk WHERE uid = ?", uid).toArray();
+      return Response.json({ ok: true, list: rows.map((r) => ({ k: r.k, data: r.data, ts: r.ts })) });
+    }
     if (op === "/mcs_del") {   /* MCS2211SU617 (مالک کا حکم): ایڈمن نے جو کارڈ حذف کیا اس کی فہرست — ہر فون یہاں سے پڑھ کر اپنے پاس سے بھی فوراً ہٹاتا ہے (اپنا کارڈ ہو تب بھی) */
       const b = await request.json();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mcsdel (id TEXT PRIMARY KEY, ts INTEGER, data TEXT)");
@@ -3804,6 +3825,7 @@ async function handleAgent(request, env, path) {
     if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
     return fwd("/mcs_prune", { op: b.op === "run" ? "run" : "scan" });
   }
+  if (path === "/mcsubk") return fwd("/mcs_ubk", { th: b.th, op: b.op, k: b.k, data: b.data });   /* MCS0312TH758: بجٹ میکر کی سرور نقل — صرف اپنے سیشن سے */
   if (path === "/mcsdel") {   /* MCS2211SU617: حذف شدہ کارڈوں کی فہرست — لکھنا صرف ایڈمن، پڑھنا سب (صرف ID) */
     if (b.op === "add") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "add", ids: b.ids, mob: b.mob, nm: b.nm }); }
     if (b.op === "undo") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "undo", ids: b.ids }); }
@@ -4210,7 +4232,7 @@ export default {
     if (new URL(request.url).pathname === "/mcsbuy" && request.method === "POST") return handleMcsBuy(request, env, ctx);
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
-    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
+    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
