@@ -1787,7 +1787,7 @@ export class McsStats {
       this.sql.exec("CREATE TABLE IF NOT EXISTS mdpar (tok TEXT PRIMARY KEY, md TEXT, sid TEXT, pinh TEXT, data TEXT, ts INTEGER, fails INTEGER, lockt INTEGER)");
       const H = async (t) => { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mdpar|" + t)); return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join(""); };
       if (b.op === "put" || b.op === "del") {
-        const r0 = this.sql.exec("SELECT dev FROM aioid WHERE id = ?", b.id).toArray()[0]; if (!r0 || r0.dev !== b.dev) return Response.json({ ok: false, reason: "none" });
+        if (b.mem !== true) { const r0 = this.sql.exec("SELECT dev FROM aioid WHERE id = ?", b.id).toArray()[0]; if (!r0 || r0.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); }   /* MD0312TH167: mem = جڑا موبائل (کنارے پر فائربیس سے جانچا گیا) */
         if (b.op === "del") { this.sql.exec("DELETE FROM mdpar WHERE md = ? AND sid = ?", b.id, b.sid); return Response.json({ ok: true }); }
         this.sql.exec("DELETE FROM mdpar WHERE md = ? AND sid = ? AND tok <> ?", b.id, b.sid, b.tok);
         const old = this.sql.exec("SELECT md FROM mdpar WHERE tok = ?", b.tok).toArray()[0]; if (old && old.md !== b.id) return Response.json({ ok: false, reason: "tok" });
@@ -3789,12 +3789,21 @@ async function handleAgent(request, env, path) {
   if (path === "/mdpar") {   /* MD2511WE091: والدین کا لنک (مدرسہ) */
     const tok = String(b.tok || ""); if (!/^[A-Za-z0-9]{20}$/.test(tok) && b.op !== "del") return reply({ ok: false, reason: "tok" });
     if (b.op === "get") { const pin = String(b.pin || "").replace(/\D/g, ""); if (pin.length !== 4) return reply({ ok: false, reason: "pin" }); return fwd("/md_par", { op: "get", tok, pin }); }
-    const id = String(b.id || "").toUpperCase(); if (!/^MD\d{5}$/.test(id) || dev.length < 6) return reply({ ok: false, reason: "none" });
+    const id = String(b.id || "").toUpperCase(); if (!/^MD\d{5}$/.test(id)) return reply({ ok: false, reason: "none" });
+    /* MD0312TH167 (مالک کا حکم — «والدین کا لنک دونوں موبائلوں سے»): جڑا موبائل (استاد) — اپنی فائربیس پہچان (madrasa-md)؛ فائربیس خود جانچتا ہے کہ یہ اسی مدرسے کا رکن ہے */
+    let mem = false;
+    if (dev.length < 6) {
+      const ft = String(b.ftok || ""); if (ft.length < 100 || ft.length > 4000) return reply({ ok: false, reason: "none" });
+      let uid = ""; try { uid = JSON.parse(atob(ft.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).user_id || ""; } catch (e) {}
+      if (!/^[A-Za-z0-9]{10,64}$/.test(uid)) return reply({ ok: false, reason: "none" });
+      try { const r = await fetch("https://firestore.googleapis.com/v1/projects/madrasa-md/databases/(default)/documents/madrasas/" + id + "/members/" + uid, { headers: { Authorization: "Bearer " + ft } });
+        if (!r.ok) return reply({ ok: false, reason: "none" }); const j = await r.json(); if (!(j && j.fields && j.fields.role)) return reply({ ok: false, reason: "none" }); mem = true; } catch (e) { return reply({ ok: false, reason: "net" }); }
+    }
     const sid = String(b.sid || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 16); if (!sid) return reply({ ok: false, reason: "sid" });
-    if (b.op === "del") return fwd("/md_par", { op: "del", id, dev, sid });
+    if (b.op === "del") return fwd("/md_par", { op: "del", id, dev, sid, mem });
     const data = typeof b.data === "string" ? b.data : ""; if (!data || data.length > 160000) return reply({ ok: false, reason: "size" });
     const pin = String(b.pin || "").replace(/\D/g, ""); if (pin && pin.length !== 4) return reply({ ok: false, reason: "pin" });
-    return fwd("/md_par", { op: "put", id, dev, sid, tok, pin, data });
+    return fwd("/md_par", { op: "put", id, dev, sid, tok, pin, data, mem });
   }
   if (path === "/smrestore") {   /* SM2411TU305: ہیلپ ڈیسک کا کوڈ → دکان کا پتہ */
     if (b.op === "trial") return fwd("/sm_restore", { op: "trial", mob: String(b.mob || "").replace(/\D/g, "").slice(0, 13), start: Number(b.start) || 0 });   /* SM2411TU314 */
