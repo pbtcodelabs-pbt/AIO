@@ -1878,7 +1878,7 @@ export class McsStats {
         if (!id) return Response.json({ ok: false, reason: "busy" });
         const prev = isNew ? null : get(id);
         const d = { name: b.name, mobile: b.mobile, gmail: b.gmail, app: b.app, fp: b.fp || (prev && prev.fp) || "", at: (prev && prev.at) || now, upd: now };
-        if (bapp === "FM") { const e0 = parseInt(b.exp0, 10) || 0; d.exp0 = e0 > 0 ? e0 : ((prev && prev.exp0) || 0); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* بار بار کی تازگی پر باقی خانے ویسے */   /* FM2611TH550 (مالک کا حکم): صدام کی ایپ کا پرانا (کوڈ والا) پیکج — آخری تاریخ ہیلپ ڈیسک میں «دن باقی» کے لیے */
+        if (bapp === "FM" || bapp === "SM") { const e0 = parseInt(b.exp0, 10) || 0;   /* SM0412FR334: سبزی منڈی بھی ہر 6 گھنٹے تازگی (exp0 + باقی خانے ویسے) */ d.exp0 = e0 > 0 ? e0 : ((prev && prev.exp0) || 0); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* بار بار کی تازگی پر باقی خانے ویسے */   /* FM2611TH550 (مالک کا حکم): صدام کی ایپ کا پرانا (کوڈ والا) پیکج — آخری تاریخ ہیلپ ڈیسک میں «دن باقی» کے لیے */
         if (bapp === "MA") { d.district = String(b.district || (prev && prev.district) || "").slice(0, 60); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* MA2611TH166: ضلع + باقی خانے (want وغیرہ) ویسے */
         if (prev && prev.dead) { d.dead = true; d.deadAt = prev.deadAt || now; }   /* AIO2011FR227: ہٹائی ہوئی ID اسی فون پر وہی رہے — نئی ID / نیا ٹرائل نہیں */
         this.sql.exec("INSERT INTO aioid (id, dev, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET dev = excluded.dev, data = excluded.data, ts = excluded.ts", id, b.dev, JSON.stringify(d), now);
