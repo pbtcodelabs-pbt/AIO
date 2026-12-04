@@ -3401,7 +3401,16 @@ async function handlePlayRel(request, env) {
     let vc = "", cm = null;
     for (let tries = 0; ; tries++) {
       try {
-        const up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes });
+        let up = null;
+        try { up = await g("https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/" + pkg + "/edits/" + editId + "/bundles?uploadType=media", { method: "POST", headers: Object.assign({ "Content-Type": "application/octet-stream" }, H), body: bytes }); }
+        catch (ue) {   /* AIO0412FR301: پہلی کوشش میں یہی AAB گوگل کے پاس پہنچ چکی ہو («version code … already been used», 403) — دوبارہ اپلوڈ نہیں، وہی بنڈل (سب سے بڑا ورژن کوڈ) ٹریک پر */
+          const um = JSON.stringify(ue.body || "");
+          if (!/already been used|versionCode|version code/i.test(um)) throw ue;
+          const bl = ((await g(base + "/edits/" + editId + "/bundles", { headers: H })) || {}).bundles || [];
+          const top = bl.map((x) => +x.versionCode || 0).sort((p, q) => q - p)[0];
+          if (!top) throw ue;
+          up = { versionCode: top };
+        }
         vc = String(up.versionCode);
         const rel = { versionCodes: [vc], status: "completed" }; if (notes) rel.releaseNotes = [{ language: "en-US", text: notes }];
         await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) });
