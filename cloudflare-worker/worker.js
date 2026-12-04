@@ -2986,7 +2986,7 @@ export class McsStats {
           if (!e) e = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: b.app, keys: [], claims: [], exp: 0, at: now, by: "helpdesk", devices: 1 };
           if (!e.keys.includes("a:" + b.aio)) e.keys.push("a:" + b.aio);
           e.name = who.name || e.name || ""; e.revoked = false; e.devices = e.devices || 1; delete e.replacedBy; delete e.leftDays;
-          if (life) e.life = true; else e.exp = Math.max(now, e.exp || 0) + days * 864e5;
+          if (life) e.life = true; else e.exp = Math.max(now, e.exp || 0, (b.app === "FM" || b.app === "SM") ? (parseInt(a.exp0, 10) || 0) : 0) + days * 864e5;   /* پرانے پیکج کے باقی دن بھی جمع */
           e.hist = e.hist || []; e.hist.push({ at: now, pkg: life ? "♾️ Lifetime (added)" : "+" + days + " days (added)", days, life, devices: e.devices, price: "", exp: e.life ? 0 : e.exp }); if (e.hist.length > 50) e.hist = e.hist.slice(-50);
           if (!e.pkgName) e.pkgName = life ? "Lifetime" : "Added days";
           this.entPut(e); try { this.finLog("aioadd", { aio: b.aio, days, life }); } catch (er) {}
@@ -2997,7 +2997,9 @@ export class McsStats {
         if (!e.keys.includes("a:" + b.aio)) e.keys.push("a:" + b.aio);
         e.name = who.name || e.name || ""; e.note = "AIO ID " + b.aio + (who.mobile ? " · " + who.mobile : "");
         e.devices = pk.devices || 1; e.revoked = false;
-        if (pk.life) e.life = true; else { e.life = !!e.life; e.exp = Math.max(now, e.exp || 0) + (pk.days || 0) * 864e5; }
+        /* AIO0412FR: (مالک کا حکم — صدام) فروٹ / سبزی منڈی میں ایپ کا اپنا پرانا (کوڈ والا) پیکج ابھی چل رہا ہو تو اس کے باقی دن ضائع نہیں — نیا پیکج اسی کے آخری دن سے آگے */
+        const keep0 = (b.app === "FM" || b.app === "SM") ? (parseInt(a.exp0, 10) || 0) : 0;
+        if (pk.life) e.life = true; else { e.life = !!e.life; e.exp = Math.max(now, e.exp || 0, keep0) + (pk.days || 0) * 864e5; }
         e.claims = e.claims || [];   /* فون خود جڑتا ہے (ایپ /entclaim kind a) */
         e.hist = e.hist || []; e.hist.push({ at: now, pkgId: pk.id, pkg: pk.name || pk.prefix, days: pk.life ? 0 : pk.days, life: !!pk.life, devices: pk.devices || 1, price: String(b.price || "").slice(0, 20), full: String(b.full || "").slice(0, 20), exp: e.life ? 0 : e.exp }); if (e.hist.length > 50) e.hist = e.hist.slice(-50);   /* HD0212WE276: full = اصل قیمت، price = وصول */
         e.pkgId = pk.id; e.pkgName = pk.name || pk.prefix;
