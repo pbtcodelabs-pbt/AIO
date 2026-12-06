@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIO POS — Google</title>
+<!-- AIO#302 (ہیلپ ڈیسک #569، مالک کا حکم): گوگل ڈرائیو / Gmail کا پل —
+     نئے گھر (pbt-aio-pos.pages.dev) پر گوگل «Access blocked: origin_mismatch» دیتا تھا (وہ پتہ گوگل کلائنٹ میں درج نہیں)؛
+     یہ صفحہ پرانے، گوگل میں درج پتے (pbtcodelabs-pbt.github.io/AIO/) پر کھلتا ہے، گوگل سے اجازت لے کر
+     نتیجہ (ڈرائیو ٹوکن / Gmail) صرف AIO کے اپنے پتوں کو postMessage سے واپس دیتا ہے اور خود بند ہو جاتا ہے۔ -->
+<style>
+  html,body{margin:0;height:100%;background:#f0fdf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#064e3b}
+  .c{max-width:360px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;box-sizing:border-box}
+  img{width:72px;height:72px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  h1{font-size:20px;margin:14px 0 4px}
+  p{margin:6px 0;font-size:14px;line-height:1.5;color:#065f46}
+  #b{margin:18px 0 6px;min-height:46px;display:flex;justify-content:center}
+  button.g{display:flex;align-items:center;gap:10px;border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:11px 22px;font-size:16px;font-weight:700;color:#1f2937;box-shadow:0 2px 6px rgba(0,0,0,.12);cursor:pointer}
+  button.g:active{transform:scale(.97)}
+  #s{font-size:13px;color:#b91c1c;min-height:18px}
+</style>
+</head>
+<body>
+<div class="c">
+  <img src="icon-192.png" alt="">
+  <h1>AIO POS</h1>
+  <p id="t">Connecting to Google…</p>
+  <div id="b"></div>
+  <p id="s"></p>
+</div>
+<script>
+(function(){
+  var Q = new URLSearchParams(location.search), MODE = Q.get('mode') || '', O = Q.get('o') || '';
+  /* نتیجہ صرف انہی پتوں کو — کوئی اور ویب سائٹ یہ صفحہ کھول کر ٹوکن نہیں لے سکتی */
+  var OK = ['https://pbt-aio-pos.pages.dev', 'https://pbtcodelabs-pbt.github.io'];
+  var DRIVE_ID = '751661674362-49d5habgkr9h6t1sb8a9err7e6r1b975.apps.googleusercontent.com';
+  var GSI_ID = '954131537356-2be2rne30mje71l9qibosblvj3j0eqoj.apps.googleusercontent.com';
+  var $ = function(i){ return document.getElementById(i); }, sent = false;
+  function say(t){ $('s').textContent = t || ''; }
+  function send(resp){
+    if(sent) return; sent = true;
+    if(OK.indexOf(O) < 0 || !window.opener){ say('Please go back to AIO POS and try again.'); return; }
+    try{ window.opener.postMessage({ k: 'aio-gb', mode: MODE, resp: resp }, O); }catch(e){}
+    $('t').textContent = resp && !resp.error ? '✅ Done — going back to AIO POS…' : 'Going back to AIO POS…';
+    $('b').innerHTML = '';
+    setTimeout(function(){ try{ window.close(); }catch(e){} }, 400);
+  }
+  window.addEventListener('beforeunload', function(){ if(!sent && OK.indexOf(O) > -1 && window.opener){ try{ window.opener.postMessage({ k: 'aio-gb', mode: MODE, resp: { error: 'popup_closed' } }, O); }catch(e){} } });
+  function gBtn(label, fn){
+    $('b').innerHTML = '<button type="button" class="g"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.1 5.5c4.2-3.9 7.2-9.6 7.2-17z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>' + label + '</button>';
+    $('b').firstChild.onclick = fn;
+  }
+  function go(){
+    if(OK.indexOf(O) < 0){ $('t').textContent = 'Open this from AIO POS.'; return; }
+    if(!window.google || !google.accounts){ say('Google could not load — check internet and try again.'); return; }
+    if(MODE === 'drive'){
+      $('t').textContent = 'Allow AIO POS to save its backup in your Google Drive (only its own files).';
+      var c = google.accounts.oauth2.initTokenClient({ client_id: DRIVE_ID, scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: function(r){ if(r && r.access_token) send({ access_token: r.access_token, expires_in: r.expires_in }); else send({ error: (r && r.error) || 'denied' }); },
+        error_callback: function(e){ say('Google window was closed — tap the button again.'); } });
+      gBtn('Continue with Google', function(){ say(''); c.requestAccessToken({ prompt: Q.get('prompt') || '', hint: Q.get('hint') || '' }); });
+    } else if(MODE === 'id'){
+      $('t').textContent = 'Choose your Gmail for AIO POS.';
+      google.accounts.id.initialize({ client_id: GSI_ID, auto_select: false, ux_mode: 'popup', callback: function(r){ if(r && r.credential) send({ credential: r.credential }); } });
+      $('b').innerHTML = ''; google.accounts.id.renderButton($('b'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
+    } else { $('t').textContent = 'Open this from AIO POS.'; }
+  }
+  var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = go; sc.onerror = function(){ say('Google could not load — check internet and try again.'); };
+  document.head.appendChild(sc);
+})();
+</script>
+</body>
+</html>
