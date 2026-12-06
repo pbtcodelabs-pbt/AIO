@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#302</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#303</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#302</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#303</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -6222,6 +6222,11 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
           <canvas id="invoiceCanvas"></canvas>
         </div>
         <div class="bhBar" id="bhBar"></div>
+        <!-- AIO#303 (ہیلپ ڈیسک #580): بل اسکرین پر Back نیچے، باقی اسکرینوں کی نچلی سبز پٹی جیسا — Back اور Home -->
+        <div class="bhNav" id="bhNav">
+          <button type="button" class="bhNavBtn" onclick="closeInvoicePreview()" title="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
+          <button type="button" class="bhNavBtn bhNavHome" onclick="bhGoHome()" title="Go to Home"><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.5H5V20h5v-5.5h4V20h5v-8.5h2.5z"/></svg><span>Home</span></button>
+        </div>
         <div class="previewActions">
           <button class="btnPrint" onclick="printCurrentInvoice()">🖨️ Print</button>
           <button class="btnWhatsapp" onclick="shareInvoiceWhatsapp()">📱 WhatsApp</button>
@@ -27975,6 +27980,10 @@ function openBillFromHistory(invoiceId){
   }
   document.getElementById('bhBar').innerHTML = `<div class="bhBarRow">${row1}</div><div class="bhBarRow">${row2}</div>`;
 }
+function bhGoHome(){   /* AIO#303: بل بند کر کے سیدھا Home */
+  closeInvoicePreview();
+  goTo('home');
+}
 function bhAct(kind){
   const id = currentPreviewInvoiceId;
   if(id == null) return;
@@ -36378,9 +36387,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#302'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#303'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Google Drive backup and Gmail now work on the new app address (no more Access blocked)';
+  const UPDATE_NOTE = 'Bill screen: Back button is now at the bottom (with Home), like the other screens';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39917,6 +39926,17 @@ html body #screen-billsettings #barcodeLabelPreviewCanvas{border:1.5px solid var
 #invoicePreviewModal.viewOnly.bhFull .bhBar .bhEdit{background:linear-gradient(180deg,#fff0c2,#f8d56a); border-color:#e3b53a; color:#6d4700;}
 #invoicePreviewModal.viewOnly.bhFull .bhBar .bhDel{background:#fff; border-color:#f0bcbc; color:#b42323;}
 #invoicePreviewModal.viewOnly.bhFull .previewHeader strong::after{content:attr(data-t);}
+/* AIO#303 (ہیلپ ڈیسک #580): بل اسکرین پر Back اوپر سے ہٹ کر سب سے نیچے — دوسری اسکرینوں جیسی سبز پٹی (Back | Home)؛ بیچ میں تیرتی پرانی پٹی چھپی رہے */
+#invoicePreviewModal.viewOnly.bhFull .previewHeader span[onclick="closeInvoicePreview()"]{display:none !important;}
+body:has(#invoicePreviewModal.show.bhFull) #navArrowBar{display:none !important;}
+.bhNav{display:none;}
+#invoicePreviewModal.viewOnly.bhFull .bhBar{padding-bottom:8px;}
+#invoicePreviewModal.viewOnly.bhFull .bhNav{display:flex; align-items:stretch; flex:0 0 auto; height:calc(62px + env(safe-area-inset-bottom,0px)); padding:0 0 env(safe-area-inset-bottom,0px); background:linear-gradient(180deg,#0e7a2c 0%,#064e1b 100%); border-top:2px solid var(--aioGold,#d9ad35); border-radius:22px 22px 0 0; box-shadow:0 -4px 16px rgba(6,78,27,.35);}
+#invoicePreviewModal.viewOnly.bhFull .bhNav .bhNavBtn{flex:1 1 0; min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; position:relative; margin:0; padding:0; border:0; border-radius:0; background:none; color:#fff; font:600 11.5px Inter,Arial,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+#invoicePreviewModal.viewOnly.bhFull .bhNav .bhNavBtn + .bhNavBtn{border-left:1px solid rgba(255,255,255,.22);}
+#invoicePreviewModal.viewOnly.bhFull .bhNav .bhNavBtn:active{background:rgba(255,255,255,.1);}
+#invoicePreviewModal.viewOnly.bhFull .bhNav .bhNavBtn svg{display:block; flex:0 0 auto;}
+#invoicePreviewModal.viewOnly.bhFull .bhNav .bhNavHome{color:#ffd84a;}
 </style>
 
 <style id="aioInner266">
