@@ -3750,7 +3750,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#301</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#302</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3965,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#301</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#302</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -8979,7 +8979,7 @@ async function aioDrivePrune(){
 // ---------- خاموش بیک اپ — کوئی بٹن، کوئی رکاوٹ نہیں، بس پتلی Progress Bar اوپر نظر آئے گی ---------- -->
 async function silentAutoBackupToGoogleDrive(){
   /* AIO0312TH299: نئے گھر (pages.dev) پر گوگل نے ابھی ڈرائیو کی اجازت نہیں دی (origin_mismatch) — لاگ اِن کے بعد خود سفید «Access blocked» صفحہ کھلتا تھا؛ وہاں خودکار بیک اپ خاموشی سے رکا، اجازت ملنے پر DRIVE_OK_HOSTS میں پتہ جوڑیں */
-  if(['pbtcodelabs-pbt.github.io','localhost','127.0.0.1'].indexOf(location.hostname) < 0 && (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) < 0) return;
+  if(window.aioGB && !aioGB.direct && !aioGB.hasTok()) return;   /* AIO#302: نئے گھر پر خودکار بیک اپ صرف جب پل سے ٹوکن ہو (بغیر ٹچ کے کھڑکی نہیں) */
   const client = getGDriveTokenClient();
   if(!client) return;
   client.callback = async (resp) => {
@@ -9163,7 +9163,26 @@ async function ensureGDriveBackupFolder(){
   return AppState.settings.gdriveFolderId;
 }
 
+/* AIO#302 (ہیلپ ڈیسک #569، مالک کا حکم — «Access blocked: origin_mismatch»): نئے گھر (pages.dev) کا پتہ گوگل کلائنٹ میں درج نہیں —
+   ڈرائیو / Gmail کی اجازت اب `gbridge.html` (پرانے، درج شدہ پتے pbtcodelabs-pbt.github.io/AIO/ پر) سے، نتیجہ postMessage سے واپس۔
+   درج شدہ پتے (github.io / localhost) پر پہلے والا سیدھا طریقہ ویسا۔ */
+window.aioGB = window.aioGB || (function(){
+  var direct = ['pbtcodelabs-pbt.github.io', 'localhost', '127.0.0.1'].indexOf(location.hostname) > -1 || (window.DRIVE_OK_HOSTS || []).indexOf(location.hostname) > -1;
+  var BR = window.AIO_GB_URL || 'https://pbtcodelabs-pbt.github.io/AIO/gbridge.html', BO = new URL(BR).origin, pend = {}, tok = '', exp = 0;
+  try{ var t0 = JSON.parse(sessionStorage.getItem('aioGbTok') || 'null'); if(t0 && t0.e > Date.now()){ tok = t0.t; exp = t0.e; } }catch(e){}
+  window.addEventListener('message', function(e){ if(e.origin !== BO) return; var d = e.data || {}; if(d.k !== 'aio-gb' || !pend[d.mode]) return; var cb = pend[d.mode]; delete pend[d.mode]; cb(d.resp || { error: 'no_response' }); });
+  function open(mode, q, cb){ pend[mode] = cb; var w = null; try{ w = window.open(BR + '?mode=' + mode + '&o=' + encodeURIComponent(location.origin) + (q || ''), 'aiogb_' + mode, 'width=460,height=640'); }catch(e){} if(!w){ delete pend[mode]; cb({ error: 'popup_blocked' }); } }
+  function hasTok(){ return !!tok && Date.now() < exp - 60000; }
+  var shim = { callback: null, requestAccessToken: function(o){ var self = this, cb = function(r){ try{ self.callback && self.callback(r); }catch(e){} };
+    if(hasTok()){ setTimeout(function(){ cb({ access_token: tok, expires_in: Math.round((exp - Date.now()) / 1000) }); }, 0); return; }
+    if(o && o.prompt === '' && navigator.userActivation && !navigator.userActivation.isActive) return;   /* خاموش خودکار بیک اپ: بغیر ٹچ کے کھڑکی نہیں */
+    open('drive', '&prompt=' + encodeURIComponent((o && o.prompt) || '') + '&hint=' + encodeURIComponent((o && o.hint) || ''), function(r){
+      if(r && r.access_token){ tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; try{ sessionStorage.setItem('aioGbTok', JSON.stringify({ t: tok, e: exp })); }catch(e){} }
+      cb(r); }); } };
+  return { direct: direct, open: open, hasTok: hasTok, drive: shim };
+})();
 function getGDriveTokenClient(){
+  if(!aioGB.direct) return aioGB.drive;
   if(gDriveTokenClient) return gDriveTokenClient;
   if(!window.google || !google.accounts || !google.accounts.oauth2){
     return null; // ---------- گوگل کی سکرپٹ ابھی لوڈ نہیں ہوئی (انٹرنیٹ نہ ہونے کی صورت میں بھی یہی ہو گا) ----------
@@ -36359,9 +36378,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#301'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#302'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'New version style: AIO#301 (app name + # + number)';
+  const UPDATE_NOTE = 'Google Drive backup and Gmail now work on the new app address (no more Access blocked)';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -37030,6 +37049,15 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   function gsiLoad(){ return new Promise((res, rej) => { if(window.google && google.accounts && google.accounts.id) return res(); const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = () => res(); sc.onerror = rej; document.head.appendChild(sc); setTimeout(() => (window.google && google.accounts && google.accounts.id) ? res() : rej(new Error('gsi')), 9000); }); }
   async function aioGsiBtn(){
     const el = document.getElementById('aiGBtn'); if(!el) return;
+    const onCred = r => {
+        try{ const p = JSON.parse(decodeURIComponent(escape(atob(r.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); const mi = document.getElementById('aiMail'), ni = document.getElementById('aiName');
+          if(mi && p.email){ mi.value = String(p.email).toLowerCase(); } if(ni && !ni.value && p.name) ni.value = p.name;
+          const mb = document.getElementById('aiMob'); if(mb && !mb.value) mb.focus(); else if(ni) ni.focus(); }catch(e){} };
+    if(window.aioGB && !aioGB.direct){   /* AIO#302: نئے گھر پر گوگل کا اپنا بٹن «Access blocked» دیتا تھا — پل سے */
+      el.innerHTML = '<button type="button" id="aiGBridge" style="display:flex;align-items:center;gap:10px;margin:0 auto;border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:700;color:#1f2937;box-shadow:0 2px 6px rgba(0,0,0,.12)"><b style="color:#4285F4;font-size:18px">G</b>Continue with Google</button>';
+      document.getElementById('aiGBridge').onclick = () => aioGB.open('id', '', r => { if(r && r.credential) onCred(r); });
+      return;
+    }
     try{
       await gsiLoad();
       google.accounts.id.initialize({ client_id: GCID, auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup', callback: r => {
