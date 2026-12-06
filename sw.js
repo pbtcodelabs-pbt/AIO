@@ -3,7 +3,7 @@
 // ہر نئی فائل نمبر کے ساتھ CACHE_NAME بھی بدل دیں (نیچے v43 کو v44 وغیرہ کر دیں)
 // تاکہ صارف کے فون پر پرانا ورژن کیش سے نہ چپکا رہے۔
 // ======================================================================
-const CACHE_NAME = 'AIO0512SA300';
+const CACHE_NAME = 'AIO#301';
 /* 🌐 0312TH (مالک کا حکم — نئے پتے پر «This site can't be reached / ERR_FAILED»): Cloudflare Pages پر index.html → «/» موڑ (308)؛
    موڑا ہوا جواب صفحہ کھولنے (navigate) میں کروم رد کر دیتا ہے۔ یہاں ہر navigate جواب صاف (موڑ کے بغیر) اور خالی ہو تو سیدھا نیٹ — کبھی ERR_FAILED نہیں۔ */
 try { (function () { const o = FetchEvent.prototype.respondWith; if (o.__pbtNav) return;
@@ -44,7 +44,7 @@ self.addEventListener('install', (event) => {
 // ---------- ایکٹیویٹ: پرانے کیش صاف کریں — مگر نئے کیش میں index.html نہ ہو تو پہلے پرانی کاپی منتقل کریں
 // تاکہ آف لائن/سست نیٹ پر ایپ کبھی خالی نہ کھلے ----------
 // 🛡️ ایک ہی ویب سائٹ پر دوسری ایپس بھی ہیں — صرف اسی ایپ کے پرانے کیش مٹائیں، کسی دوسری ایپ کا کبھی نہیں
-const isOwnCache = (k) => /^AIO\d/.test(k);
+const isOwnCache = (k) => /^AIO(?:#|\d)/.test(k);   /* AIO#301: نیا انداز AIO#… بھی اپنا */
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
