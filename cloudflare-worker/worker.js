@@ -1484,13 +1484,13 @@ export class McsStats {
     if (op === "/sm_code") {   /* SM1611MO275: سبزی منڈی کے چھوٹے کوڈ (NB / SB / JS) — تفصیل یہاں، کوڈ صرف 6 ہندسے */
       const b = await request.json(), now = Date.now();
       this.sql.exec("CREATE TABLE IF NOT EXISTS smcode (code TEXT PRIMARY KEY, kind TEXT, data TEXT, res TEXT, st TEXT, uid TEXT, ts INTEGER, upd INTEGER)");
-      const TTL = { JS: 2 * 864e5, NB: 30 * 864e5, SB: 30 * 864e5, DNB: 30 * 864e5, DSB: 30 * 864e5 };
+      const TTL = { JS: 2 * 864e5, FJS: 2 * 864e5, NB: 30 * 864e5, SB: 30 * 864e5, DNB: 30 * 864e5, DSB: 30 * 864e5 };
       const over = (k, max, win) => { const r = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", k).toArray()[0]; return !!(r && now - r.ts < win && r.n >= max); };
       const bump = (k, win) => this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < ? THEN mcsfail.n + 1 ELSE 1 END, ts = CASE WHEN ? - mcsfail.ts < ? THEN mcsfail.ts ELSE excluded.ts END", k, now, now, win, now, win);
       const live = (r) => r && now - r.ts < (TTL[r.kind] || 864e5);
       let row = b.code ? this.sql.exec("SELECT * FROM smcode WHERE code = ?", b.code).toArray()[0] : null;
-      if (row && ((b.app === "DR") !== /^D/.test(row.kind))) row = null;   /* AIODR1611MO173: ایپ کا کوڈ صرف اسی ایپ کو */
-      const kOut = (k) => String(k || "").replace(/^D(?=NB|SB)/, "");
+      if (row && ((b.app === "DR") !== /^D/.test(row.kind) || (b.app === "FM") !== /^F/.test(row.kind))) row = null;   /* AIODR1611MO173: ایپ کا کوڈ صرف اسی ایپ کو · FM#585: فروٹ منڈی (F) الگ */
+      const kOut = (k) => String(k || "").replace(/^D(?=NB|SB)/, "").replace(/^F(?=JS)/, "");
       if (b.op === "put") {
         if (over("smp:" + b.ip, 40, 3600e3)) return Response.json({ ok: false, reason: "wait" });
         bump("smp:" + b.ip, 3600e3);
@@ -1505,8 +1505,8 @@ export class McsStats {
       if (b.op === "get") {
         if (over("smg:" + b.ip, 25, 900e3)) return Response.json({ ok: false, reason: "wait" });
         if (!live(row)) { bump("smg:" + b.ip, 900e3); return Response.json({ ok: false, reason: row ? "expired" : "none" }); }
-        if (row.kind !== "JS" && !b.dev) { bump("smg:" + b.ip, 900e3); return Response.json({ ok: false, reason: "dev_only" }); }   /* SM1611MO276: NB / SB صرف ڈویلپر */
-        return Response.json({ ok: true, code: row.code, kind: kOut(row.kind), data: row.data, st: row.st, ts: row.ts, upd: row.upd, res: row.kind === "JS" ? "" : row.res });
+        if (kOut(row.kind) !== "JS" && !b.dev) { bump("smg:" + b.ip, 900e3); return Response.json({ ok: false, reason: "dev_only" }); }   /* SM1611MO276: NB / SB صرف ڈویلپر */
+        return Response.json({ ok: true, code: row.code, kind: kOut(row.kind), data: row.data, st: row.st, ts: row.ts, upd: row.upd, res: kOut(row.kind) === "JS" ? "" : row.res });
       }
       if (!live(row)) return Response.json({ ok: false, reason: row ? "expired" : "none" });
       if (b.op === "me") { if (row.uid !== b.uid) { bump("smg:" + b.ip, 900e3); return Response.json({ ok: false, reason: "none" }); } return Response.json({ ok: true, kind: kOut(row.kind), st: row.st, res: row.res, upd: row.upd }); }
@@ -1517,9 +1517,11 @@ export class McsStats {
         this.sql.exec("UPDATE smcode SET data = ?, upd = ? WHERE code = ?", JSON.stringify(d), now, b.code); return Response.json({ ok: true });
       }
       if (b.op === "set") {   /* JS: new → ok (مالک نے جوڑا، res = دکان)، ok → joined (ملازم کا فون)؛ NB / SB: → done (ڈویلپر نے جاری کیا) */
-        const okMove = (row.kind === "JS" && ((row.st === "new" && b.st === "ok") || (row.st === "ok" && b.st === "joined" && row.uid === b.uid) || (row.st === "new" && b.st === "no")))
-          || (row.kind !== "JS" && b.dev && ["done", "no"].includes(b.st));
+        const isJS = kOut(row.kind) === "JS";
+        const okMove = (isJS && ((row.st === "new" && b.st === "ok") || (row.st === "ok" && b.st === "joined" && row.uid === b.uid) || (row.st === "new" && b.st === "no")))
+          || (!isJS && b.dev && ["done", "no"].includes(b.st));
         if (!okMove) return Response.json({ ok: false, reason: "state", st: row.st });
+        if (row.kind === "FJS" && b.st === "joined") { this.sql.exec("UPDATE smcode SET st = 'joined', res = '', upd = ? WHERE code = ?", now, b.code); return Response.json({ ok: true }); }   /* FM#585: جڑتے ہی مالک کی کلاؤڈ چابی سرور سے مٹ جائے */
         this.sql.exec("UPDATE smcode SET st = ?, res = CASE WHEN ? != '' AND ? != '{}' THEN ? ELSE res END, upd = ? WHERE code = ?", b.st, b.res, b.res, b.res, now, b.code);
         return Response.json({ ok: true });
       }
@@ -3853,12 +3855,13 @@ async function handleAgent(request, env, path) {
     return fwd("/sm_restore", { m, code });
   }
   if (path === "/smcode") {   /* SM1611MO275 (مالک کا حکم): سبزی منڈی کے چھوٹے 6 ہندسوں کے کوڈ — NB نیا کاروبار / SB تجدید (دکاندار ← ڈویلپر)، JS ملازم ← مالک */
-    const op = S(b.op, 8), code = String(b.code || "").replace(/\D/g, "").slice(-6), app = b.app === "DR" ? "DR" : "SM";
+    const op = S(b.op, 8), code = String(b.code || "").replace(/\D/g, "").slice(-6), app = b.app === "DR" ? "DR" : b.app === "FM" ? "FM" : "SM";   /* FM#585: فروٹ منڈی کے ملازم کوڈ (FJS) — سبزی منڈی / Direct سے کبھی نہیں ملتے */
     let kind = String(b.kind || "").toUpperCase();
     if (!["put", "get", "set", "me", "proof"].includes(op)) return reply({ ok: false, reason: "bad_op" });
     if (op !== "put" && code.length !== 6) return reply({ ok: false, reason: "bad_code" });
-    if (op === "put" && !(app === "DR" ? ["NB", "SB"] : ["NB", "SB", "JS"]).includes(kind)) return reply({ ok: false, reason: "bad_kind" });
-    if (app === "DR" && kind) kind = "D" + kind;   /* AIODR1611MO173: AIO Direct کے کوڈ الگ (DNB / DSB) — سبزی منڈی سے کبھی نہیں ملتے */
+    if (op === "put" && !(app === "DR" ? ["NB", "SB"] : app === "FM" ? ["JS"] : ["NB", "SB", "JS"]).includes(kind)) return reply({ ok: false, reason: "bad_kind" });
+    if (app === "DR" && kind) kind = "D" + kind;
+    if (app === "FM" && kind) kind = "F" + kind;   /* AIODR1611MO173: AIO Direct کے کوڈ الگ (DNB / DSB) — سبزی منڈی سے کبھی نہیں ملتے */
     const uid = String(b.uid || "").replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 80);
     if ((op === "put" || op === "me" || op === "proof" || (op === "set" && b.st === "joined")) && uid.length < 16) return reply({ ok: false, reason: "bad_uid" });   /* SM1611MO276: فون کی لمبی خفیہ چابی، چھوٹا device UID نہیں */
     let dev = (op === "get" || op === "set") && (request.headers.get("Authorization") || "").length > 20 ? (app === "DR" ? await verifySmDev(request, "aio-pos-backup", DR_DEV_EMAILS) : await verifySmDev(request)) : false;
