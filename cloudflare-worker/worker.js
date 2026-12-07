@@ -2317,6 +2317,13 @@ export class McsStats {
       }
       if (b.act === "acctadm") {   /* MCS1511SU444 (مالک کا حکم — «033 والا اکاؤنٹ ڈیلیٹ نہیں ہوتا، 0320 «پہلے سے بنا ہے» کہتا ہے، سرچ میں کہیں نہیں»): صرف ایڈمن — نمبر / MCS ID / ای میل سے سائن اپ اکاؤنٹ ڈھونڈو، یا پورا صاف کرو (اکاؤنٹ + چابیاں + سیشن + ٹوٹی چابی + MCS ID)؛ کاروبار / ممبرشپ کو ہاتھ نہیں لگتا */
         if (!b.admin) return Response.json({ ok: false, reason: "admin_only" });
+        if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
+          const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
+          this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id);
+          try { const m10 = String(u.mobile || "").replace(/\D/g, "").slice(-10); if (m10) this.sql.exec("DELETE FROM mcsfail WHERE k LIKE ?", "fy:%" + m10); } catch (e) {}
+          try { this.finLog("adminpin", { uid: u.id }); } catch (e) {}
+          return Response.json({ ok: true, uid: u.id });
+        }
         if (b.del) {
           const u = b.uid ? get(String(b.uid)) : null, mob = u ? String(u.mobile || "") : String(b.mob || "");
           let keys = 0, sidGone = "";
@@ -2332,7 +2339,7 @@ export class McsStats {
         for (const k of (b.keys || [])) { const id0 = key(k); if (!id0) continue; if (get(id0)) idset.add(id0); else orphans.push({ k, id: id0, mob: k.startsWith("m:") ? k.slice(2) : "" }); }
         for (const r of this.sql.exec("SELECT id, data FROM mcsuser").toArray()) { try { const d = JSON.parse(r.data); if (mobs.has(String(d.mobile))) idset.add(r.id); } catch (e) {} }
         const list = [];
-        for (const id0 of idset) { const u = get(id0); if (!u) continue; list.push({ uid: u.id, name: u.name || "", mobile: u.mobile || "", sid: this.sidGet(u.mobile) || "", gmail: u.gmail || "", email: u.email || "", hasPw: !!u._pwh, soft: !!u.del }); }
+        for (const id0 of idset) { const u = get(id0); if (!u) continue; list.push({ uid: u.id, name: u.name || "", mobile: u.mobile || "", sid: this.sidGet(u.mobile) || "", gmail: u.gmail || "", email: u.email || "", hasPw: !!u._pwh, soft: !!u.del, yob: mcsYobOf(u) || "" }); }
         return Response.json({ ok: true, list, orphans });
       }
       const S = bySess();
@@ -3511,6 +3518,8 @@ function mcsBadClean(t, list) {
   return s;
 }
 /* MCS1911TH558: پیدائش کا سال — محفوظ سال، ورنہ سائن اپ / لاگ اِن فارم کی تاریخِ پیدائش (YYYY-MM-DD یا DD/MM/YYYY) کا سال */
+/* MCS#765 (مالک کا حکم): «MCS004M1» (کاروبار / سبسکرپشن ID) لکھیں تو بھی MCS004 کا اکاؤنٹ — آخر کا M1 / M2 ہٹا کر */
+function mcsIdNorm(s) { s = String(s || "").trim(); const m = /^(mcs[\s\-_]*\d{1,6})[\s\-_]*m\d{1,3}$/i.exec(s); return (m ? m[1] : s).replace(/[\s_]/g, "").toLowerCase(); }
 function mcsYobOf(u) { const y = String((u && u.yob) || "").replace(/\D/g, ""); if (/^(19|20)\d\d$/.test(y)) return y; const d = String((u && u.dob) || ""); const m = /^((?:19|20)\d\d)-\d\d-\d\d$/.exec(d) || /^\d{1,2}\D+\d{1,2}\D+((?:19|20)\d\d)$/.exec(d.trim()); return m ? m[1] : ""; }
 function entPhone(v) { let d = String(v || "").replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("0092")) d = d.slice(2); if (d.startsWith("0")) d = "92" + d.slice(1); if (d.length === 10 && d.startsWith("3")) d = "92" + d; return /^92\d{10}$/.test(d) ? d : ""; }
 function entEmail(v) { const e = String(v || "").trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e) ? e : ""; }
@@ -3618,7 +3627,7 @@ async function handleMcsAuth(request, env) {
     const locality = S(b.locality, 80), dobV = /^\d{4}-\d{2}-\d{2}$/.test(String(b.dob || "")) && String(b.dob).slice(0, 4) === yobV ? String(b.dob) : "";   /* MCS1811WE541: نئی سائن اپ — علاقہ + تاریخِ پیدائش */
     r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV });
   } else if (op === "login") {
-    const id = S(b.id, 80).toLowerCase(), ids = [];
+    const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [];
     if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
     else if (/^mcs-?\d{1,5}$/.test(id)) ids.push("a:MCS" + id.replace(/\D/g, "").padStart(3, "0"));   /* MCS1511SU429: نئی ID MCS001 */
     if (entPhone(id)) ids.push("m:" + entPhone(id));
@@ -3633,7 +3642,7 @@ async function handleMcsAuth(request, env) {
       if (gm) { const lr = await call({ act: "glink", id: uid0, gmail: gm }); r.glink = lr && lr.ok ? gm : ((lr && lr.reason) || "no"); }
     }
   } else if (op === "one") {   /* MCS2011FR575: ایک لاگ اِن، ایک PIN — سب سے اونچا رول */
-    const id = S(b.id, 80).toLowerCase(), ids = [];
+    const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [];
     if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
     else if (/^mcs-?\d{1,5}$/.test(id)) ids.push("a:MCS" + id.replace(/\D/g, "").padStart(3, "0"));
     if (entPhone(id)) ids.push("m:" + entPhone(id));
@@ -3684,7 +3693,10 @@ async function handleMcsAuth(request, env) {
       if (entPhone(q)) { keys.push("m:" + entPhone(q)); mobs.push(entPhone(q)); }
       if (entEmail(q)) keys.push("e:" + entEmail(q), "g:" + entEmail(q));
     }
-    r = await call({ act: "acctadm", admin: true, keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120) });
+    /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
+    let setPwh = "";
+    if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{6,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
+    r = await call({ act: "acctadm", admin: true, keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
@@ -3714,7 +3726,7 @@ async function handleMcsAuth(request, env) {
     if (!pwOk(pw)) return reply({ ok: false, reason: "pw" });
     if (!b.id && !yobV) return reply({ ok: false, reason: "yob" });
     if (b.id) {
-      const id = S(b.id, 80).toLowerCase(), ids = [], last3 = String(b.last3 || "").replace(/\D/g, "");
+      const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [], last3 = String(b.last3 || "").replace(/\D/g, "");
       if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
       else if (/^mcs-?\d{1,5}$/.test(id)) ids.push("a:MCS" + id.replace(/\D/g, "").padStart(3, "0"));
       if (entPhone(id)) ids.push("m:" + entPhone(id));
