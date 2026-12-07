@@ -2272,7 +2272,11 @@ export class McsStats {
       }
       if (b.act === "find") {   /* لاگ اِن: Account ID / موبائل / ای میل → ہیش واپس (ورکر جانچے) */
         if (fails >= 8) return Response.json({ ok: false, reason: "wait" });
-        const id = b.ids.map((k) => key(k)).find(Boolean) || "";
+        let id = b.ids.map((k) => key(k)).find(Boolean) || "";
+        if (!id) {   /* MCS#770: MCS ID کی چابی نہ ملے تو mcssid سے اسی ID کا موبائل → اکاؤنٹ (Forgot PIN والا ہی طریقہ؛ ملے تو چابی خود جوڑ دیں) */
+          try { const want = b.ids.filter((k) => /^a:/.test(k)).map((k) => k.slice(2).replace(/\D/g, "").replace(/^0+/, "")).filter(Boolean);
+            if (want.length) for (const r0 of this.sql.exec("SELECT mob, sid FROM mcssid").toArray()) { if (want.includes(String(r0.sid || "").replace(/\D/g, "").replace(/^0+/, ""))) { id = key("m:" + r0.mob); if (id) { try { this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) VALUES (?, ?)", "a:" + r0.sid, id); } catch (e) {} break; } } } } catch (e) {}
+        }
         const u = id && get(id);
         if (!u || u.del) { fail(); return Response.json({ ok: false, reason: "login" }); }
         if (!u._pwh) return Response.json({ ok: false, reason: "no_pw", gmail: !!u.gmail });
