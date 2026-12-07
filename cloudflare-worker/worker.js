@@ -2316,7 +2316,7 @@ export class McsStats {
         return Response.json({ ok: true });
       }
       if (b.act === "acctadm") {   /* MCS1511SU444 (مالک کا حکم — «033 والا اکاؤنٹ ڈیلیٹ نہیں ہوتا، 0320 «پہلے سے بنا ہے» کہتا ہے، سرچ میں کہیں نہیں»): صرف ایڈمن — نمبر / MCS ID / ای میل سے سائن اپ اکاؤنٹ ڈھونڈو، یا پورا صاف کرو (اکاؤنٹ + چابیاں + سیشن + ٹوٹی چابی + MCS ID)؛ کاروبار / ممبرشپ کو ہاتھ نہیں لگتا */
-        if (!b.admin) return Response.json({ ok: false, reason: "admin_only" });
+        if (!b.admin) { const c = b.cdphone ? this.cdAuth(b.cdphone, b.cdpin) : null; if (!c || !(c.p.accounts || c.p.biz) || b.del) return Response.json({ ok: false, reason: "admin_only" }); }   /* MCS#768: Admin 2 */
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
           this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id);
@@ -3684,7 +3684,10 @@ async function handleMcsAuth(request, env) {
     if (!ids.length || pk.length !== 4) return reply({ ok: false, reason: "nomatch" });
     r = await call({ act: "reglook", ids, pk, fk: ip + "|rl" });
   } else if (op === "acctadm") {   /* MCS1511SU444 — صرف ایڈمن: سائن اپ اکاؤنٹ ڈھونڈو / صاف کرو */
-    if (!(await verifyFirebaseAdmin(request))) return reply({ ok: false, reason: "admin_only" }, 403);
+    /* MCS#768 (مالک کا حکم): Admin 2 بھی — اپنے فون + PIN سے (سرور codev جانچتا ہے)؛ مگر اکاؤنٹ مکمل صاف (del) صرف Admin 1 */
+    const fbAdm = !!(await verifyFirebaseAdmin(request));
+    if (!fbAdm && !(b.cdphone && b.cdpin)) return reply({ ok: false, reason: "admin_only" }, 403);
+    if (!fbAdm && b.del === true) return reply({ ok: false, reason: "admin_only" }, 403);
     const keys = [], mobs = [];
     for (const q0 of (Array.isArray(b.q) ? b.q : []).slice(0, 12)) {
       const q = S(q0, 80).toLowerCase();
@@ -3696,7 +3699,7 @@ async function handleMcsAuth(request, env) {
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
     if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{6,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
-    r = await call({ act: "acctadm", admin: true, keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
+    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
