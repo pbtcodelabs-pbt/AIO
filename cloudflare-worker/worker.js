@@ -2317,6 +2317,12 @@ export class McsStats {
       }
       if (b.act === "acctadm") {   /* MCS1511SU444 (مالک کا حکم — «033 والا اکاؤنٹ ڈیلیٹ نہیں ہوتا، 0320 «پہلے سے بنا ہے» کہتا ہے، سرچ میں کہیں نہیں»): صرف ایڈمن — نمبر / MCS ID / ای میل سے سائن اپ اکاؤنٹ ڈھونڈو، یا پورا صاف کرو (اکاؤنٹ + چابیاں + سیشن + ٹوٹی چابی + MCS ID)؛ کاروبار / ممبرشپ کو ہاتھ نہیں لگتا */
         if (!b.admin) { const c = b.cdphone ? this.cdAuth(b.cdphone, b.cdpin) : null; if (!c || !(c.p.accounts || c.p.biz) || b.del) return Response.json({ ok: false, reason: "admin_only" }); }   /* MCS#768: Admin 2 */
+        if (b.all) {   /* MCS#769 (مالک کا حکم): «Accounts & PIN» — سب سائن اپ اکاؤنٹس کی فہرست (MCS ID، نام، موبائل) تاکہ ایڈمن ٹچ کر کے چنے */
+          const list = [];
+          for (const r0 of this.sql.exec("SELECT id, data, pwh FROM mcsuser").toArray()) { let d = {}; try { d = JSON.parse(r0.data); } catch (e) {} if (d.del) continue;
+            list.push({ uid: r0.id, name: d.name || "", mobile: d.mobile || "", sid: this.sidGet(d.mobile) || "", hasPw: !!r0.pwh, yob: mcsYobOf(d) || "", ts: d.ts || 0 }); }
+          return Response.json({ ok: true, list, orphans: [] });
+        }
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
           this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id);
@@ -3699,7 +3705,7 @@ async function handleMcsAuth(request, env) {
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
     if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{6,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
-    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
+    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
