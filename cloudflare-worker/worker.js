@@ -2321,7 +2321,30 @@ export class McsStats {
           const list = [];
           for (const r0 of this.sql.exec("SELECT id, data, pwh FROM mcsuser").toArray()) { let d = {}; try { d = JSON.parse(r0.data); } catch (e) {} if (d.del) continue;
             list.push({ uid: r0.id, name: d.name || "", mobile: d.mobile || "", sid: this.sidGet(d.mobile) || "", hasPw: !!r0.pwh, yob: mcsYobOf(d) || "", ts: d.ts || 0 }); }
+          /* MCS#770 (مالک کا حکم — «غوثیہ نان فہرست میں ہی نہیں»): MCS ID والا کاروبار جس کا لاگ اِن اکاؤنٹ ہی نہیں بنا — وہ بھی فہرست میں (noAcc)، تاکہ ایڈمن اس کا لاگ اِن + PIN بنا دے */
+          try {
+            const have = new Set(list.map((x) => String(x.mobile)));
+            const pn = {}; for (const p0 of this.sql.exec("SELECT rec, data FROM prof").toArray()) { const m0 = this.sidMob(p0.rec); if (!m0 || pn[m0]) continue; try { const d0 = JSON.parse(p0.data || "{}"); pn[m0] = d0.nameUr || d0.name || d0.nameEn || d0.biz || ""; } catch (e) {} }
+            for (const s0 of this.sql.exec("SELECT mob, sid FROM mcssid").toArray()) { if (!s0.mob || have.has(String(s0.mob)) || this.staffSid(s0.mob)) continue; const id0 = key("m:" + s0.mob), u0 = id0 ? get(id0) : null; if (u0 && !u0.del) continue;
+              list.push({ uid: "", name: pn[s0.mob] || "", mobile: s0.mob, sid: s0.sid || "", hasPw: false, yob: "", noAcc: true }); }
+          } catch (e) {}
           return Response.json({ ok: true, list, orphans: [] });
+        }
+        if (b.mkmob) {   /* MCS#770: ایڈمن نے کاروبار کے نمبر پر لاگ اِن اکاؤنٹ + PIN بنایا (سائن اپ جیسا — موبائل، MCS ID، نام) */
+          if (!b.setPwh) return Response.json({ ok: false, reason: "pw" });
+          const mob = String(b.mkmob); let id0 = key("m:" + mob), u = id0 ? get(id0) : null;
+          if (u && !u.del) { this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); return Response.json({ ok: true, uid: u.id, made: false }); }
+          let n = parseInt((this.sql.exec("SELECT v FROM agcfg WHERE k = 'useq'").toArray()[0] || {}).v || "100000", 10) + 1 + Math.floor(Math.random() * 7);
+          while (get("MCS-" + n)) n++;
+          this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('useq', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(n));
+          u = { id: "MCS-" + n, name: String(b.mkname || "").slice(0, 80) || "Business", mobile: mob, district: "", locality: "", dob: "", email: "", gmail: "", ts: now, dev: "", yob: "", byAdmin: 1 };
+          try { this.sql.exec("DELETE FROM mcsukey WHERE k = ?", "m:" + mob); } catch (e) {}
+          this.sql.exec("INSERT INTO mcsuser (id, data, pwh, ts, seen) VALUES (?, ?, ?, ?, ?)", u.id, JSON.stringify(u), b.setPwh, now, now);
+          this.sql.exec("INSERT INTO mcsukey (k, id) VALUES (?, ?)", "m:" + mob, u.id);
+          this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) VALUES (?, ?)", "a:" + u.id, u.id);
+          const sid = this.sidGet(mob); if (sid) this.sql.exec("INSERT OR REPLACE INTO mcsukey (k, id) VALUES (?, ?)", "a:" + sid, u.id);
+          try { this.finLog("adminacc", { uid: u.id, sid }); } catch (e) {}
+          return Response.json({ ok: true, uid: u.id, made: true, sid });
         }
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
@@ -3705,7 +3728,7 @@ async function handleMcsAuth(request, env) {
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
     if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{6,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
-    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
+    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, mkmob: entPhone(b.mkmob) || "", mkname: S(b.mkname, 80), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
