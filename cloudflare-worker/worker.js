@@ -2136,7 +2136,7 @@ export class McsStats {
         u.pk = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
         const d = Object.assign({}, u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), u.id); return u.pk;
       };
-      const out = (u) => ({ id: u.id, sid: this.adminSlotOf(u.mobile) || this.staffSid(u.mobile) || this.sidGet(u.mobile) || "", mcsId: this.sidGet(u.mobile) || "", name: u.name, mobile: u.mobile, district: u.district || "", locality: u.locality || "", email: u.email || "", gmail: u.gmail || "", hasPw: !!u._pwh, hasYob: !!u.yob, dob: u.dob || "", ts: u.ts, pk: pkOf(u) });   /* MCS2311MO642: پوری تاریخِ پیدائش */
+      const out = (u) => ({ id: u.id, sid: this.adminSlotOf(u.mobile) || this.staffSid(u.mobile) || this.sidGet(u.mobile) || "", mcsId: this.sidGet(u.mobile) || "", name: u.name, mobile: u.mobile, district: u.district || "", locality: u.locality || "", email: u.email || "", gmail: u.gmail || "", hasPw: !!u._pwh, hasYob: !!u.yob, dob: u.dob || "", ts: u.ts, pk: pkOf(u), wa: u.wa || "", photo: u.photo || "" });   /* MCS#771: واٹس ایپ + پروفائل تصویر */   /* MCS2311MO642: پوری تاریخِ پیدائش */
       const sess = async (id, via) => { const raw = crypto.getRandomValues(new Uint8Array(24)); const tok = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join(""); this.sql.exec("INSERT INTO mcssess (tok, id, via, ts, last) VALUES (?, ?, ?, ?, ?)", await uaTokHash(tok), id, via, now, now); return tok; };
       const failK = "f:" + (b.fk || ""), failR = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", failK).toArray()[0];
       const fails = failR && now - failR.ts < 15 * 60e3 ? failR.n : 0;
@@ -2152,7 +2152,7 @@ export class McsStats {
         let n = parseInt((this.sql.exec("SELECT v FROM agcfg WHERE k = 'useq'").toArray()[0] || {}).v || "100000", 10) + 1 + Math.floor(Math.random() * 7);
         while (get("MCS-" + n)) n++;
         this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('useq', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(n));
-        const u = { id: "MCS-" + n, name: b.name, mobile: b.mobile, district: b.district || "", locality: b.locality || "", dob: b.dob || "", email: b.email || b.gmail || "", gmail: b.gmail || "", ts: now, dev: b.dev || "", yob: b.yob || "" };
+        const u = { id: "MCS-" + n, name: b.name, mobile: b.mobile, district: b.district || "", locality: b.locality || "", dob: b.dob || "", email: b.email || b.gmail || "", gmail: b.gmail || "", ts: now, dev: b.dev || "", yob: b.yob || "", wa: b.wa || "", photo: b.photo || "" };
         this.sql.exec("INSERT INTO mcsuser (id, data, pwh, ts, seen) VALUES (?, ?, ?, ?, ?)", u.id, JSON.stringify(u), b.pwh || "", now, now);
         this.sql.exec("INSERT INTO mcsukey (k, id) VALUES (?, ?)", "m:" + u.mobile, u.id);
         this.sql.exec("INSERT INTO mcsukey (k, id) VALUES (?, ?)", "a:" + u.id, u.id);
@@ -3700,7 +3700,10 @@ async function handleMcsAuth(request, env) {
     if (gmail && !pwOk(pw)) return reply({ ok: false, reason: "pw" });   /* MCS1511SU450 (مالک کا حکم): گوگل سے بھی PIN لازمی — موبائل + PIN ہمیشہ چلے */
     const district = S(b.district, 60);   /* MCS1111WE312: ضلع اختیاری (مالک: سائن اپ پر صرف نام، موبائل، PIN) */
     const locality = S(b.locality, 80), dobV = /^\d{4}-\d{2}-\d{2}$/.test(String(b.dob || "")) && String(b.dob).slice(0, 4) === yobV ? String(b.dob) : "";   /* MCS1811WE541: نئی سائن اپ — علاقہ + تاریخِ پیدائش */
-    r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV });
+    /* MCS#771 (مالک کا حکم — نیا سائن اپ): اختیاری واٹس ایپ + پروفائل تصویر (چھوٹی jpeg، ≤ 60KB)؛ تاریخ پیدائش اب ایپ نہیں بھیجتی */
+    const wa = b.wa ? entPhone(b.wa) : "", ph0 = String(b.photo || ""), photo = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph0) && ph0.length <= 60000 ? ph0 : "";
+    if (b.wa && !wa) return reply({ ok: false, reason: "wa" });
+    r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV, wa, photo });
   } else if (op === "login") {
     const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [];
     if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
