@@ -3519,7 +3519,7 @@ function mcsBadClean(t, list) {
 }
 /* MCS1911TH558: پیدائش کا سال — محفوظ سال، ورنہ سائن اپ / لاگ اِن فارم کی تاریخِ پیدائش (YYYY-MM-DD یا DD/MM/YYYY) کا سال */
 /* MCS#765 (مالک کا حکم): «MCS004M1» (کاروبار / سبسکرپشن ID) لکھیں تو بھی MCS004 کا اکاؤنٹ — آخر کا M1 / M2 ہٹا کر */
-function mcsIdNorm(s) { s = String(s || "").trim(); const m = /^(mcs[\s\-_]*\d{1,6})[\s\-_]*m\d{1,3}$/i.exec(s); return (m ? m[1] : s).replace(/[\s_]/g, "").toLowerCase(); }
+function mcsIdNorm(s) { s = String(s || "").trim(); const m = /^(mcs[\s\-_]*\d{1,6})[\s\-_]*m0?[1-5]$/i.exec(s); return (m ? m[1] : s).replace(/[\s_]/g, "").toLowerCase(); }
 function mcsYobOf(u) { const y = String((u && u.yob) || "").replace(/\D/g, ""); if (/^(19|20)\d\d$/.test(y)) return y; const d = String((u && u.dob) || ""); const m = /^((?:19|20)\d\d)-\d\d-\d\d$/.exec(d) || /^\d{1,2}\D+\d{1,2}\D+((?:19|20)\d\d)$/.exec(d.trim()); return m ? m[1] : ""; }
 function entPhone(v) { let d = String(v || "").replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("0092")) d = d.slice(2); if (d.startsWith("0")) d = "92" + d.slice(1); if (d.length === 10 && d.startsWith("3")) d = "92" + d; return /^92\d{10}$/.test(d) ? d : ""; }
 function entEmail(v) { const e = String(v || "").trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e) ? e : ""; }
@@ -3729,7 +3729,7 @@ async function handleMcsAuth(request, env) {
       const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [], last3 = String(b.last3 || "").replace(/\D/g, "");
       if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
       else if (/^mcs-?\d{1,5}$/.test(id)) ids.push("a:MCS" + id.replace(/\D/g, "").padStart(3, "0"));
-      if (entPhone(id)) ids.push("m:" + entPhone(id));
+      /* MCS#766 (مالک کا حکم): Forgot PIN میں موبائل نمبر نہیں — صرف MCS ID (MCS004 / MCS004M1…M5) + آخری 3 ہندسے */
       if (!ids.length) return reply({ ok: false, reason: "who" });
       if (last3.length !== 3) return reply({ ok: false, reason: "last3" });
       r = await call({ act: "fyob", ids, last3, yob: yobV, noyob: true, pwh: await uaHash(pw), fk: ip + "|fy" });
