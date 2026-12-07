@@ -2283,11 +2283,18 @@ export class McsStats {
         const byIds = Array.isArray(b.ids) && b.ids.length, mk = "fy:" + (byIds ? b.ids[0] : b.mobile), mr = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", mk).toArray()[0], mfails = mr && now - mr.ts < 864e5 ? mr.n : 0;
         if (fails >= 6 || mfails >= 5) return Response.json({ ok: false, reason: "wait" });
         const bumpM = () => this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 86400000 THEN mcsfail.n + 1 ELSE 1 END, ts = CASE WHEN ? - mcsfail.ts < 86400000 THEN mcsfail.ts ELSE excluded.ts END", mk, now, now, now);
-        const id = byIds ? (b.ids.map((k) => key(k)).find(Boolean) || "") : key("m:" + b.mobile), u = id ? get(id) : null;
+        let id = byIds ? (b.ids.map((k) => key(k)).find(Boolean) || "") : key("m:" + b.mobile);
+        if (!id && byIds) {   /* MCS#764: MCS ID کی چابی نہ ملے (پرانا اکاؤنٹ / کاروبار کی ID) تو mcssid سے اسی ID کا موبائل → اکاؤنٹ */
+          try { const want = b.ids.filter((k) => /^a:/.test(k)).map((k) => k.slice(2).replace(/\D/g, "").replace(/^0+/, "")).filter(Boolean);
+            if (want.length) for (const r0 of this.sql.exec("SELECT mob, sid FROM mcssid").toArray()) { if (want.includes(String(r0.sid || "").replace(/\D/g, "").replace(/^0+/, ""))) { id = key("m:" + r0.mob); if (id) break; } } } catch (e) {}
+        }
+        const u = id ? get(id) : null;
         if (!u || u.del) { fail(); return Response.json({ ok: false, reason: "nomatch" }); }
         if (byIds && String(u.mobile || "").replace(/\D/g, "").slice(-3) !== String(b.last3 || "")) { fail(); bumpM(); return Response.json({ ok: false, reason: "nomatch" }); }   /* MCS1811WE541: موبائل کے آخری 3 ہندسے */
+        if (!(byIds && b.noyob)) {   /* MCS#764: ID / موبائل + آخری 3 ہندسے والے راستے پر سال نہیں جانچتے (مالک کا حکم) */
         if (!mcsYobOf(u)) return Response.json({ ok: false, reason: "noyob" });   /* MCS1911TH558: سال نہ ہو تو تاریخِ پیدائش کے پہلے 4 ہندسے */
         if (mcsYobOf(u) !== String(b.yob)) { fail(); bumpM(); return Response.json({ ok: false, reason: "nomatch" }); }
+        }
         this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.pwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); this.sql.exec("DELETE FROM mcsfail WHERE k = ?", failK);
         u._pwh = b.pwh; return Response.json({ ok: true, tok: await sess(u.id, "p"), user: out(u) });
       }
@@ -3702,8 +3709,10 @@ async function handleMcsAuth(request, env) {
   } else if (op === "setyob") {   /* MCS1711TU505 */
     if (!yobV) return reply({ ok: false, reason: "yob" });
     r = await call({ act: "setyob", th, yob: yobV });
-  } else if (op === "forgot") {   /* MCS1711TU505: موبائل + پیدائش کا سال → نیا PIN؛ MCS1811WE541: Account ID یا موبائل + پیدائش کا سال + موبائل کے آخری 3 ہندسے */
-    if (!yobV) return reply({ ok: false, reason: "yob" }); if (!pwOk(pw)) return reply({ ok: false, reason: "pw" });
+  } else if (op === "forgot") {   /* MCS1711TU505: موبائل + پیدائش کا سال → نیا PIN؛ MCS1811WE541: Account ID یا موبائل + پیدائش کا سال + موبائل کے آخری 3 ہندسے
+       MCS#764 (مالک کا پکا حکم، 7 دسمبر 2026): پیدائش کا سال ختم — MCS ID یا موبائل + رجسٹرڈ موبائل کے آخری 3 ہندسے = نیا PIN (پرانی ایپ جو صرف موبائل + سال بھیجے، وہ ویسی) */
+    if (!pwOk(pw)) return reply({ ok: false, reason: "pw" });
+    if (!b.id && !yobV) return reply({ ok: false, reason: "yob" });
     if (b.id) {
       const id = S(b.id, 80).toLowerCase(), ids = [], last3 = String(b.last3 || "").replace(/\D/g, "");
       if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
@@ -3711,7 +3720,7 @@ async function handleMcsAuth(request, env) {
       if (entPhone(id)) ids.push("m:" + entPhone(id));
       if (!ids.length) return reply({ ok: false, reason: "who" });
       if (last3.length !== 3) return reply({ ok: false, reason: "last3" });
-      r = await call({ act: "fyob", ids, last3, yob: yobV, pwh: await uaHash(pw), fk: ip + "|fy" });
+      r = await call({ act: "fyob", ids, last3, yob: yobV, noyob: true, pwh: await uaHash(pw), fk: ip + "|fy" });
     } else {
       const mobile = entPhone(b.mobile); if (!mobile) return reply({ ok: false, reason: "mobile" });
       r = await call({ act: "fyob", mobile, yob: yobV, pwh: await uaHash(pw), fk: ip + "|fy" });
