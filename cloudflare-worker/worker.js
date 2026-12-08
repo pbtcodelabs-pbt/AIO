@@ -2409,6 +2409,14 @@ export class McsStats {
         for (const id0 of idset) { const u = get(id0); if (!u) continue; list.push({ uid: u.id, name: u.name || "", mobile: u.mobile || "", sid: this.sidGet(u.mobile) || "", gmail: u.gmail || "", email: u.email || "", hasPw: !!u._pwh, soft: !!u.del, yob: mcsYobOf(u) || "" }); }
         return Response.json({ ok: true, list, orphans });
       }
+      /* MCS#785: /mcsedit کی قطار — سرور کی چابی (Play والا سروس اکاؤنٹ) My City Shines کے Firestore میں نہیں لکھ سکتی؛
+         تبدیلی یہاں جمع، ایڈمن 1 کی ایپ (فائربیس ایڈمن لاگ اِن) خود لکھ دیتی ہے۔ یہ act صرف ورکر بلاتا ہے */
+      if (b.act === "q_add" || b.act === "q_list" || b.act === "q_done") {
+        this.sql.exec("CREATE TABLE IF NOT EXISTS mcsq (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, body TEXT, done INTEGER DEFAULT 0)");
+        if (b.act === "q_add") { this.sql.exec("INSERT INTO mcsq (ts, body, done) VALUES (?, ?, 0)", now, JSON.stringify(b.item || {})); return Response.json({ ok: true }); }
+        if (b.act === "q_list") { this.sql.exec("DELETE FROM mcsq WHERE done = 1 AND ts < ?", now - 30 * 864e5); return Response.json({ ok: true, list: this.sql.exec("SELECT id, ts, body FROM mcsq WHERE done = 0 ORDER BY id ASC LIMIT 200").toArray().map((r) => { let x = {}; try { x = JSON.parse(r.body); } catch (e) {} return Object.assign(x, { qid: r.id, ts: r.ts }); }) }); }
+        (b.ids || []).slice(0, 200).forEach((i) => this.sql.exec("UPDATE mcsq SET done = 1 WHERE id = ?", Number(i) || 0)); return Response.json({ ok: true });
+      }
       const S = bySess();
       if (!S) return Response.json({ ok: false, reason: "session" });
       if (b.act === "me") return Response.json({ ok: true, user: out(S.u) });
@@ -3706,6 +3714,11 @@ function fsVal(v, d) {
 async function handleMcsEdit(request, env) {
   let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ ok: false, reason: "bad_json" }, 400); }
   const op = String(b.op || ""), col = String(b.col || "");
+  if (op === "q" || op === "qdone") {   /* MCS#785: صرف ایڈمن 1 (فائربیس ایڈمن) — قطار پڑھے / مکمل لکھے */
+    if (!(await verifyFirebaseAdmin(request)) || !env.MCS_STATS) return reply({ ok: false, reason: "admin_only" }, 403);
+    const st = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+    return reply(await (await st.fetch("https://s/ua", { method: "POST", body: JSON.stringify(op === "q" ? { act: "q_list" } : { act: "q_done", ids: Array.isArray(b.ids) ? b.ids : [] }) })).json());
+  }
   if (!["upd", "create", "del"].includes(op) || !["services", "doctors"].includes(col)) return reply({ ok: false, reason: "bad" }, 400);
   const id = String(b.id || "");
   if (op !== "create" && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
@@ -3724,37 +3737,30 @@ async function handleMcsEdit(request, env) {
   if (op === "create" && role === "agent") { /* نیچے create کی اجازت */ } else if (op === "del" && !priv) return reply({ ok: false, reason: "not_allowed" }, 403);
   const fields = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? b.fields : {};
   if (JSON.stringify(fields).length > 400000) return reply({ ok: false, reason: "too_big" });
-  const tk = await getAccessToken(env, "https://www.googleapis.com/auth/datastore");
+  /* MCS#785: سرور کی چابی (Play والا سروس اکاؤنٹ) کو My City Shines کے Firestore میں لکھنے کی اجازت نہیں (upd_403) —
+     اس لیے پہچان / اجازت یہاں جانچ کر تبدیلی قطار (DO `mcsq`) میں؛ ایڈمن 1 کی ایپ (فائربیس ایڈمن) اسے خود Firestore میں لکھتی ہے (op q / qdone)۔
+     پڑھنا: عام API key سے (قواعد میں پڑھنا کھلا) */
+  const KEY = "AIzaSyAvu8ymIZAGEPaYwd_LBJzKS2lZ3Q4_Mog";
   const base = "https://firestore.googleapis.com/v1/projects/" + FS_PROJECT + "/databases/(default)/documents/";
-  const H = { Authorization: "Bearer " + tk, "Content-Type": "application/json" };
-  const ownOf = async () => { const g = await fetch(base + col + "/" + id, { headers: H }); if (!g.ok) return { ok: false, st: g.status }; const j = await g.json(); const f = j.fields || {}; const wa = f.whatsapp ? (f.whatsapp.stringValue || f.whatsapp.integerValue || "") : ""; return { ok: true, doc: j, own: !!(mobile && entPhone(wa) === mobile) }; };
+  const ownOf = async () => { const g = await fetch(base + col + "/" + id + "?key=" + KEY); if (!g.ok) return { ok: false, st: g.status }; const j = await g.json(); const f = j.fields || {}; const wa = f.whatsapp ? (f.whatsapp.stringValue || f.whatsapp.integerValue || "") : ""; return { ok: true, own: !!(mobile && entPhone(wa) === mobile) }; };
   const by = { role, mobile, name, at: Date.now() };
-  if (op === "del") {
-    if (!priv) return reply({ ok: false, reason: "not_allowed" }, 403);
-    const o = await ownOf(); if (!o.ok) return reply(o.st === 404 ? { ok: true, gone: true } : { ok: false, reason: "read_" + o.st });
-    const bk = { fields: Object.assign({}, o.doc.fields || {}, { _col: { stringValue: col }, _id: { stringValue: id }, _by: fsVal(by) }) };
-    const pb = await fetch(base + "mcsDeleted/" + col + "_" + id, { method: "PATCH", headers: H, body: JSON.stringify(bk) });
-    if (!pb.ok) return reply({ ok: false, reason: "backup_" + pb.status });
-    const d = await fetch(base + col + "/" + id, { method: "DELETE", headers: H });
-    return reply({ ok: d.ok, reason: d.ok ? "" : "del_" + d.status });
-  }
   const LOCK = ["approved", "activeUntil", "planKind", "planDays", "registered", "mcsId", "mcsSubId", "mcsLive", "stage", "fsId"];
-  const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && op !== "create" && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fsVal(fields[k]); });
+  const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && op !== "create" && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fields[k]; });
+  if (op === "del" && !priv) return reply({ ok: false, reason: "not_allowed" }, 403);
   if (op === "create") {
     if (!priv && role !== "agent") return reply({ ok: false, reason: "not_allowed" }, 403);
-    if (!priv && id) { const ex = await fetch(base + col + "/" + id, { headers: H }); if (ex.ok) return reply({ ok: false, reason: "exists" }, 403); }   /* ایجنٹ پرانا ریکارڈ «create» کے نام سے نہ بدل سکے */
-    f2.addedBy = fsVal(by);
-    const cid = /^[A-Za-z0-9_-]{4,64}$/.test(id) ? id : "";   /* ایپ اپنی id (local.id) بھیجے تو اسی نام سے */
-    const c = cid ? await fetch(base + col + "/" + cid, { method: "PATCH", headers: H, body: JSON.stringify({ fields: f2 }) }) : await fetch(base + col, { method: "POST", headers: H, body: JSON.stringify({ fields: f2 }) });
-    if (!c.ok) return reply({ ok: false, reason: "create_" + c.status });
-    const j = await c.json(); return reply({ ok: true, id: String(j.name || "").split("/").pop() });
+    if (!priv && id) { const ex = await fetch(base + col + "/" + id + "?key=" + KEY); if (ex.ok) return reply({ ok: false, reason: "exists" }, 403); }   /* ایجنٹ پرانا ریکارڈ «create» کے نام سے نہ بدل سکے */
+    if (!id) return reply({ ok: false, reason: "bad_id" }, 400);
+    f2.addedBy = by;
   }
-  if (!priv) { const o = await ownOf(); if (!o.ok) return reply({ ok: false, reason: "read_" + o.st }); if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); }
-  if (!Object.keys(f2).length) return reply({ ok: true });
-  f2.editedBy = fsVal(by);
-  const mask = Object.keys(f2).map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
-  const u = await fetch(base + col + "/" + id + "?" + mask, { method: "PATCH", headers: H, body: JSON.stringify({ fields: f2 }) });
-  return reply({ ok: u.ok, reason: u.ok ? "" : "upd_" + u.status });
+  if (op === "upd") {
+    if (!priv) { const o = await ownOf(); if (!o.ok) return reply({ ok: false, reason: "read_" + o.st }); if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); }
+    if (!Object.keys(f2).length) return reply({ ok: true });
+    f2.editedBy = by;
+  }
+  const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+  const q = await (await stub.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "q_add", item: { op, col, id, fields: f2, by } }) })).json();
+  return reply({ ok: !!(q && q.ok), queued: true });
 }
 async function handleMcsAuth(request, env) {
   if (!env.MCS_STATS) return reply({ error: "not_ready" }, 503);
