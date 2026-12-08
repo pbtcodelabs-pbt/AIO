@@ -1759,25 +1759,32 @@ export class McsStats {
          مہتمم (مین موبائل، MD ID + dev) وہی ID لکھے → نام دیکھے → جوڑنے کا کوڈ (<MD>-<8>) اسی ID پر رکھے؛ استاد کا موبائل خود اٹھا کر جڑ جاتا ہے۔ کوڈ صرف اسی ID بنانے والے فون (dev) کو */
       const b = await request.json(), now = Date.now();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mdjoin (code TEXT PRIMARY KEY, dev TEXT, data TEXT, ts INTEGER)");
-      this.sql.exec("DELETE FROM mdjoin WHERE ts < ?", now - 48 * 3600e3);
+      this.sql.exec("DELETE FROM mdjoin WHERE ts < ?", now - 30 * 864e5);   /* MD#239: 48 گھنٹے → 30 دن (قاری صاحب دنوں بعد بھی جڑ سکیں؛ فون کھلنے پر خود تازہ) */
       const own = () => { const r0 = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.md).toArray()[0]; if (!r0 || r0.dev !== b.mdev) return false; try { return JSON.parse(r0.data || "{}").app === "MD"; } catch (e) { return false; } };
+      /* MD#239 (مالک کا حکم — «قاری صاحب اپنی ID بھیجیں، مہتمم وہی لکھیں، الگ نمبر نہیں»): انتظار کرنے والا فون اپنی MD ID (اسی فون کی dev سے ثابت) بھی رکھتا ہے؛
+         مہتمم 5 ہندسے لکھے تو پہلے اسی MD ID کا انتظار، پھر پرانا جوڑنے کا نمبر — صرف وہی فون جس نے خود «دوسرا موبائل» دبایا */
+      const midOk = (mid, mdev) => { if (!/^MD\d{5}$/.test(mid || "") || !mdev) return false; const r0 = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", mid).toArray()[0]; if (!r0 || r0.dev !== mdev) return false; try { return JSON.parse(r0.data || "{}").app === "MD"; } catch (e) { return false; } };
       if (b.op === "wait") {
         const ex = this.sql.exec("SELECT code, data FROM mdjoin WHERE dev = ?", b.dev).toArray()[0];
         const d = { at: now }; if (b.name) d.name = b.name; if (b.mobile) d.mobile = b.mobile;
-        if (ex) { const o = JSON.parse(ex.data || "{}"); if (!o.kc) { this.sql.exec("UPDATE mdjoin SET data = ?, ts = ? WHERE code = ?", JSON.stringify(Object.assign(o, d)), now, ex.code); return Response.json({ ok: true, code: ex.code }); } this.sql.exec("DELETE FROM mdjoin WHERE code = ?", ex.code); }
+        const mid = midOk(b.mid, b.middev) ? b.mid : "";
+        if (mid) { d.mid = mid; for (const o of this.sql.exec("SELECT code, dev FROM mdjoin WHERE data LIKE ?", '%"mid":"' + mid + '"%').toArray()) if (o.dev !== b.dev) this.sql.exec("DELETE FROM mdjoin WHERE code = ?", o.code); }
+        if (ex) { const o = JSON.parse(ex.data || "{}"); if (!o.kc) { this.sql.exec("UPDATE mdjoin SET data = ?, ts = ? WHERE code = ?", JSON.stringify(Object.assign(o, d)), now, ex.code); return Response.json({ ok: true, code: ex.code, mid }); } this.sql.exec("DELETE FROM mdjoin WHERE code = ?", ex.code); }
         let code = ""; for (let t = 0; t < 60 && !code; t++) { const c = String(10000 + Math.floor(Math.random() * 90000)); if (!this.sql.exec("SELECT code FROM mdjoin WHERE code = ?", c).toArray().length) code = c; }
         if (!code) return Response.json({ ok: false, reason: "busy" });
         this.sql.exec("INSERT INTO mdjoin (code, dev, data, ts) VALUES (?, ?, ?, ?)", code, b.dev, JSON.stringify(d), now);
-        return Response.json({ ok: true, code });
+        return Response.json({ ok: true, code, mid });
       }
-      const row = this.sql.exec("SELECT dev, data FROM mdjoin WHERE code = ?", b.code).toArray()[0];
+      let row = null;
+      if (b.op === "look" || b.op === "give") { const byMid = this.sql.exec("SELECT code, dev, data FROM mdjoin WHERE data LIKE ? ORDER BY ts DESC", '%"mid":"MD' + b.code + '"%').toArray()[0]; if (byMid) { b.code = byMid.code; row = byMid; } }
+      if (!row) row = this.sql.exec("SELECT dev, data FROM mdjoin WHERE code = ?", b.code).toArray()[0];
       if (!row) return Response.json({ ok: false, reason: "none" });
       const d = JSON.parse(row.data || "{}");
       if (b.op === "poll") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); return Response.json({ ok: true, kc: d.kc || "", mname: d.mname || "" }); }
       if (b.op === "done") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); this.sql.exec("DELETE FROM mdjoin WHERE code = ?", b.code); return Response.json({ ok: true }); }
       if (b.op === "look" || b.op === "give") {
         if (!own()) return Response.json({ ok: false, reason: "owner" });
-        if (b.op === "look") return Response.json({ ok: true, name: d.name || "", mobile: d.mobile || "", at: d.at || 0, given: !!d.kc });
+        if (b.op === "look") return Response.json({ ok: true, name: d.name || "", mobile: d.mobile || "", at: d.at || 0, given: !!d.kc, code: b.code, mid: d.mid || "" });
         if (!/^MD\d{5}-\d{8}$/.test(b.kc) || b.kc.slice(0, 7) !== b.md) return Response.json({ ok: false, reason: "kc" });
         d.kc = b.kc; d.mname = b.mname || ""; d.gaveAt = now; this.sql.exec("UPDATE mdjoin SET data = ? WHERE code = ?", JSON.stringify(d), b.code);
         return Response.json({ ok: true });
@@ -3929,7 +3936,7 @@ async function handleAgent(request, env, path) {
   }
   if (path === "/mdjoin") {   /* MD0212WE157: استاد کا موبائل جوڑنے کی 5 ہندسوں کی ID (سبزی منڈی کے ملازم جیسا) */
     const opj = String(b.op || ""), code = String(b.code || "").replace(/\D/g, "");
-    if (opj === "wait") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: "wait", dev, name: S(b.name, 40), mobile: String(b.mobile || "").replace(/\D/g, "").slice(-11) }); }
+    if (opj === "wait") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: "wait", dev, name: S(b.name, 40), mobile: String(b.mobile || "").replace(/\D/g, "").slice(-11), mid: String(b.mid || "").toUpperCase().slice(0, 8), middev: String(b.middev || "").slice(0, 80) }); }   /* MD#239: اپنی MD ID بھی */
     if (!/^\d{5}$/.test(code)) return reply({ ok: false, reason: "code" });
     if (opj === "poll" || opj === "done") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: opj, dev, code }); }
     if (opj === "look" || opj === "give") { const md = String(b.md || "").toUpperCase(); if (!/^MD\d{5}$/.test(md) || dev.length < 6) return reply({ ok: false, reason: "owner" }); return fwd("/md_join", { op: opj, code, md, mdev: dev, kc: String(b.kc || "").toUpperCase().slice(0, 20), mname: S(b.mname, 60) }); }
