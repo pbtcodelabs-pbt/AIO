@@ -2293,7 +2293,7 @@ export class McsStats {
         if (!(uOk || agOk || cdOk)) { fail(); return Response.json({ ok: false, reason: fails + 1 >= 8 ? "wait" : "login" }); }
         this.sql.exec("DELETE FROM mcsfail WHERE k = ?", failK);
         const synced = [];
-        if (/^\d{6}$/.test(pin)) {   /* ایک PIN — باقی رول بھی اسی پر */
+        if (/^\d{4,6}$/.test(pin)) {   /* ایک PIN — باقی رول بھی اسی پر (MCS#783: 4 ہندسے بھی) */
           if (u && !u.del && !uOk && b.pwh) { this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.pwh, u.id); synced.push("user"); }
           if (ag && !agOk && !this.ppFind("agent", pin).some((x) => x.id !== ag.phone)) { const row = this.sql.exec("SELECT data FROM agent WHERE id = ?", ag.id).toArray()[0]; if (row) { const d = JSON.parse(row.data); d.pin = pin; this.sql.exec("UPDATE agent SET data = ? WHERE id = ?", JSON.stringify(d), ag.id); synced.push("agent"); } }
           if (cd && !cdOk) { this.sql.exec("UPDATE codev SET pin = ? WHERE phone = ?", pin, cd.phone); synced.push("codev"); }
@@ -2412,6 +2412,12 @@ export class McsStats {
       const S = bySess();
       if (!S) return Response.json({ ok: false, reason: "session" });
       if (b.act === "me") return Response.json({ ok: true, user: out(S.u) });
+      if (b.act === "role") {   /* MCS#783 (مالک کا حکم، 8 دسمبر 2026): /mcsedit کے لیے — یہ سیشن کس کا ہے: ایڈمن 1 / ایڈمن 2 (codev) / منظور ایجنٹ / عام */
+        const mob = entPhone(S.u.mobile || "");
+        const cd = mob ? this.sql.exec("SELECT phone FROM codev WHERE phone = ? AND COALESCE(off, 0) = 0", mob).toArray()[0] : null;
+        const ag = mob ? this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).find((d) => d && d.status === "approved" && !d.off) : null;
+        return Response.json({ ok: true, mobile: mob, name: S.u.name || "", role: mob === "923206793793" ? "dev" : cd ? "codev" : ag ? "agent" : "user" });
+      }
       if (b.act === "setdist") { S.u.district = b.district || ""; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }
       if (b.act === "setname") { S.u.name = b.name; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }   /* MCS1711TU510: اکاؤنٹ کا نام بدلیں */
       if (b.act === "logout") { this.sql.exec("DELETE FROM mcssess WHERE tok = ?", b.th); return Response.json({ ok: true }); }
@@ -3683,6 +3689,70 @@ async function handleMcsRem(request, env) {
   }
   return call(o);
 }
+/* MCS#783 (مالک کا حکم، 8 دسمبر 2026 — «ایڈمن 2 اور ایجنٹ کو ایڈمن 1 کے برابر اختیار؛ permission-denied کبھی نہ آئے»):
+   ایپ سیدھا Firestore میں نہ لکھ سکے (قواعد صرف ایڈمن 1) تو یہاں سے — سروس اکاؤنٹ سے لکھا جاتا ہے، مگر پہلے پہچان:
+   ایڈمن 1 (فائربیس ایڈمن یا موبائل 923206793793)، ایڈمن 2 (codev)، منظور ایجنٹ = کوئی بھی کارڈ بنائیں / بدلیں / حذف؛
+   عام صارف = صرف اپنا کارڈ (جس کا whatsapp اس کا موبائل) بدل سکے، منظوری / ادائیگی والے خانے نہیں۔
+   حذف سے پہلے پوری نقل `mcsDeleted/<col>_<id>` میں (کس نے، کب) — غلطی ہو تو واپس لائی جا سکے۔ */
+function fsVal(v, d) {
+  d = d || 0; if (d > 6) return { nullValue: null };
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.slice(0, 500).map((x) => fsVal(x, d + 1)) } };
+  if (typeof v === "object") { const f = {}; Object.keys(v).slice(0, 200).forEach((k) => { if (/^[A-Za-z0-9_]{1,64}$/.test(k)) f[k] = fsVal(v[k], d + 1); }); return { mapValue: { fields: f } }; }
+  return { stringValue: String(v).slice(0, 200000) };
+}
+async function handleMcsEdit(request, env) {
+  let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ ok: false, reason: "bad_json" }, 400); }
+  const op = String(b.op || ""), col = String(b.col || "");
+  if (!["upd", "create", "del"].includes(op) || !["services", "doctors"].includes(col)) return reply({ ok: false, reason: "bad" }, 400);
+  const id = String(b.id || "");
+  if (op !== "create" && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
+  if (op === "create" && id && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
+  let role = "", mobile = "", name = "";
+  if (await verifyFirebaseAdmin(request)) role = "dev";
+  else {
+    const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : ""; if (!th || !env.MCS_STATS) return reply({ ok: false, reason: "session" });
+    const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+    const r = await (await stub.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "role", th }) })).json();
+    if (!r || !r.ok) return reply({ ok: false, reason: "session" });
+    role = r.role; mobile = r.mobile; name = r.name || "";
+  }
+  const priv = role === "dev" || role === "codev" || role === "agent";
+  const fields = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? b.fields : {};
+  if (JSON.stringify(fields).length > 400000) return reply({ ok: false, reason: "too_big" });
+  const tk = await getAccessToken(env, "https://www.googleapis.com/auth/datastore");
+  const base = "https://firestore.googleapis.com/v1/projects/" + FS_PROJECT + "/databases/(default)/documents/";
+  const H = { Authorization: "Bearer " + tk, "Content-Type": "application/json" };
+  const ownOf = async () => { const g = await fetch(base + col + "/" + id, { headers: H }); if (!g.ok) return { ok: false, st: g.status }; const j = await g.json(); const f = j.fields || {}; const wa = f.whatsapp ? (f.whatsapp.stringValue || f.whatsapp.integerValue || "") : ""; return { ok: true, doc: j, own: !!(mobile && entPhone(wa) === mobile) }; };
+  const by = { role, mobile, name, at: Date.now() };
+  if (op === "del") {
+    if (!priv) return reply({ ok: false, reason: "not_allowed" }, 403);
+    const o = await ownOf(); if (!o.ok) return reply(o.st === 404 ? { ok: true, gone: true } : { ok: false, reason: "read_" + o.st });
+    const bk = { fields: Object.assign({}, o.doc.fields || {}, { _col: { stringValue: col }, _id: { stringValue: id }, _by: fsVal(by) }) };
+    const pb = await fetch(base + "mcsDeleted/" + col + "_" + id, { method: "PATCH", headers: H, body: JSON.stringify(bk) });
+    if (!pb.ok) return reply({ ok: false, reason: "backup_" + pb.status });
+    const d = await fetch(base + col + "/" + id, { method: "DELETE", headers: H });
+    return reply({ ok: d.ok, reason: d.ok ? "" : "del_" + d.status });
+  }
+  const LOCK = ["approved", "activeUntil", "planKind", "planDays", "registered", "mcsId", "mcsSubId", "mcsLive", "stage", "fsId"];
+  const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fsVal(fields[k]); });
+  if (op === "create") {
+    if (!priv) return reply({ ok: false, reason: "not_allowed" }, 403);
+    f2.addedBy = fsVal(by);
+    const cid = /^[A-Za-z0-9_-]{4,64}$/.test(id) ? id : "";   /* ایپ اپنی id (local.id) بھیجے تو اسی نام سے */
+    const c = cid ? await fetch(base + col + "/" + cid, { method: "PATCH", headers: H, body: JSON.stringify({ fields: f2 }) }) : await fetch(base + col, { method: "POST", headers: H, body: JSON.stringify({ fields: f2 }) });
+    if (!c.ok) return reply({ ok: false, reason: "create_" + c.status });
+    const j = await c.json(); return reply({ ok: true, id: String(j.name || "").split("/").pop() });
+  }
+  if (!priv) { const o = await ownOf(); if (!o.ok) return reply({ ok: false, reason: "read_" + o.st }); if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); }
+  if (!Object.keys(f2).length) return reply({ ok: true });
+  f2.editedBy = fsVal(by);
+  const mask = Object.keys(f2).map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const u = await fetch(base + col + "/" + id + "?" + mask, { method: "PATCH", headers: H, body: JSON.stringify({ fields: f2 }) });
+  return reply({ ok: u.ok, reason: u.ok ? "" : "upd_" + u.status });
+}
 async function handleMcsAuth(request, env) {
   if (!env.MCS_STATS) return reply({ error: "not_ready" }, 503);
   const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
@@ -3690,7 +3760,7 @@ async function handleMcsAuth(request, env) {
   let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: "bad_json" }, 400); }
   const S = (v, n) => String(v == null ? "" : v).replace(/[<>"]/g, "").replace(/\s+/g, " ").slice(0, n).trim();
   const pw = String(b.pw || ""), op = String(b.op || "");
-  const pwOk = (p) => p.length >= 5 && p.length <= 64;   /* MCS1111WE312: 5–6 ہندسوں کا PIN بھی */
+  const pwOk = (p) => p.length >= 4 && p.length <= 64;   /* MCS1111WE312: 5–6 ہندسوں کا PIN بھی؛ MCS#783 (مالک کا حکم): نیا PIN 4 ہندسے */
   const yobV = (() => { const y = String(b.yob || "").replace(/\D/g, ""); const n = parseInt(y, 10), cy = new Date().getUTCFullYear(); return y.length === 4 && n >= 1920 && n <= cy - 8 ? y : ""; })();   /* MCS1711TU505: پیدائش کا سال */
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : "";
@@ -3737,7 +3807,7 @@ async function handleMcsAuth(request, env) {
     const f = await call({ act: "find1", ids, fk });
     if (!f || !f.ok) return reply(f || { ok: false, reason: "login" });
     const userOk = !!(f.id && f.pwh && await uaCheck(pw, f.pwh));
-    r = await call({ act: "one", id: f.id || "", mobile: f.mobile || entPhone(id) || "", pin, userOk, pwh: /^\d{6}$/.test(pin) ? await uaHash(pin) : "", fk });
+    r = await call({ act: "one", id: f.id || "", mobile: f.mobile || entPhone(id) || "", pin, userOk, pwh: /^\d{4,6}$/.test(pin) ? await uaHash(pin) : "", fk });
   } else if (op === "actmake") {   /* MCS1211TH334: صرف ڈویلپر (My City Shines ایڈمن) */
     if (!(await verifyFirebaseAdmin(request))) return reply({ ok: false, reason: "admin_only" }, 403);
     const mobile = entPhone(b.mobile); if (!mobile) return reply({ ok: false, reason: "mobile" });
@@ -3783,7 +3853,7 @@ async function handleMcsAuth(request, env) {
     }
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
-    if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{6,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
+    if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{4,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
     r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, mkmob: entPhone(b.mkmob) || "", mkname: S(b.mkname, 80), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
@@ -4406,6 +4476,7 @@ export default {
       return stub.fetch("https://s/xfer", { method: "POST", body: await request.text() }).then(r => new Response(r.body, { status: r.status, headers: Object.assign({ "Content-Type": "application/json" }, CORS) }));
     }
     if (new URL(request.url).pathname === "/mcsauth" && request.method === "POST") return handleMcsAuth(request, env);
+    if (new URL(request.url).pathname === "/mcsedit" && request.method === "POST") return handleMcsEdit(request, env);   /* MCS#783 */
     { const ep = new URL(request.url).pathname; if (["/entclaim", "/entstatus", "/entadmin", "/entdev"].includes(ep) && request.method === "POST") return handleEnt(request, env, ep); }
     { const tp = new URL(request.url).pathname; if (tp === "/mcstest" && request.method === "POST") return handleMcsTest(request, env); }   /* MCS1811WE541: ٹیسٹ موڈ کا الگ خانہ */
     { const vp = new URL(request.url).pathname; if (["/vtoken", "/vsubmit", "/vlist", "/vunset", "/edits", "/editdone"].includes(vp)) return handleVerify(request, env, vp); }
