@@ -1780,13 +1780,13 @@ export class McsStats {
       if (!row) row = this.sql.exec("SELECT dev, data FROM mdjoin WHERE code = ?", b.code).toArray()[0];
       if (!row) return Response.json({ ok: false, reason: "none" });
       const d = JSON.parse(row.data || "{}");
-      if (b.op === "poll") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); return Response.json({ ok: true, kc: d.kc || "", mname: d.mname || "" }); }
+      if (b.op === "poll") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); return Response.json({ ok: true, kc: d.kc || "", mname: d.mname || "", oname: d.oname || "" }); }
       if (b.op === "done") { if (row.dev !== b.dev) return Response.json({ ok: false, reason: "none" }); this.sql.exec("DELETE FROM mdjoin WHERE code = ?", b.code); return Response.json({ ok: true }); }
       if (b.op === "look" || b.op === "give") {
         if (!own()) return Response.json({ ok: false, reason: "owner" });
         if (b.op === "look") return Response.json({ ok: true, name: d.name || "", mobile: d.mobile || "", at: d.at || 0, given: !!d.kc, code: b.code, mid: d.mid || "" });
         if (!/^MD\d{5}-\d{8}$/.test(b.kc) || b.kc.slice(0, 7) !== b.md) return Response.json({ ok: false, reason: "kc" });
-        d.kc = b.kc; d.mname = b.mname || ""; d.gaveAt = now; this.sql.exec("UPDATE mdjoin SET data = ? WHERE code = ?", JSON.stringify(d), b.code);
+        d.kc = b.kc; d.mname = b.mname || ""; d.oname = b.oname || ""; d.gaveAt = now;   /* MD#240: جوڑنے والے (مین موبائل) کا نام — دوسرے موبائل کی اطلاع میں */ this.sql.exec("UPDATE mdjoin SET data = ? WHERE code = ?", JSON.stringify(d), b.code);
         return Response.json({ ok: true });
       }
       return Response.json({ ok: false, reason: "op" });
@@ -3939,7 +3939,7 @@ async function handleAgent(request, env, path) {
     if (opj === "wait") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: "wait", dev, name: S(b.name, 40), mobile: String(b.mobile || "").replace(/\D/g, "").slice(-11), mid: String(b.mid || "").toUpperCase().slice(0, 8), middev: String(b.middev || "").slice(0, 80) }); }   /* MD#239: اپنی MD ID بھی */
     if (!/^\d{5}$/.test(code)) return reply({ ok: false, reason: "code" });
     if (opj === "poll" || opj === "done") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: opj, dev, code }); }
-    if (opj === "look" || opj === "give") { const md = String(b.md || "").toUpperCase(); if (!/^MD\d{5}$/.test(md) || dev.length < 6) return reply({ ok: false, reason: "owner" }); return fwd("/md_join", { op: opj, code, md, mdev: dev, kc: String(b.kc || "").toUpperCase().slice(0, 20), mname: S(b.mname, 60) }); }
+    if (opj === "look" || opj === "give") { const md = String(b.md || "").toUpperCase(); if (!/^MD\d{5}$/.test(md) || dev.length < 6) return reply({ ok: false, reason: "owner" }); return fwd("/md_join", { op: opj, code, md, mdev: dev, kc: String(b.kc || "").toUpperCase().slice(0, 20), mname: S(b.mname, 60), oname: S(b.oname, 40) }); }
     return reply({ ok: false, reason: "op" }, 400);
   }
   if (path === "/mdpar") {   /* MD2511WE091: والدین کا لنک (مدرسہ) */
