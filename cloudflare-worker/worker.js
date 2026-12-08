@@ -3714,6 +3714,11 @@ function fsVal(v, d) {
 async function handleMcsEdit(request, env) {
   let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ ok: false, reason: "bad_json" }, 400); }
   const op = String(b.op || ""), col = String(b.col || "");
+  if (op === "qpub" && env.MCS_STATS) {   /* MCS#786 (مالک کا حکم — «ایڈمن 1 کی ایپ کھلنے کا انتظار کیوں»): ہر فون زیرِ قطار تبدیلیاں فوراً اپنے پاس لگائے؛ کس نے کی (موبائل / نام) نہیں بھیجا جاتا */
+    const st = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+    const j = await (await st.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "q_list" }) })).json();
+    return reply({ ok: true, list: ((j && j.list) || []).map((x) => { const f = Object.assign({}, x.fields || {}); delete f.addedBy; delete f.editedBy; return { op: x.op, col: x.col, id: x.id, ts: x.ts, fields: f }; }) });
+  }
   if (op === "q" || op === "qdone") {   /* MCS#785: صرف ایڈمن 1 (فائربیس ایڈمن) — قطار پڑھے / مکمل لکھے */
     if (!(await verifyFirebaseAdmin(request)) || !env.MCS_STATS) return reply({ ok: false, reason: "admin_only" }, 403);
     const st = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
