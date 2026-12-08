@@ -3719,7 +3719,9 @@ async function handleMcsEdit(request, env) {
     if (!r || !r.ok) return reply({ ok: false, reason: "session" });
     role = r.role; mobile = r.mobile; name = r.name || "";
   }
-  const priv = role === "dev" || role === "codev" || role === "agent";
+  /* MCS#784 (مالک کا حکم): پورا اختیار صرف ایڈمن 1 / ایڈمن 2؛ ایجنٹ صرف نیا ریکارڈ بنا سکے (محفوظ ہونے کے بعد بدلنا / حذف نہیں — صرف اپنا کارڈ عام صارف کی طرح) */
+  const priv = role === "dev" || role === "codev";
+  if (op === "create" && role === "agent") { /* نیچے create کی اجازت */ } else if (op === "del" && !priv) return reply({ ok: false, reason: "not_allowed" }, 403);
   const fields = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? b.fields : {};
   if (JSON.stringify(fields).length > 400000) return reply({ ok: false, reason: "too_big" });
   const tk = await getAccessToken(env, "https://www.googleapis.com/auth/datastore");
@@ -3737,9 +3739,10 @@ async function handleMcsEdit(request, env) {
     return reply({ ok: d.ok, reason: d.ok ? "" : "del_" + d.status });
   }
   const LOCK = ["approved", "activeUntil", "planKind", "planDays", "registered", "mcsId", "mcsSubId", "mcsLive", "stage", "fsId"];
-  const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fsVal(fields[k]); });
+  const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && op !== "create" && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fsVal(fields[k]); });
   if (op === "create") {
-    if (!priv) return reply({ ok: false, reason: "not_allowed" }, 403);
+    if (!priv && role !== "agent") return reply({ ok: false, reason: "not_allowed" }, 403);
+    if (!priv && id) { const ex = await fetch(base + col + "/" + id, { headers: H }); if (ex.ok) return reply({ ok: false, reason: "exists" }, 403); }   /* ایجنٹ پرانا ریکارڈ «create» کے نام سے نہ بدل سکے */
     f2.addedBy = fsVal(by);
     const cid = /^[A-Za-z0-9_-]{4,64}$/.test(id) ? id : "";   /* ایپ اپنی id (local.id) بھیجے تو اسی نام سے */
     const c = cid ? await fetch(base + col + "/" + cid, { method: "PATCH", headers: H, body: JSON.stringify({ fields: f2 }) }) : await fetch(base + col, { method: "POST", headers: H, body: JSON.stringify({ fields: f2 }) });
