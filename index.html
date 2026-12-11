@@ -3676,6 +3676,20 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
 @media(prefers-reduced-motion:reduce){html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOrderPicker) *{scroll-behavior:auto!important;transition-duration:.01ms!important;}}
 
 </style>
+<style id="aio304drive">
+/* AIO#304 — Home: round Google Drive icon (red ? = not backed up today, green ✓ = done) */
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv{position:relative !important; width:44px !important; height:44px !important; min-width:44px !important; min-height:44px !important; padding:0 !important; border-radius:50% !important; background:#fff !important; border:2.5px solid #e53935 !important; box-shadow:0 2px 6px rgba(0,0,0,.25) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; flex:0 0 auto !important; margin:0 4px !important; font-size:0 !important; overflow:visible !important; -webkit-tap-highlight-color:transparent;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv .dl{width:23px; height:21px; display:block; pointer-events:none;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv .bd{position:absolute; top:-5px; right:-5px; width:17px; height:17px; border-radius:50%; font:900 11px/17px Arial,sans-serif; color:#fff; text-align:center; border:1.5px solid #fff; pointer-events:none;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv .bd.no{background:#d93025;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv .bd.ok{background:#188038;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no{border-color:#e53935 !important;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-ok{border-color:#1e9e4a !important;}
+html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content:''; position:absolute; inset:-4px; border-radius:50%; pointer-events:none; box-shadow:0 0 6px 3px rgba(229,57,53,.55),0 0 0 2px rgba(229,57,53,.25); animation:aio304glow 3.6s ease-in-out infinite;}
+@keyframes aio304glow{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{animation:none; opacity:.7;}}
+@media (max-width:860px){html body #screen-home .homeTopChips #homeBackupChip.aioDrv{width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important;} html body #screen-home .homeTopChips #homeBackupChip.aioDrv .dl{width:20px; height:18px;}}
+</style>
 </head>
 <body>
 <!-- ---------- 📊 پتلی Progress Bar — بیک اپ/ری سٹور کے دوران ہمیشہ اوپر نظر آئے گی ---------- -->
@@ -3750,7 +3764,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#303</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#304</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3965,7 +3979,7 @@ html body .screen:not(#screen-home):not(#screen-advanceorders):not(#screen-advOr
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#303</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#304</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -10721,20 +10735,36 @@ function renderHomeBusinessCard(){
   renderHomeLastBackupLine();
 }
 
+// ---------- AIO#304: ہوم پر گول Google Drive آئیکن — آج Drive پر بیک اپ نہیں = سرخ «?» + ہلکی سرخ چمک؛ ہو گیا = سبز ✓ + سبز کنارہ ----------
+const AIO_DRIVE_SVG = '<svg class="dl" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>';
+function aioDriveChipRender(){
+  const chip = document.getElementById('homeBackupChip');
+  if(!chip) return;
+  let ok = false, at = null;
+  try{
+    at = AppState.settings.lastGDriveBackupAt;
+    if(at){ const d = new Date(at), n = new Date(); ok = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate(); }
+  }catch(e){}
+  const st = ok ? '1' : '0';
+  if(chip.getAttribute('data-gs') !== st || !chip.querySelector('svg')){
+    chip.innerHTML = AIO_DRIVE_SVG + '<span class="bd ' + (ok ? 'ok">\u2713' : 'no">?') + '</span>';
+    chip.setAttribute('data-gs', st);
+  }
+  chip.classList.add('aioDrv'); chip.classList.remove('due');
+  chip.classList.toggle('g-no', !ok); chip.classList.toggle('g-ok', ok);
+  let t = 'Google Drive backup — tap to back up now';
+  try{ if(at) t = 'Last Google Drive backup: ' + new Date(at).toLocaleString('en-GB') + (ok ? '' : ' (not today)'); else t = 'No Google Drive backup yet — tap to back up now'; }catch(e){}
+  chip.title = t;
+}
+setInterval(function(){ try{ aioDriveChipRender(); }catch(e){} }, 1500);
+
 // ---------- 💾/🔄 بٹنوں کے نیچے ہمیشہ نظر آنے والی لائن — آخری بیک اپ فائل کا پورا نام، پاپ اپ کی طرح غائب نہیں ہوتی ----------
 function renderHomeLastBackupLine(){
   const el = document.getElementById('hbcLastBackupLine');
   const fileName = AppState.settings.lastBackupFileName;
   const at = AppState.settings.lastBackupAt;
   // ---------- AIO1310TU032: ہوم پر چھوٹا 💾 Backup بٹن — آخری بیک اپ کی حالت کے مطابق رنگ ----------
-  const chip = document.getElementById('homeBackupChip');
-  if(chip){
-    const ageDays = at ? (Date.now() - new Date(at).getTime()) / 86400000 : Infinity;
-    const due = !fileName || !(ageDays < 7);
-    chip.classList.toggle('due', due);
-    chip.textContent = due ? '⚠️ Backup' : '💾 Backup';
-    chip.title = fileName ? ('Last backup: ' + fileName) : 'No backup taken yet — tap to back up now';
-  }
+  try{ aioDriveChipRender(); }catch(e){}
   if(!el) return;
   if(!fileName){
     el.innerHTML = '⚠️ No backup taken yet — tap 💾 above';
@@ -36387,9 +36417,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#303'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#304'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Bill screen: Back button is now at the bottom (with Home), like the other screens';
+  const UPDATE_NOTE = 'Home: round Google Drive icon — red with ? when today\'s backup is not on Drive, green with ✓ when done';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
