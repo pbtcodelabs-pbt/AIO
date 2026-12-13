@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#305</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#306</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3979,7 +3979,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#305</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#306</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36417,9 +36417,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#305'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#306'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Stronger care: if anything goes wrong in the app, our support team now gets an automatic alert and starts fixing it right away';
+  const UPDATE_NOTE = 'Smarter care: problem alerts now reach our support team with a clear description, so fixes come faster';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -36625,23 +36625,23 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
    سٹاک / گاہک کا بقایا / والٹ / سپلائر / گلہ گنتی کے قابل نہ ہو (NaN)، یا چیزوں / گاہکوں کی گنتی کل سے اچانک آدھی سے کم (ڈیٹا غائب) — تو ہیلپ ڈیسک «🛰️ AWACS» میں خبر۔
    ڈبہ 60٪ بھرے تو بھی۔ گاہک کو کچھ نظر نہیں آتا۔ ساتھ widget.js خود ہر کریش، خرابی والا پیغام اور console.error بھیجتا ہے۔ */
 (function(){
-  function send(msg, info){ try{ if(window.PBTHelp && typeof PBTHelp.crash === 'function') PBTHelp.crash(new Error(msg), { file: String(info || '').slice(0, 190) }); }catch(e){} }
+  function send(msg, info, ur){ try{ if(window.PBTHelp && typeof PBTHelp.crash === 'function') PBTHelp.crash(new Error(msg), { file: String(info || '').slice(0, 190), ur: ur }); }catch(e){} }
   window.aioAwacsBox = function(pct, kb){ send('📦 BOX AIO ' + pct + '% (' + (kb || 0) + 'KB / 1024KB) — cloud box', 'cloud box ' + pct + '% full'); };
   function bad(x){ return x != null && x !== '' && !isFinite(Number(x)); }
   function run(){
     try{
       if(typeof AppState === 'undefined' || AppState.currentRole !== 'admin') return;
       var day = new Date().toDateString(); if(localStorage.getItem('aio_awacs_day') === day) return;
-      var out = [];
-      (productsData || []).forEach(function(p){ (p.variants || []).forEach(function(v){ if(bad(v.stock)) out.push('STOCK-NaN ' + (p.name || '') + (v.label ? ' (' + v.label + ')' : '')); }); });
-      (customersData || []).forEach(function(c){ if(c && (bad(c.total_receivable) || bad(c.wallet_balance))) out.push('BALANCE-NaN ' + (c.name || c.customer_id)); });
-      try{ (suppliersData || []).forEach(function(x){ if(x && bad(x.total_payable)) out.push('SUPPLIER-NaN ' + (x.name || x.supplier_id)); }); }catch(e){}
-      try{ if(bad(financeDummy.cashInHand)) out.push('CASH-NaN'); }catch(e){}
+      var out = [], urs = [];
+      (productsData || []).forEach(function(p){ (p.variants || []).forEach(function(v){ if(bad(v.stock)){ var nm = (p.name || '') + (v.label ? ' (' + v.label + ')' : ''); out.push('STOCK-NaN ' + nm); urs.push('«' + nm + '» کا سٹاک خراب ہے'); } }); });
+      (customersData || []).forEach(function(c){ if(c && (bad(c.total_receivable) || bad(c.wallet_balance))){ out.push('BALANCE-NaN ' + (c.name || c.customer_id)); urs.push('گاہک «' + (c.name || c.customer_id) + '» کا بقایا / والٹ خراب ہے'); } });
+      try{ (suppliersData || []).forEach(function(x){ if(x && bad(x.total_payable)){ out.push('SUPPLIER-NaN ' + (x.name || x.supplier_id)); urs.push('سپلائر «' + (x.name || x.supplier_id) + '» کا حساب خراب ہے'); } }); }catch(e){}
+      try{ if(bad(financeDummy.cashInHand)){ out.push('CASH-NaN'); urs.push('گلے (Cash in hand) کی رقم خراب ہے'); } }catch(e){}
       var now = { p: (productsData || []).length, c: (customersData || []).length }, old = {};
       try{ old = JSON.parse(localStorage.getItem('aio_awacs_cnt') || '{}') || {}; }catch(e){}
-      ['p', 'c'].forEach(function(k){ if((old[k] || 0) >= 10 && now[k] < old[k] * 0.5) out.push('DATA-DROP ' + (k === 'p' ? 'items' : 'customers') + ' ' + old[k] + ' -> ' + now[k]); });
+      ['p', 'c'].forEach(function(k){ if((old[k] || 0) >= 10 && now[k] < old[k] * 0.5){ out.push('DATA-DROP ' + (k === 'p' ? 'items' : 'customers') + ' ' + old[k] + ' -> ' + now[k]); urs.push('کل ' + old[k] + ' ' + (k === 'p' ? 'چیزیں تھیں' : 'گاہک تھے') + '، آج صرف ' + now[k] + ' — ڈیٹا غائب ہونے کا خطرہ!'); } });
       localStorage.setItem('aio_awacs_cnt', JSON.stringify(now)); localStorage.setItem('aio_awacs_day', day);
-      if(out.length) send('🩺 DATA-CHECK ' + out.length + ' issue(s): ' + out.slice(0, 3).join(' ; '), out.slice(0, 12).join(' | '));
+      if(out.length) send('🩺 DATA-CHECK ' + out.length + ' issue(s): ' + out.slice(0, 3).join(' ; '), out.slice(0, 12).join(' | '), 'AIO POS کی روز کی ڈیٹا جانچ میں (' + urs.length + ') خرابیاں ملیں: ' + urs.slice(0, 3).join('؛ ') + (urs.length > 3 ? ' … اور ' + (urs.length - 3) + ' مزید' : ''));
     }catch(e){}
   }
   setTimeout(run, 100000);
