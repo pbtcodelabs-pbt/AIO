@@ -510,6 +510,20 @@ export class McsStats {
     return id;
   }
   remDeliv(nid, ch, st, err) { if (!nid) return; this.sql.exec("INSERT INTO mdeliv (nid, ch, st, ts, dts, err) VALUES (?, ?, ?, ?, ?, ?)", nid, ch, st, Date.now(), st === "delivered" || st === "sent" ? Date.now() : 0, String(err || "").slice(0, 200)); }
+  async hdAwSend(payload) {   /* HD#387: ہیلپ ڈیسک کی اپنی VAPID جوڑی سے مالک کے فون(وں) پر — 404 / 410 والی پرانی رکنیت خود ہٹ جاتی ہے */
+    let C = null; try { C = JSON.parse(this.remKv("hdaw_cfg") || "null"); } catch (e) {}
+    if (!C || !C.vpub || !C.vd || !(C.subs || []).length) return 0;
+    const raw = unb64url(C.vpub);
+    const V = { pub: C.vpub, jwk: { kty: "EC", crv: "P-256", x: b64url(raw.slice(1, 33)), y: b64url(raw.slice(33, 65)), d: C.vd, ext: true } };
+    const keep = []; let sent = 0;
+    for (const s of C.subs) {
+      let code = 0; try { code = await webPushSend(s, JSON.stringify(payload), V); } catch (e) {}
+      if (code === 404 || code === 410) continue;
+      keep.push(s); if (code >= 200 && code < 300) sent++;
+    }
+    if (keep.length !== C.subs.length) { C.subs = keep; this.remKv("hdaw_cfg", JSON.stringify(C)); }
+    return sent;
+  }
   async remVapid() {
     const v = this.remKv("vapid"); if (v) { try { return JSON.parse(v); } catch (e) {} }
     const k = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -2064,6 +2078,27 @@ export class McsStats {
         return Response.json({ ok: true });
       }
       if (act === "status") { const st = this.sql.exec("SELECT st, info, ts FROM xferst WHERE id = ?", id).toArray()[0]; return Response.json({ ok: true, st: st ? st.st : "none", info: st ? st.info : "", ts: st ? st.ts : 0 }); }
+      return Response.json({ ok: false, reason: "act" }, { status: 400 });
+    }
+    if (op === "/hdaw") {   /* HD#387: 🛰️ AWACS → مالک کا فون (ورکر نے مالک / ایپ جانچ لی) */
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mkv (k TEXT PRIMARY KEY, v TEXT)");
+      const b = await request.json(), now = Date.now();
+      if (b.act === "sub") {
+        this.remKv("hdaw_cfg", JSON.stringify({ vpub: b.vpub, vd: b.vd, subs: b.subs, at: now }));
+        if (b.hello) await this.hdAwSend({ title: "🛰️ AWACS — اطلاع چالو ✅", body: "اب ہیلپ ڈیسک بند ہو تب بھی کسی ایپ میں خطرہ آتے ہی خبر اسی فون پر آئے گی", url: "./#/owner", tag: "awacs-hello", sticky: false });
+        return Response.json({ ok: true, n: b.subs.length });
+      }
+      if (b.act === "alert") {
+        const day = new Date(now + 5 * 3600e3).toISOString().slice(0, 10);
+        let rl = {}; try { rl = JSON.parse(this.remKv("hdaw_rl") || "{}"); } catch (e) {}
+        if (rl.day !== day) rl = { day, n: 0, last: {} };
+        if (rl.n >= 40) return Response.json({ ok: false, reason: "day_limit" });
+        if (rl.last[b.app] && now - rl.last[b.app] < 120e3) return Response.json({ ok: false, reason: "wait" });
+        rl.n++; rl.last[b.app] = now; this.remKv("hdaw_rl", JSON.stringify(rl));
+        const K = { bill: "🧾 بل رکا", data: "🩺 ڈیٹا جانچ", box: "📦 ڈبہ بھر رہا ہے", alert: "⚠️ خرابی کا پیغام", hidden: "🐞 اندر کی غلطی", crash: "🔴 کریش" };
+        const sent = await this.hdAwSend({ title: "🛰️ AWACS — " + (HDAW_APPS[b.app] || b.app) + " · " + (K[b.kind] || K.crash) + (b.no ? " #" + b.no : ""), body: b.ur || "نئی خودکار خبر — ہیلپ ڈیسک میں دیکھیں", url: "./#/owner", tag: "awacs-" + b.app, sticky: true, vib: [300, 120, 300, 120, 600] });
+        return Response.json({ ok: sent > 0, sent });
+      }
       return Response.json({ ok: false, reason: "act" }, { status: 400 });
     }
     if (op === "/rem" || op === "/rem_tick") {
@@ -3676,6 +3711,32 @@ async function webPushSend(sub, payload, V) {
   const r = await fetch(sub.ep, { method: "POST", headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high", Authorization: await vapidAuth(sub.ep, V) }, body });
   return r.status;
 }
+/* ===== HD#387 (مالک کا حکم، 13 دسمبر 2026 — «ہیلپ ڈیسک کھولے بغیر AWACS کی خبر فون کی اسکرین پر»): /hdaw
+   sub   — صرف ہیلپ ڈیسک کا مالک (pbt-help-desk فائربیس ٹوکن): ہیلپ ڈیسک والی VAPID جوڑی + مالک کے فون کی رکنیتیں
+   alert — ہیلپ ڈیسک کا crash.html (کسی بھی ایپ سے AWACS خبر بنتے ہی): ایپ، قسم، نمبر، اردو جملہ — گاہک کا نام / فون نہیں؛
+           حد: ایک ایپ کی 2 منٹ میں ایک اطلاع، دن کی 40 (غلط استعمال سے مالک کا فون نہ بھرے) ===== */
+const HDAW_APPS = { FM: "فروٹ منڈی", SM: "سبزی منڈی", AIO: "AIO POS", "AIO-POS-DIRECT": "AIO Direct", MCS: "My City Shines", HD: "Help Desk" };
+async function handleHdAw(request, env) {
+  if (!env.MCS_STATS) return reply({ ok: false, reason: "not_ready" }, 503);
+  let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: "bad_json" }, 400); }
+  const S = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, " ").slice(0, n).trim();
+  const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+  const call = async (o) => reply(await (await stub.fetch("https://s/hdaw", { method: "POST", body: JSON.stringify(o) })).json());
+  if (b.act === "sub") {
+    if (!(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
+    const vpub = String(b.vpub || ""), vd = String(b.vd || "");
+    if (!/^[A-Za-z0-9_-]{80,90}$/.test(vpub) || !/^[A-Za-z0-9_-]{40,46}$/.test(vd)) return reply({ ok: false, reason: "bad_key" }, 400);
+    const subs = (Array.isArray(b.subs) ? b.subs : []).filter((x) => x && /^https:\/\//.test(String(x.endpoint || "")) && x.p256dh && x.auth).slice(-6)
+      .map((x) => ({ ep: String(x.endpoint).slice(0, 600), p256dh: String(x.p256dh).slice(0, 200), auth: String(x.auth).slice(0, 60) }));
+    if (!subs.length) return reply({ ok: false, reason: "no_subs" }, 400);
+    return call({ act: "sub", vpub, vd, subs, hello: !!b.hello });
+  }
+  if (b.act === "alert") {
+    const app = S(b.app, 30); if (!HDAW_APPS[app] || app === "HD") return reply({ ok: false, reason: "app" }, 400);
+    return call({ act: "alert", app, kind: S(b.kind, 20), no: Math.max(0, parseInt(b.no, 10) || 0), ur: S(b.ur, 280) });
+  }
+  return reply({ ok: false, reason: "bad_act" }, 400);
+}
 /* ایپ کا راستہ: /mcsrem — لاگ اِن ٹوکن سے صرف اپنی یاد دہانیاں / اطلاعات؛ اعلان صرف ایڈمن */
 async function handleMcsRem(request, env) {
   if (!env.MCS_STATS) return reply({ error: "not_ready" }, 503);
@@ -4490,6 +4551,7 @@ export default {
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
+    if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);   /* HD#387: 🛰️ AWACS → مالک کا فون */
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
