@@ -2080,6 +2080,56 @@ export class McsStats {
       if (act === "status") { const st = this.sql.exec("SELECT st, info, ts FROM xferst WHERE id = ?", id).toArray()[0]; return Response.json({ ok: true, st: st ? st.st : "none", info: st ? st.info : "", ts: st ? st.ts : 0 }); }
       return Response.json({ ok: false, reason: "act" }, { status: 400 });
     }
+    if (op === "/mcsclaim") {   /* MCS#790: کاروبار کا کلیم (ورکر نے سیشن / ایڈمن جانچ لیا) */
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mclaim (id TEXT PRIMARY KEY, rec TEXT, col TEXT, fid TEXT, name TEXT, mob TEXT, cname TEXT, csid TEXT, match INTEGER, st TEXT, note TEXT, dnote TEXT, dby TEXT, key TEXT, got INTEGER, ts INTEGER, dts INTEGER, hist TEXT)");
+      const b = await request.json(), now = Date.now();
+      const pub = (r) => ({ id: r.id, rec: r.rec, col: r.col, fid: r.fid, name: r.name, st: r.st, match: !!r.match, note: r.note || "", dnote: r.dnote || "", dby: r.dby || "", ts: r.ts, dts: r.dts || 0, hist: (() => { try { return JSON.parse(r.hist || "[]"); } catch (e) { return []; } })() });
+      if (b.act === "req") {
+        const cardMob = this.sidMob(b.rec);
+        if (cardMob && cardMob === b.mob) return Response.json({ ok: false, reason: "own_number" });   /* اپنا نمبر = پرانا سیدھا راستہ */
+        const ex = this.sql.exec("SELECT * FROM mclaim WHERE rec = ? AND mob = ? AND st = 'pending'", b.rec, b.mob).toArray()[0];
+        if (ex) return Response.json({ ok: true, already: true, claim: pub(ex) });
+        if (this.sql.exec("SELECT COUNT(*) AS n FROM mclaim WHERE mob = ? AND st = 'pending'", b.mob).toArray()[0].n >= 5) return Response.json({ ok: false, reason: "too_many" });
+        const w2 = String(b.wa2 || "").replace(/\D/g, "").slice(-10), m10 = String(b.mob || "").slice(-10);
+        const match = (w2.length === 10 && w2 === m10) ? 1 : 0;   /* نمبر ملنا صرف اشارہ — منظوری پھر بھی ایڈمن کی */
+        const id = "c" + now.toString(36) + Math.random().toString(36).slice(2, 6), csid = this.sidGet(b.mob) || "";
+        const hist = [{ st: "pending", at: now, by: csid || "member" }];
+        this.sql.exec("INSERT INTO mclaim (id, rec, col, fid, name, mob, cname, csid, match, st, note, ts, hist, got) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 0)", id, b.rec, b.col, b.fid, b.name || "", b.mob, b.cname || "", csid, match, b.note || "", now, JSON.stringify(hist));
+        return Response.json({ ok: true, claim: pub(this.sql.exec("SELECT * FROM mclaim WHERE id = ?", id).toArray()[0]) });
+      }
+      if (b.act === "mine") {
+        const L = this.sql.exec("SELECT * FROM mclaim WHERE mob = ? ORDER BY ts DESC LIMIT 20", b.mob).toArray();
+        return Response.json({ ok: true, list: L.map((r) => Object.assign(pub(r), r.st === "approved" && !r.got && r.key ? { key: r.key } : {})) });
+      }
+      if (b.act === "ack") { this.sql.exec("UPDATE mclaim SET got = 1 WHERE id = ? AND mob = ?", b.id, b.mob); return Response.json({ ok: true }); }
+      if (b.act === "list") {
+        const L = this.sql.exec("SELECT * FROM mclaim ORDER BY CASE st WHEN 'pending' THEN 0 ELSE 1 END, ts DESC LIMIT 200").toArray();
+        return Response.json({ ok: true, list: L.map((r) => Object.assign(pub(r), { mob: r.mob, cname: r.cname, csid: r.csid, owned: !!(this.sql.exec("SELECT key FROM prof WHERE rec = ?", r.rec).toArray()[0] || {}).key })) });
+      }
+      if (b.act === "decide") {
+        const r = this.sql.exec("SELECT * FROM mclaim WHERE id = ?", b.id).toArray()[0];
+        if (!r) return Response.json({ ok: false, reason: "none" });
+        if (r.st !== "pending") return Response.json({ ok: false, reason: "decided" });
+        const hist = (() => { try { return JSON.parse(r.hist || "[]"); } catch (e) { return []; } })();
+        let key = "";
+        if (b.ok) {   /* منظوری: نئی چابی صرف کلیم کرنے والے کو — پہلے جڑا فون (اگر کوئی) اب مالک نہیں */
+          key = [...crypto.getRandomValues(new Uint8Array(18))].map((x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
+          const p = this.sql.exec("SELECT rec FROM prof WHERE rec = ?", r.rec).toArray()[0];
+          if (p) this.sql.exec("UPDATE prof SET key = ? WHERE rec = ?", key, r.rec);
+          else this.sql.exec("INSERT INTO prof (rec, data, key, since, until, ts, pend) VALUES (?, '{}', ?, ?, ?, ?, 0)", r.rec, key, now, now, now);
+          try { this.finLog("claim_ok", { rec: r.rec, csid: r.csid, by: b.by }); } catch (e) {}
+          /* اسی کارڈ کی باقی زیرِ التوا درخواستیں خود رد */
+          for (const o of this.sql.exec("SELECT id, hist FROM mclaim WHERE rec = ? AND st = 'pending' AND id <> ?", r.rec, r.id).toArray()) {
+            let h = []; try { h = JSON.parse(o.hist || "[]"); } catch (e) {} h.push({ st: "rejected", at: now, by: b.by, note: "Another claim was approved" });
+            this.sql.exec("UPDATE mclaim SET st = 'rejected', dnote = 'Another claim was approved', dby = ?, dts = ?, hist = ? WHERE id = ?", b.by, now, JSON.stringify(h), o.id);
+          }
+        }
+        hist.push({ st: b.ok ? "approved" : "rejected", at: now, by: b.by, note: b.note || "" });
+        this.sql.exec("UPDATE mclaim SET st = ?, dnote = ?, dby = ?, dts = ?, key = ?, hist = ? WHERE id = ?", b.ok ? "approved" : "rejected", b.note || "", b.by, now, key, JSON.stringify(hist), r.id);
+        return Response.json({ ok: true, claim: pub(this.sql.exec("SELECT * FROM mclaim WHERE id = ?", r.id).toArray()[0]) });
+      }
+      return Response.json({ ok: false, reason: "act" }, { status: 400 });
+    }
     if (op === "/hdaw") {   /* HD#387: 🛰️ AWACS → مالک کا فون (ورکر نے مالک / ایپ جانچ لی) */
       this.sql.exec("CREATE TABLE IF NOT EXISTS mkv (k TEXT PRIMARY KEY, v TEXT)");
       const b = await request.json(), now = Date.now();
@@ -2466,7 +2516,7 @@ export class McsStats {
         const mob = entPhone(S.u.mobile || "");
         const cd = mob ? this.sql.exec("SELECT phone FROM codev WHERE phone = ? AND COALESCE(off, 0) = 0", mob).toArray()[0] : null;
         const ag = mob ? this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).find((d) => d && d.status === "approved" && !d.off) : null;
-        return Response.json({ ok: true, mobile: mob, name: S.u.name || "", role: mob === "923206793793" ? "dev" : cd ? "codev" : ag ? "agent" : "user" });
+        return Response.json({ ok: true, mobile: mob, name: S.u.name || "", sid: (mob && (this.adminSlotOf(mob) || this.staffSid(mob) || this.sidGet(mob))) || "", role: mob === "923206793793" ? "dev" : cd ? "codev" : ag ? "agent" : "user" });   /* MCS#790: sid = CreatedByAccountID */
       }
       if (b.act === "setdist") { S.u.district = b.district || ""; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }
       if (b.act === "setname") { S.u.name = b.name; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }   /* MCS1711TU510: اکاؤنٹ کا نام بدلیں */
@@ -3779,6 +3829,41 @@ function fsVal(v, d) {
   if (typeof v === "object") { const f = {}; Object.keys(v).slice(0, 200).forEach((k) => { if (/^[A-Za-z0-9_]{1,64}$/.test(k)) f[k] = fsVal(v[k], d + 1); }); return { mapValue: { fields: f } }; }
   return { stringValue: String(v).slice(0, 200000) };
 }
+/* ===== MCS#790 (ایڈمن 2 کا حصہ 2 §7، مالک کا حکم 13 دسمبر 2026): «یہ میرا کاروبار ہے» — کسی اور کے نمبر والا کارڈ اب فوراً اپنا نہیں بنتا؛
+   کلیم کی درخواست → Admin 1 / Admin 2 کی منظوری (نمبر ملنا صرف «ممکنہ میل» کا اشارہ) → منظوری پر نئی ملکیت کی چابی صرف کلیم کرنے والے کو؛
+   پرانے فون کی چابی ختم۔ ہر قدم کی تاریخ (hist)۔ اپنا نمبر = پرانا سیدھا راستہ (/pclaim) ویسا۔
+   /mcsclaim {act:'req'|'mine'|'ack', tok, ...}  ·  {act:'list'|'decide'} صرف Admin 1 (فائربیس ایڈمن یا dev سیشن) / Admin 2 (codev) ===== */
+async function handleMcsClaim(request, env) {
+  if (!env.MCS_STATS) return reply({ ok: false, reason: "not_ready" }, 503);
+  let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ ok: false, reason: "bad_json" }, 400); }
+  const S = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, " ").slice(0, n).trim();
+  const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+  const call = async (o) => (await stub.fetch("https://s/mcsclaim", { method: "POST", body: JSON.stringify(o) })).json();
+  const act = String(b.act || "");
+  let who = null;
+  if (b.tok) {
+    const th = await uaTokHash(String(b.tok).slice(0, 80));
+    const r = await (await stub.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "role", th }) })).json();
+    if (r && r.ok) who = { mobile: r.mobile, name: r.name || "", role: r.role };
+  }
+  if (act === "list" || act === "decide") {
+    const adm = await verifyFirebaseAdmin(request);
+    if (!adm && !(who && (who.role === "dev" || who.role === "codev"))) return reply({ ok: false, reason: "admin_only" }, 403);
+    if (act === "decide" && !adm && who.role !== "dev") return reply({ ok: false, reason: "admin1_only" }, 403);   /* آخری منظوری صرف Admin 1 (MCS کا پکا اصول) — Admin 2 فہرست دیکھ سکے */
+    const by = "Admin 1";
+    if (act === "list") return reply(await call({ act: "list" }));
+    return reply(await call({ act: "decide", id: S(b.id, 40), ok: !!b.ok, note: S(b.note, 300), by }));
+  }
+  if (!who) return reply({ ok: false, reason: "session" });
+  if (act === "mine") return reply(await call({ act: "mine", mob: who.mobile }));
+  if (act === "ack") return reply(await call({ act: "ack", mob: who.mobile, id: S(b.id, 40) }));
+  if (act === "req") {
+    const rec = S(b.rec, 80), col = ["services", "doctors"].includes(b.col) ? b.col : "", fid = S(b.fid, 64);
+    if (!/^p\d{10}_[A-Za-z0-9_-]{1,40}$/.test(rec) || !col || !/^[A-Za-z0-9_-]{4,64}$/.test(fid)) return reply({ ok: false, reason: "bad" }, 400);
+    return reply(await call({ act: "req", rec, col, fid, name: S(b.name, 80), note: S(b.note, 300), wa2: S(b.wa2, 20), mob: who.mobile, cname: who.name }));
+  }
+  return reply({ ok: false, reason: "bad_act" }, 400);
+}
 async function handleMcsEdit(request, env) {
   let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ ok: false, reason: "bad_json" }, 400); }
   const op = String(b.op || ""), col = String(b.col || "");
@@ -3796,14 +3881,14 @@ async function handleMcsEdit(request, env) {
   const id = String(b.id || "");
   if (op !== "create" && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
   if (op === "create" && id && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
-  let role = "", mobile = "", name = "";
-  if (await verifyFirebaseAdmin(request)) role = "dev";
+  let role = "", mobile = "", name = "", sid = "";
+  if (await verifyFirebaseAdmin(request)) { role = "dev"; sid = "MCS-001"; }
   else {
     const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : ""; if (!th || !env.MCS_STATS) return reply({ ok: false, reason: "session" });
     const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
     const r = await (await stub.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "role", th }) })).json();
     if (!r || !r.ok) return reply({ ok: false, reason: "session" });
-    role = r.role; mobile = r.mobile; name = r.name || "";
+    role = r.role; mobile = r.mobile; name = r.name || ""; sid = r.sid || "";
   }
   /* MCS#784 (مالک کا حکم): پورا اختیار صرف ایڈمن 1 / ایڈمن 2؛ ایجنٹ صرف نیا ریکارڈ بنا سکے (محفوظ ہونے کے بعد بدلنا / حذف نہیں — صرف اپنا کارڈ عام صارف کی طرح) */
   const priv = role === "dev" || role === "codev";
@@ -3825,6 +3910,9 @@ async function handleMcsEdit(request, env) {
     if (!priv && id) { const ex = await fetch(base + col + "/" + id + "?key=" + KEY); if (ex.ok) return reply({ ok: false, reason: "exists" }, 403); }   /* ایجنٹ پرانا ریکارڈ «create» کے نام سے نہ بدل سکے */
     if (!id) return reply({ ok: false, reason: "bad_id" }, 400);
     f2.addedBy = by;
+    /* MCS#790 (حصہ 2 §7): بنانے والا ≠ مالک — CreatedByAccountID ہمیشہ سرور خود لکھے؛ کسی اور کا ریکارڈ = Unclaimed (مالک کلیم کر کے منظوری سے) */
+    const recMob = String(fields.whatsapp || "").replace(/\D/g, "").slice(-10);
+    f2.cbyAid = sid || ""; f2.ownSt = recMob && mobile && recMob === String(mobile).slice(-10) ? "owned" : "unclaimed";
   }
   if (op === "upd") {
     if (!priv) { const o = await ownOf(); if (!o.ok) return reply({ ok: false, reason: "read_" + o.st }); if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); }
@@ -4551,7 +4639,8 @@ export default {
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
-    if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);   /* HD#387: 🛰️ AWACS → مالک کا فون */
+    if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);
+    if (new URL(request.url).pathname === "/mcsclaim" && request.method === "POST") return handleMcsClaim(request, env);   /* MCS#790: کاروبار کا کلیم — منظوری سے ملکیت */   /* HD#387: 🛰️ AWACS → مالک کا فون */
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
