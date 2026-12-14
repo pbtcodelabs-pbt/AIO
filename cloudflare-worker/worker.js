@@ -3913,6 +3913,7 @@ async function handleMcsEdit(request, env) {
     /* MCS#790 (حصہ 2 §7): بنانے والا ≠ مالک — CreatedByAccountID ہمیشہ سرور خود لکھے؛ کسی اور کا ریکارڈ = Unclaimed (مالک کلیم کر کے منظوری سے) */
     const recMob = String(fields.whatsapp || "").replace(/\D/g, "").slice(-10);
     f2.cbyAid = sid || ""; f2.ownSt = recMob && mobile && recMob === String(mobile).slice(-10) ? "owned" : "unclaimed";
+    if (["govOffices", "emergencyNumbers"].includes(String(fields.category || "")) || (fields.more && fields.more.ptype === "place")) f2.ownSt = "place";   /* MCS#791: Public Place کا کوئی مالک / کلیم نہیں */
   }
   if (op === "upd") {
     if (!priv) { const o = await ownOf(); if (!o.ok) return reply({ ok: false, reason: "read_" + o.st }); if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); }
