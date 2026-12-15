@@ -2135,7 +2135,7 @@ export class McsStats {
       const b = await request.json(), now = Date.now();
       if (b.act === "sub") {
         this.remKv("hdaw_cfg", JSON.stringify({ vpub: b.vpub, vd: b.vd, subs: b.subs, at: now }));
-        if (b.hello) await this.hdAwSend({ title: "🛰️ AWACS — اطلاع چالو ✅", body: "اب ہیلپ ڈیسک بند ہو تب بھی کسی ایپ میں خطرہ آتے ہی خبر اسی فون پر آئے گی", url: "./#/owner", tag: "awacs-hello", sticky: false });
+        if (b.hello) await this.hdAwSend({ title: "🛰️ AWC — اطلاع چالو ✅", body: "اب ہیلپ ڈیسک بند ہو تب بھی کسی ایپ میں خطرہ آتے ہی خبر اسی فون پر آئے گی", url: "./#/owner", tag: "awacs-hello", sticky: false });
         return Response.json({ ok: true, n: b.subs.length });
       }
       if (b.act === "alert") {
@@ -2146,7 +2146,7 @@ export class McsStats {
         if (rl.last[b.app] && now - rl.last[b.app] < 120e3) return Response.json({ ok: false, reason: "wait" });
         rl.n++; rl.last[b.app] = now; this.remKv("hdaw_rl", JSON.stringify(rl));
         const K = { bill: "🧾 بل رکا", data: "🩺 ڈیٹا جانچ", box: "📦 ڈبہ بھر رہا ہے", alert: "⚠️ خرابی کا پیغام", hidden: "🐞 اندر کی غلطی", crash: "🔴 کریش" };
-        const sent = await this.hdAwSend({ title: "🛰️ AWACS — " + (HDAW_APPS[b.app] || b.app) + " · " + (K[b.kind] || K.crash) + (b.no ? " #" + b.no : ""), body: b.ur || "نئی خودکار خبر — ہیلپ ڈیسک میں دیکھیں", url: "./#/owner", tag: "awacs-" + b.app, sticky: true, vib: [300, 120, 300, 120, 600] });
+        const sent = await this.hdAwSend({ title: "🛰️ AWC — " + (HDAW_APPS[b.app] || b.app) + " · " + (K[b.kind] || K.crash) + (b.no ? " #" + b.no : ""), body: b.ur || "نئی خودکار خبر — ہیلپ ڈیسک میں دیکھیں", url: "./#/owner", tag: "awacs-" + b.app, sticky: true, vib: [300, 120, 300, 120, 600] });
         return Response.json({ ok: sent > 0, sent });
       }
       return Response.json({ ok: false, reason: "act" }, { status: 400 });
