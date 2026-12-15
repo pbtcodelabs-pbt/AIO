@@ -24,6 +24,7 @@
 - **سرور `cloudflare-worker/worker.js`** (aio-pos-verify — AIO، FFPOS، MCS، MCS Agent، سبزی منڈی / Direct کے کوڈ `/smcode`): main میں جاتے ہی `deploy-worker.yml` خود Deploy؛ ایڈمن والے op ہمیشہ `verifyFirebaseAdmin`؛ جانچ `node:sqlite` سے `McsStats`۔ تفصیل `HISTORY.md` میں (`/fin2`، `/mcsauth`، `/pcode`، `/adreq`…)۔
 
 ## 🟥 AIO کے پکے اصول
+- **🆓 مفت پلان (AIO#307، مالک کا حکم):** ٹرائل کے بعد روزانہ 10 بل مفت (سب فون مل کر، رات 12 بجے صفر)؛ ڈیٹا / پرانے بل / رپورٹ / بیک اپ کبھی بند نہیں — صرف نیا بل رکتا ہے؛ مفت بلوں کے نیچے «Printed by AIO POS»۔ «ایک مہینہ مفت» والا ریفرل نہیں۔
 - **سبسکرپشن صرف Google Play** (AIO1611MO211): اکاؤنٹ سائن اِن / «تفصیل ڈویلپر کو» / کوڈ منگوانا دوبارہ نہ لگائیں؛ قیمت / ادائیگی / واٹس ایپ سبسکرپشن کے لیے نہیں — مدد Help Desk + Gmail۔
 - **فونٹ / رنگ پکے:** صرف Arial Narrow (Roboto Condensed)، فون پر موجودہ تھیم؛ فونٹ / تھیم کا انتخاب دوبارہ نہیں۔ ہوم ہمیشہ 100٪ زوم۔
 - **ڈیٹا کبھی ضائع نہ ہو:** `saveToStorage` / `loadFromStorage` (LZ، حصے، IndexedDB `store_v1`) — کلیدیں نہ بدلیں؛ ملٹی ڈیوائس سنک تین طرفہ (`syncNow`، `SYNC_DELTA_KEYS`، `__v3_` ڈبے) — بدلیں تو نقلی Firestore کے ساتھ کئی فون والی جانچ (`stress*.js`)۔
