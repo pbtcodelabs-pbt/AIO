@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#306</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#307</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3952,6 +3952,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <h2 style="cursor:default; user-select:none;">🔒 Subscription Required</h2>
     <p id="subGateStatus" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
     <button class="subOnly" onclick="openPackagePlansModal()" style="margin-top:6px;">🎟️ View Subscription Plans</button>
+    <button id="subGateFreeBtn" onclick="aioFreeEnter()" style="display:none; margin-top:10px; background:#ecfdf5; color:#166534; border:1.5px solid #86efac; font-weight:800;">✅ Continue with Free plan — 10 bills a day</button>
     <button class="linkedOnly" onclick="leaveShop()" style="display:none; margin-top:10px; background:#fee2e2; color:#b91c1c;">Leave this shop</button>
   </div>
 </div>
@@ -3979,7 +3980,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#306</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#307</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -4132,6 +4133,10 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
 
       <!-- ---------- 📅 SUBSCRIPTION BOXES — تین الگ خوبصورت ڈبے، ایک ہی لائن میں ---------- -->
       <!-- ---------- ⏳ Trial کاؤنٹ ڈاؤن پٹی — 3 دن سے کم رہ جائیں تو سرخ اور گھنٹے/منٹ/سیکنڈ کا لائیو ٹائمر ---------- -->
+      <div id="aioFreeStrip" style="display:none; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 10px; padding:10px 12px; border-radius:12px; background:#eff6ff; border:1.5px solid #93c5fd; color:#1e3a8a;">
+        <div style="min-width:0;"><div id="afsTitle" style="font-size:13.5px; font-weight:800; line-height:1.3;"></div><div style="font-size:11.5px; font-weight:600; opacity:.85; line-height:1.3; margin-top:2px;">Free plan · resets every night at 12:00 · subscribe for unlimited bills</div></div>
+        <button type="button" onclick="openPackagePlansModal()" style="flex:0 0 auto; border:none; border-radius:10px; padding:9px 13px; font-size:12.5px; font-weight:800; cursor:pointer; background:#2563eb; color:#fff; width:auto; margin:0;">Subscribe</button>
+      </div>
       <div id="trialCountdownStrip">
         <div class="tcsMain"><span id="tcsIcon">🎁</span><div><div id="tcsTitle"></div><div id="tcsSub"></div></div></div>
         <button type="button" onclick="openPackagePlansModal()">Subscribe</button>
@@ -9933,6 +9938,19 @@ function disableDeveloperUnlock(){
   try{ renderSubscriptionBanner(); }catch(e){}
 }
 
+/* AIO#307 (مالک کا حکم، 15 دسمبر 2026): 7 دن کا ٹرائل ختم ہونے کے بعد «Free plan» — روزانہ 10 نئے بل مفت (سب جڑے فون مل کر، رات 12 بجے پھر صفر)؛
+   باقی ایپ (پرانے بل، رپورٹ، بیک اپ، پرنٹ) کھلی؛ مفت پلان میں ہر بل / رسید کے نیچے «Printed by AIO POS»۔ isSubscriptionActive ویسا ہی (سنک / پیکج اسی پر)۔ */
+const AIO_FREE_BILLS_PER_DAY = 10;
+function aioFreeTier(){
+  try{
+    if(isSubscriptionActive()) return false;
+    if(AppState.settings.needsFirstEnter === true) return false;
+    return isLinkedDevice() || !!AppState.settings.subscriptionExpiry;   /* ٹرائل / خریداری ایک بار ہو چکی ہو */
+  }catch(e){ return false; }
+}
+function aioCanEnter(){ return isSubscriptionActive() || aioFreeTier(); }
+function aioFreeUsedToday(){ try{ const t = localDateStr(new Date()); return (invoicesData || []).filter(inv => invLocalDate(inv) === t).length; }catch(e){ return 0; } }
+function aioFreeLeft(){ return Math.max(0, AIO_FREE_BILLS_PER_DAY - aioFreeUsedToday()); }
 function isSubscriptionActive(){
   if(AppState.settings.developerUnlock) return true; // ---------- AIO910FR008: Developer Console سے کھلا فون — کبھی ختم نہیں ----------
   if(isLinkedDevice()) return linkedShopActive(); // AIO2710TU112: جڑا فون صرف مالک کی سبسکرپشن پر — اپنا ٹرائل/خریداری نہیں
@@ -11274,7 +11292,7 @@ function applyLoginMode(){
   ls.classList.remove('loginQuick','loginExpired');
   const heading = document.getElementById('loginHeading');
   const trialBtn = document.getElementById('loginTrialBtn');
-  if(!isSubscriptionActive()){
+  if(!aioCanEnter()){
     ls.classList.add('loginExpired');
     if(heading) heading.textContent = 'AIO POS';
     if(trialBtn){
@@ -11424,6 +11442,9 @@ async function setupLoginScreen(){
       statusEl.textContent = isLifetimeLicense() ? '♾️ Lifetime License — never expires' : AppState.settings.isOnFreeTrial
         ? `🎁 Free Trial — ${days} day${days===1?'':'s'} remaining` // پرانے 14 دن والے اور نئے 7 دن والے دونوں کے لیے درست
         : `✅ Subscribed — ${days} day${days===1?'':'s'} remaining`;
+    } else if(aioFreeTier()){   /* AIO#307: مفت پلان */
+      statusEl.className = 'subscribedBadge';
+      statusEl.textContent = `🆓 Free plan — ${aioFreeLeft()} of ${AIO_FREE_BILLS_PER_DAY} free bills left today`;
     } else {
       statusEl.className = 'trialEndedBadge';
       statusEl.innerHTML = `<div style="font-size:20px; font-weight:900;">🔒 Subscription Required</div><div style="font-size:12.5px; font-weight:700; margin-top:5px;">${AppState.settings.isOnFreeTrial ? 'Your free trial has ended.' : 'Your subscription has ended.'} Select a plan to continue.</div>`;
@@ -11868,7 +11889,7 @@ function finishLogin(user, forceRemember){
   // ---------- سبسکرپشن فعال نہ ہو تو ایپ نہیں کھلے گی، فعال سازی صفحہ دکھایا جائے گا ----------
   // (getOrCreateDeviceUID یہاں پہلے چلانا ضروری ہے — بالکل نئے ڈیوائس پر یہی 7 دن کا مفت ٹرائل شروع کرتا ہے)
   getOrCreateDeviceUID();
-  if(!isSubscriptionActive()){
+  if(!aioCanEnter()){
     showSubscriptionGate();
     return;
   }
@@ -11969,7 +11990,7 @@ function tryAutoLogin(){
   // ---------- AIO610TU027: بالکل نئی انسٹالیشن پر پہلی بار لاگ ان صفحہ (7 دن ٹرائل + Enter) لازماً نظر آئے ----------
   if(AppState.settings.needsFirstEnter === true) return false;
   // ---------- AIO610TU027: ٹرائل/سبسکرپشن ختم ہو تو اندر نہیں جانے دینا — لاگ ان صفحے پر "Subscription Required" نظر آئے ----------
-  if(!isSubscriptionActive()) return false;
+  if(!aioCanEnter()) return false;
   // ---------- PIN Lock بند ہو تو سیدھا واحد Admin یوزر کے طور پر داخل کریں — کوئی PIN نہیں مانگا جائے گا۔
   // یہ صرف سنگل یوزر (بغیر Salesman/staff) کے لیے محفوظ ہے — Settings میں واضح انتباہ کے بعد ہی بند ہوتا ہے ----------
   if(!isPinGateNeeded()){
@@ -11977,7 +11998,7 @@ function tryAutoLogin(){
     if(adminUser){
       applyRole(adminUser.role, adminUser.name);
       document.getElementById('loginScreen').style.display = 'none';
-      if(!isSubscriptionActive()){
+      if(!aioCanEnter()){
         showSubscriptionGate();
         return true;
       }
@@ -12001,7 +12022,7 @@ function tryAutoLogin(){
   document.getElementById('loginScreen').style.display = 'none';
 
   // ---------- سبسکرپشن فعال نہ ہو تو ایپ نہیں کھلے گی، فعال سازی صفحہ دکھایا جائے گا ----------
-  if(!isSubscriptionActive()){
+  if(!aioCanEnter()){
     showSubscriptionGate();
     return true;
   }
@@ -36417,9 +36438,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#306'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#307'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'Smarter care: problem alerts now reach our support team with a clear description, so fixes come faster';
+  const UPDATE_NOTE = 'New Free plan: after the 7-day trial you can still make 10 bills every day for free — subscribe anytime for unlimited bills';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40639,6 +40660,54 @@ html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
     document.body.appendChild(d);
   }
   window.addEventListener('load', function(){ setTimeout(show, 9000); setInterval(show, 20000); });
+})();
+</script>
+<script id="aioFree307">
+/* AIO#307 (مالک کا حکم): مفت پلان — روزانہ 10 بل؛ دسویں کے بعد نیا بل نہیں (ترمیم، پرانے بل، رپورٹ، پرنٹ سب کھلے)؛ مفت پلان میں فوٹر «Printed by AIO POS» */
+(function(){
+  function toast(m){ try{ showNavToast(m); }catch(e){} }
+  function limitHit(){
+    var msg = "Today's " + AIO_FREE_BILLS_PER_DAY + " free bills are used.\n\nSubscribe now for unlimited bills?\n\nOK = View plans\nCancel = continue tomorrow (your " + AIO_FREE_BILLS_PER_DAY + " free bills refresh at 12:00 midnight)";
+    if(confirm(msg)){ try{ openPackagePlansModal(); }catch(e){} }
+  }
+  function after(n0){ setTimeout(function(){ var n1 = aioFreeUsedToday(); if(n1 > n0){ var left = Math.max(0, AIO_FREE_BILLS_PER_DAY - n1);
+    toast(left > 0 ? ('🆓 Free plan: ' + left + ' of ' + AIO_FREE_BILLS_PER_DAY + ' free bills left today') : ("🆓 That was today's last free bill — subscribe for unlimited bills")); paint(); } }, 400); }
+  function wrap(name, isNew){
+    var f = window[name]; if(typeof f !== 'function' || f.__free307) return;
+    var w = function(){
+      if(aioFreeTier() && isNew()){ if(aioFreeUsedToday() >= AIO_FREE_BILLS_PER_DAY){ limitHit(); return; } var n0 = aioFreeUsedToday(); var r = f.apply(this, arguments); after(n0); return r; }
+      return f.apply(this, arguments);
+    };
+    w.__free307 = 1; window[name] = w;
+    try{ if(name === 'finalizeInvoice') finalizeInvoice = w; else if(name === 'approvePendingBill') approvePendingBill = w; }catch(e){}
+  }
+  wrap('finalizeInvoice', function(){ try{ return !editingInvoice(); }catch(e){ return true; } });
+  wrap('approvePendingBill', function(){ return true; });
+  /* مفت پلان میں ہر بل / رسید / پیغام کے نیچے */
+  var FREE_LINE = 'Printed by AIO POS (Google Play)';
+  if(typeof customFooterLines === 'function'){
+    var _cfl = customFooterLines;
+    customFooterLines = window.customFooterLines = function(){
+      var c = _cfl(); if(!aioFreeTier()) return c;
+      var base = c.length ? c.slice(0, 3) : [bizFootName(), bizFootPhone() ? '📞 ' + bizFootPhone() : ''].filter(Boolean);
+      return base.concat(['🧾 ' + FREE_LINE]);
+    };
+  }
+  function paint(){
+    var el = document.getElementById('aioFreeStrip'); if(!el) return;
+    var on = false; try{ on = aioFreeTier() && !!AppState.currentUser; }catch(e){}
+    el.style.display = on ? 'flex' : 'none'; if(!on) return;
+    var left = aioFreeLeft(), t = document.getElementById('afsTitle');
+    var v = left > 0 ? ('🆓 ' + left + ' of ' + AIO_FREE_BILLS_PER_DAY + ' free bills left today') : "🆓 Today's free bills are used — more tomorrow";
+    if(t && t.textContent !== v) t.textContent = v;
+  }
+  window.aioFreeEnter = function(){ try{ document.getElementById('subscriptionGateScreen').style.display = 'none'; document.getElementById('app').style.display = 'grid'; goTo('home'); paint(); }catch(e){} };
+  try{ var _g = showSubscriptionGate; showSubscriptionGate = window.showSubscriptionGate = function(){ var r = _g.apply(this, arguments); try{ var b = document.getElementById('subGateFreeBtn'); if(b) b.style.display = aioFreeTier() ? 'block' : 'none'; }catch(e){} return r; }; }catch(e){}
+  /* روزانہ ایک بار بتائیں کہ ٹرائل ختم — مفت پلان چل رہا ہے */
+  function hello(){ try{ if(!aioFreeTier() || !AppState.currentUser) return; var d = new Date().toDateString(); if(localStorage.getItem('aioFreeHello') === d) return; localStorage.setItem('aioFreeHello', d);
+    toast('🆓 Free plan: ' + AIO_FREE_BILLS_PER_DAY + ' free bills every day. Subscribe anytime for unlimited bills.'); }catch(e){} }
+  setInterval(function(){ paint(); hello(); }, 5000);
+  setTimeout(function(){ paint(); hello(); }, 1500);
 })();
 </script>
 </body>
