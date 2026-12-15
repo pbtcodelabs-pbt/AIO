@@ -3765,7 +3765,7 @@ async function webPushSend(sub, payload, V) {
    sub   — صرف ہیلپ ڈیسک کا مالک (pbt-help-desk فائربیس ٹوکن): ہیلپ ڈیسک والی VAPID جوڑی + مالک کے فون کی رکنیتیں
    alert — ہیلپ ڈیسک کا crash.html (کسی بھی ایپ سے AWACS خبر بنتے ہی): ایپ، قسم، نمبر، اردو جملہ — گاہک کا نام / فون نہیں؛
            حد: ایک ایپ کی 2 منٹ میں ایک اطلاع، دن کی 40 (غلط استعمال سے مالک کا فون نہ بھرے) ===== */
-const HDAW_APPS = { FM: "فروٹ منڈی", SM: "سبزی منڈی", AIO: "AIO POS", "AIO-POS-DIRECT": "AIO Direct", MCS: "My City Shines", HD: "Help Desk" };
+const HDAW_APPS = { FM: "فروٹ منڈی", SM: "سبزی منڈی", AIO: "AIO POS", "AIO-POS-DIRECT": "AIO Direct", MCS: "My City Shines", DG: "جی جی کھاتہ بک", DDL: "دودھ ڈائری", "Hifz-progress": "مدرسہ", "hafiz-musab-app": "حفظ پرو", MA: "مکتبہ", MS: "میڈیسن ریکارڈ", "Stylish-listing-": "سامان لسٹ", MT: "میٹر ٹریکر", "PBT-Portal": "MCS Agent پورٹل", PalmEarn: "پام ارن", "urdu-fonts-studio": "اردو فونٹس اسٹوڈیو", HD: "Help Desk" };
 async function handleHdAw(request, env) {
   if (!env.MCS_STATS) return reply({ ok: false, reason: "not_ready" }, 503);
   let b = {}; try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: "bad_json" }, 400); }
