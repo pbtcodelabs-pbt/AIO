@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#307</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#308</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3980,7 +3980,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#307</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#308</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36438,9 +36438,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#307'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#308'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'New Free plan: after the 7-day trial you can still make 10 bills every day for free — subscribe anytime for unlimited bills';
+  const UPDATE_NOTE = 'New on Home: More apps by PBT CodeLabs — see our other apps and get them from Google Play';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40710,6 +40710,45 @@ html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
   setTimeout(function(){ paint(); hello(); }, 1500);
 })();
 </script>
+<script id="pbtMore_AIO308">
+/* AIO308 (مالک کا حکم، 15 دسمبر 2026): «More apps by PBT CodeLabs» — صرف پکے لنک: Play والی ایپس کا Google Play لنک، باقی کا الگ پتہ (APK نہیں — Play پالیسی)؛
+   فروٹ منڈی (صدام) کبھی نہیں۔ فہرست = نیچے APPS؛ ایپ خود فہرست میں نہیں۔ */
+(function(){
+  var APPS = [{"id": "MCS", "ic": "🌟", "n": "My City Shines", "d": "Your city's businesses, services & public places", "f": "🆓 Free to download & use", "u": "https://play.google.com/store/apps/details?id=com.pbtcodelabs.mycityshines", "play": 1}, {"id": "HFZ", "ic": "📖", "n": "Hifz Pro", "d": "Quran Hifz tracker for students & teachers", "f": "🆓 100% free", "u": "https://play.google.com/store/apps/details?id=io.github.pbtcodelabs_pbt.twa", "play": 1}, {"id": "SM", "ic": "🥬", "n": "Sabzi Mandi", "d": "Billing & khata for vegetable-market traders", "f": "🌐 Opens in your browser", "u": "https://pbt-sabzi-mandi.pages.dev/", "play": 0}], MOUNTS = [["#aioFreeStrip", "beforebegin"]];
+  function card(a){ return '<div class="pmA"><div class="pmI">'+a.ic+'</div><div class="pmT"><b>'+a.n+'</b><small>'+a.d+'</small><em>'+a.f+'</em></div><a class="pmG'+(a.play?'':' w')+'" href="'+a.u+'" target="_blank" rel="noopener">'+(a.play?'▶️ Google Play':'🌐 Open')+'</a></div>'; }
+  window.pbtMoreOpen = function(){
+    var o = document.getElementById('pbtMoreOv');
+    if(!o){ o = document.createElement('div'); o.id = 'pbtMoreOv'; o.setAttribute('data-noen',''); o.setAttribute('dir','ltr');
+      o.innerHTML = '<div class="pmBox"><div class="pmH"><b>📱 More apps by PBT CodeLabs</b><button type="button" aria-label="Close" onclick="pbtMoreClose()">✖</button></div>' + APPS.map(card).join('') + '</div>';
+      o.addEventListener('click', function(e){ if(e.target === o) pbtMoreClose(); }); document.body.appendChild(o); }
+    o.classList.add('on');
+  };
+  window.pbtMoreClose = function(){ var o = document.getElementById('pbtMoreOv'); if(o) o.classList.remove('on'); };
+  function mount(){
+    if(document.getElementById('pbtMoreBtn')) return;
+    for(var i = 0; i < MOUNTS.length; i++){ var t = document.querySelector(MOUNTS[i][0]); if(!t) continue;
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'pbtMoreBtn'; b.setAttribute('data-noen',''); b.setAttribute('dir','ltr'); b.onclick = pbtMoreOpen;
+      b.innerHTML = '<span class="pmBi">📱</span><span class="pmBt"><b>More apps by PBT CodeLabs</b><small>See our other apps</small></span><span class="pmBc">›</span>';
+      t.insertAdjacentElement(MOUNTS[i][1], b); return; }
+  }
+  setInterval(mount, 1500); if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+</script>
+<style id="pbtMoreCss_AIO308">
+#pbtMoreBtn{display:flex;align-items:center;gap:10px;width:calc(100% - 0px);box-sizing:border-box;margin:8px 0;padding:10px 14px;border-radius:14px;border:1.5px solid #c7d2fe;background:linear-gradient(135deg,#eef2ff,#e0e7ff);color:#1e1b4b;cursor:pointer;text-align:left;font-family:'Segoe UI',Selawik,Arial,sans-serif}
+#pbtMoreBtn .pmBi{font-size:24px;flex:0 0 auto}#pbtMoreBtn .pmBt{flex:1;min-width:0;display:flex;flex-direction:column}
+#pbtMoreBtn .pmBt b{font-size:15px;font-weight:800}#pbtMoreBtn .pmBt small{font-size:12px;opacity:.8}#pbtMoreBtn .pmBc{font-size:24px;font-weight:800;color:#4338ca}
+#pbtMoreOv{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center}
+#pbtMoreOv.on{display:flex}
+#pbtMoreOv .pmBox{width:100%;max-width:480px;max-height:85vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;padding:14px 14px 22px;box-sizing:border-box;font-family:'Segoe UI',Selawik,Arial,sans-serif;color:#0f172a}
+#pbtMoreOv .pmH{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#pbtMoreOv .pmH b{font-size:17px}
+#pbtMoreOv .pmH button{border:0;background:#f1f5f9;border-radius:10px;width:36px;height:36px;font-size:15px;cursor:pointer}
+#pbtMoreOv .pmA{display:flex;align-items:center;gap:10px;padding:10px;border:1.5px solid #e2e8f0;border-radius:14px;margin-top:8px}
+#pbtMoreOv .pmI{font-size:30px;flex:0 0 auto}#pbtMoreOv .pmT{flex:1;min-width:0;display:flex;flex-direction:column}
+#pbtMoreOv .pmT b{font-size:15px}#pbtMoreOv .pmT small{font-size:12px;color:#475569}#pbtMoreOv .pmT em{font-style:normal;font-size:12px;font-weight:700;color:#15803d;margin-top:2px}
+#pbtMoreOv .pmG{flex:0 0 auto;padding:9px 10px;border-radius:10px;background:#16a34a;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
+#pbtMoreOv .pmG.w{background:#2563eb}
+</style>
 </body>
 
 </html>

@@ -266,3 +266,5 @@
 - AIO#306 (13 دسمبر 2026، مالک کا حکم — AWACS): ہر خبر کے ساتھ صاف اردو جملہ (`ur` → ہیلپ ڈیسک میں 📝)؛ رکا بل (FM/SM) کی خبر کے ساتھ اسکرین کی تصویر (`shot: true`، HD#384 widget)۔
 - HD#387 (13 دسمبر 2026، مالک کا حکم): ورکر `/hdaw` — 🛰️ AWACS خبر بنتے ہی مالک کے فون پر Web Push (ہیلپ ڈیسک کی اپنی VAPID جوڑی، `hdaw_cfg`، `hdAwSend`)؛ `sub` صرف مالک کا ٹوکن، `alert` crash.html سے؛ حد ایک ایپ 2 منٹ / دن 40۔
 - AIO#307 — 🆓 مفت پلان (مالک کا حکم، 15 دسمبر 2026): 7 دن ٹرائل کے بعد ایپ بند نہیں — روزانہ 10 نئے بل مفت (`aioFreeTier` / `aioCanEnter` / `aioFreeUsedToday` = آج کے سب بل، جڑے فون ملا کر؛ رات 12 بجے نیا دن)؛ دسویں کے بعد `finalizeInvoice` / `approvePendingBill` پر «پلان دیکھیں / کل»؛ ترمیم، پرانے بل، رپورٹ، بیک اپ کھلے؛ مفت پلان میں ہر فوٹر کے نیچے «🧾 Printed by AIO POS (Google Play)» (`customFooterLines` لپیٹا)؛ ہوم پر نیلی پٹی `#aioFreeStrip`۔ ریفرل میں «ایک مہینہ مفت» مالک کو پسند نہیں — نہ لگائیں۔
+
+- AIO#308 — ہوم پر «More apps by PBT CodeLabs» (MCS، Hifz Pro — Play لنک؛ سبزی منڈی ویب لنک)
