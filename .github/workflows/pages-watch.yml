@@ -31,7 +31,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          APPS="pbtcodelabs-pbt/MCS:pbt-mycityshines pbtcodelabs-pbt/AIO:pbt-aio-pos pbtcodelabs-pbt/sm:pbt-sabzi-mandi"
+          APPS="pbtcodelabs-pbt/MCS:pbt-mycityshines pbtcodelabs-pbt/AIO:pbt-aio-pos pbtcodelabs-pbt/sm:pbt-sabzi-mandi pbtcodelabs-pbt/MA:pbt-maktaba"
           declare -A DONE
           live() {
             curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$1" \
