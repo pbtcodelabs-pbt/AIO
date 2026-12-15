@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#309</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#310</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3980,7 +3980,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#309</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#310</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -10081,7 +10081,7 @@ function maybeShowTrialReminder(daysLeft){
   } else {
     document.getElementById('trialUrgentTitle').textContent = `You're on a Free Trial — ${daysLeft} day${daysLeft===1?'':'s'} left`;
     document.getElementById('trialUrgentBody').textContent =
-      'If you subscribe, your remaining trial days are added to your subscription as a free gift.';
+      'After the trial the app never stops: 10 free bills every day, forever. If you subscribe, your remaining trial days are added to your subscription as a free gift.';
     if(icon) icon.textContent = '🎁';
     if(iconWrap){ iconWrap.style.background = '#dcfce7'; iconWrap.style.color = 'var(--success)'; }
     if(subBtn) subBtn.style.background = 'linear-gradient(155deg,#16a34a,#166534)';
@@ -10855,7 +10855,8 @@ const APP_POSTER = {
   name: 'AIO POS',
   subtitle: 'BILLING • STOCK • UDHAAR • PROFIT',
   tagline: 'دکان کا مکمل حساب — ایک ہی ایپ میں',
-  badge: '7 دن بالکل مفت ٹرائل',
+  badge: '7 دن ٹرائل + روزانہ 10 بل ہمیشہ مفت',
+  free: 'ٹرائل کے بعد بھی ایپ بند نہیں — روزانہ 10 بل ہمیشہ مفت (رات 12 بجے نئے 10)؛ پرانا ڈیٹا، رپورٹ اور بیک اپ ہمیشہ کھلے',   // AIO#310 (مالک کا حکم)
   benefits: [
     'سیکنڈوں میں بل بنائیں — پرنٹ یا واٹس ایپ پر بھیجیں',
     'بارکوڈ اسکین سے فوری سیل، ہر چیز کا اسٹاک خودکار',
@@ -11155,6 +11156,7 @@ function appPosterCaption(){
   return [
     `🌟 *${P.name}* — ${P.tagline}`,
     P.badge ? `🎁 ${P.badge}` : '',
+    P.free ? `🆓 ${P.free}` : '',
     '',
     '✅ *ڈاؤن لوڈ کرنے کے فائدے:*',
     ...P.benefits.map(b=>'✔️ ' + b),
@@ -11200,7 +11202,7 @@ function buildSenderInfoBlock(){
     if(isSubscriptionActive()){
       const d = daysLeftInSubscription();
       lines.push(isLifetimeLicense() ? `♾️ Status: Lifetime License` : s.isOnFreeTrial
-        ? `🎁 Status: Free trial — ${d} day${d === 1 ? '' : 's'} left`
+        ? `🎁 Status: Free trial — ${d} day${d === 1 ? '' : 's'} left (then 10 free bills every day)`
         : `✅ Status: Subscribed — ${d} day${d === 1 ? '' : 's'} left (till ${formatDateDMY(s.subscriptionExpiry)})`);
     } else {
       lines.push(`⛔ Status: Trial/subscription ended`);
@@ -11383,7 +11385,7 @@ function renderSubStatusStrip(){
     cls = ms < TRIAL_SERIOUS_MS ? 'urgent' : 'trial';
     text = ms < TRIAL_SERIOUS_MS
       ? `⏳ Free Trial ends in ${fmtCountdown(ms)} — subscribe now to continue`
-      : `🎁 Free Trial · ${days} day${days===1?'':'s'} left (till ${till}) · subscribe now, unused trial days are added free`;
+      : `🎁 Free Trial · ${days} day${days===1?'':'s'} left (till ${till}) · then 10 free bills every day, forever · subscribe now, unused trial days are added free`;
   } else {
     cls = days <= 3 ? 'urgent' : (days <= 7 ? 'warn' : '');
     btnText = 'Renew';
@@ -32180,6 +32182,7 @@ function sharePackagePlansTextWhatsApp(){
     `📦 *AIO POS — Subscription Plans*\n\n` +
     lines.join('\n') + `\n\n` +
     `✅ First 7 days free trial.\n` +
+    `🆓 After the trial the app never stops — 10 free bills EVERY day, forever (old data, reports & backup always open).\n` +
     `🔄 3/6/12-month plans renew automatically; you can cancel anytime from Google Play.\n` +
     `♾️ Lifetime is a one-time payment — no renewal.\n` +
     `💳 Payment is made through Google Play. Tax may be added separately by Google.\n\n` +
@@ -36438,9 +36441,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#309'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#310'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = 'More apps by PBT CodeLabs now shows only business apps — My City Shines and Sabzi Mandi';
+  const UPDATE_NOTE = '🆓 The 10 free bills every day plan is now shown everywhere — share message, poster and trial screens';
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
