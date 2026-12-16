@@ -271,3 +271,4 @@
 
 - AIO#309 — مالک کا حکم: More apps میں Hifz Pro نہیں (کاروباری ایپ) — صرف MCS اور سبزی منڈی
 - AIO#310 (مالک کا حکم، 16 دسمبر 2026): «روزانہ 10 بل ہمیشہ مفت» کا اعلان ہر جگہ — APP_POSTER badge + نئی لائن `free` (شیئر پیغام)، پلان شیئر پیغام، ٹرائل پٹی / ٹرائل یاد دہانی / اسٹیٹس۔ نظام خود AIO#307 والا (`aioFreeTier`)۔
+- AIO#311 (16 دسمبر 2026، مالک کا حکم — ہیلپ ڈیسک #699، «اپنے سرور پر کسی کا ڈیٹا نہیں، ہر بندے کے موبائل میں دو جگہ»): `#aioBkGuard294` کا «Connect Google Drive Backup?» اب Drive نہ جڑنے تک ہر گھنٹے (پہلے 3 دن؛ بٹن «Remind me in 1 hour»)؛ `aioPhoneFile311` — پیلی پٹی (`aioBkBarTap`) اور «Connect Now» پر Drive کے ساتھ دن میں ایک بار فون کے Downloads میں فائل (`exportBackupData`، کلید `<prefix>phonefile`)۔ شام 5 بجے کی «Today's work is not backed up» پٹی پہلے سے۔
