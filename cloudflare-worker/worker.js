@@ -3636,6 +3636,15 @@ async function handlePlayRel(request, env) {
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
   const H = { Authorization: "Bearer " + tok };
   if (act === "report") return reply(await playReport(env, pkg, H, b));   /* HD#405 */
+  /* HD#405 (مالک کا حکم): ریویو کا جواب ہیلپ ڈیسک سے — Play Console کے «Ratings and reviews» اور اسٹور پیج دونوں پر وہی جواب (گوگل کی حد 350 حروف) */
+  if (act === "review_reply") {
+    const rid = String(b.reviewId || ""), txt = String(b.text || "").trim();
+    if (!/^[A-Za-z0-9_\-:.]{6,200}$/.test(rid) || !txt || txt.length > 350) return reply({ ok: false, reason: "bad_reply" }, 400);
+    const r = await fetch(base + "/reviews/" + encodeURIComponent(rid) + ":reply", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ replyText: txt }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return reply({ ok: false, reason: (r.status === 403 || r.status === 401) ? "no_permission" : "http " + r.status, msg: String((j.error && j.error.message) || "").slice(0, 200) });
+    return reply({ ok: true, reply: (j.result && j.result.replyText) || txt, at: Date.now() });
+  }
   const g = async (url, opt) => { const r = await fetch(url, opt); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status, body: j }); return j; };
   const JH = Object.assign({ "Content-Type": "application/json" }, H);
   const commit = async (id) => {
