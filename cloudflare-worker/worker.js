@@ -3568,6 +3568,32 @@ async function prUnzipFirst(buf) {
 }
 const prNum = (v) => { const n = parseFloat(String(v || "").replace(/,/g, "")); return isFinite(n) ? n : 0; };
 const prCol = (o, ...names) => { for (const n of names) { const k = Object.keys(o).find((x) => x === n || x.startsWith(n)); if (k) return o[k]; } return ""; };
+/* HD#407 (مالک کا حکم، 16 دسمبر 2026): «📥 پرانے سب ریویو» — بالٹی کی ماہانہ فائلیں reviews/reviews_<پیکج>_<YYYYMM>.csv (شروع سے آج تک،
+   بغیر تحریر والے ستارے اور پرانے جواب بھی)؛ API والے 7 دن کی حد نہیں۔ reviewId «Review Link» سے — اسی سے جواب ممکن۔ صرف بٹن دبانے پر۔ */
+async function playReviewsOld(env, pkg, b) {
+  const bucket = String(b.bucket || "").replace(/^gs:\/\//, "").replace(/\/.*$/, "");
+  if (!/^pubsite_prod_[a-z0-9_]{4,60}$/.test(bucket)) return { ok: false, reason: "no_bucket" };
+  let st; try { st = { Authorization: "Bearer " + (await getAccessToken(env, "https://www.googleapis.com/auth/devstorage.read_only")) }; } catch (e) { return { ok: false, reason: "token" }; }
+  const pre = "reviews/reviews_" + pkg + "_";
+  const lr = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o?prefix=" + encodeURIComponent(pre) + "&fields=items(name)&maxResults=500", { headers: st });
+  if (lr.status === 403 || lr.status === 401) return { ok: false, reason: "no_permission" };
+  if (!lr.ok) return { ok: false, reason: "http " + lr.status };
+  const names = (((await lr.json().catch(() => ({}))).items) || []).map((x) => x.name).filter((n) => /_\d{6}\.csv$/.test(n)).sort().reverse().slice(0, 40);
+  const out = [], seen = new Set(); let files = 0;
+  for (const n of names) {
+    const r = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o/" + encodeURIComponent(n) + "?alt=media", { headers: st });
+    if (!r.ok) continue; files++;
+    for (const o of prCsv(prU16(await r.arrayBuffer()))) {
+      const link = prCol(o, "review link"), m = link.match(/review_?id=([^&#\s]+)/i);
+      const at = Number(prCol(o, "review last update millis", "review submit millis")) || Date.parse(prCol(o, "review last update date", "review submit date")) || 0;
+      const id = m ? decodeURIComponent(m[1]) : "csv:" + (prCol(o, "review submit millis") || at) + ":" + prCol(o, "device");
+      if (seen.has(id)) continue; seen.add(id);
+      const title = prCol(o, "review title"), text = prCol(o, "review text");
+      out.push({ id, name: "", star: prNum(prCol(o, "star rating")), text: (title && text ? title + " — " + text : title || text), lang: prCol(o, "reviewer language"), at, dev: prCol(o, "device"), ver: prCol(o, "app version name"), reply: prCol(o, "developer reply text"), repAt: Number(prCol(o, "developer reply millis")) || 0, csv: 1, noId: !m });
+    }
+  }
+  return { ok: true, act: "reviews_old", files, reviews: out };
+}
 async function playReport(env, pkg, H, b) {
   const out = { ok: true, act: "report", pkg, reviews: [], errs: {} };
   try {
@@ -3637,6 +3663,7 @@ async function handlePlayRel(request, env) {
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
   const H = { Authorization: "Bearer " + tok };
   if (act === "report") return reply(await playReport(env, pkg, H, b));   /* HD#405 */
+  if (act === "reviews_old") return reply(await playReviewsOld(env, pkg, b));   /* HD#407 */
   /* HD#405 (مالک کا حکم): ریویو کا جواب ہیلپ ڈیسک سے — Play Console کے «Ratings and reviews» اور اسٹور پیج دونوں پر وہی جواب (گوگل کی حد 350 حروف) */
   if (act === "review_reply") {
     const rid = String(b.reviewId || ""), txt = String(b.text || "").trim();
