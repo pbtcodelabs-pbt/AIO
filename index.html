@@ -9219,7 +9219,10 @@ function getGDriveTokenClient(){
   return gDriveTokenClient;
 }
 
-async function backupToGoogleDrive(){
+async function backupToGoogleDrive(again){
+  /* AIO#312 (مالک کا حکم): آج کا Drive بیک اپ ہو چکا ہو تو ہر بار پہلے پوچھیں — OK = پھر پورا بیک اپ (پراگرس + آخر میں خلاصہ) */
+  try{ const L = AppState.settings.lastGDriveBackupAt ? new Date(AppState.settings.lastGDriveBackupAt) : null;
+    if(again !== true && L && L.toDateString() === new Date().toDateString()){ pbtAskAgain("✅ Today's Google Drive backup is already done (" + L.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ").\n\nDo you want to take the backup again?", function(){ backupToGoogleDrive(true); }, true); return false; } }catch(e){}
   const btn = document.getElementById('gdriveBackupBtn');
   const client = getGDriveTokenClient();
   if(!client){
@@ -36442,9 +36445,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#311'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#312'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = '☁️📱 Backup in two places: one tap saves to Google Drive and a backup file in your phone Downloads; until Google Drive is connected you will be reminded every hour';
+  const UPDATE_NOTE = "✅ If today's backup is already done, the backup button now asks «Back up again?» — Yes takes a full backup with progress and summary";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40589,6 +40592,16 @@ html body #screen-home #homeNavGrid .navTile .ntChev{display:none !important}
 })();
 </script>
 <script id="aioBkGuard294">
+window.pbtAskAgain = window.pbtAskAgain || function(msg, ok, en){   /* «آج کا بیک اپ مکمل ہے — دوبارہ لیں؟» ایپ کا اپنا ڈبہ (فون کا confirm نہیں — «ہاں» کا ٹچ گوگل کی کھڑکی کھلنے دیتا ہے) */
+  var o = document.createElement('div'); o.setAttribute('role', 'dialog');
+  o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(10,40,20,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:' + (en ? 'ltr' : 'rtl');
+  o.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:16px;text-align:center;border-top:6px solid #15803d;line-height:1.9;color:#14532d;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)"><div style="font-size:36px;line-height:1.2">✅</div><div data-m style="white-space:pre-line"></div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-a="y" style="flex:1;border:0;border-radius:12px;padding:10px;background:#15803d;color:#fff;font:inherit;font-weight:800;cursor:pointer">' + (en ? '☁️ Yes, back up again' : '☁️ ہاں، دوبارہ بیک اپ لیں') + '</button>'
+    + '<button type="button" data-a="n" style="border:1px solid #cbd5e1;border-radius:12px;padding:10px 14px;background:#f1f5f9;color:#334155;font:inherit;font-weight:700;cursor:pointer">' + (en ? 'No' : 'نہیں') + '</button></div></div>';
+  o.querySelector('[data-m]').textContent = msg;
+  o.addEventListener('click', function(e){ var b = e.target.closest('[data-a]'); if(!b && e.target !== o) return; o.remove(); if(b && b.dataset.a === 'y') ok(); });
+  document.body.appendChild(o);
+};
 /* 0312TH294 (مالک کا حکم — پلے اسٹور گاہک AIO98598 کا سارا ریکارڈ فون صاف ہونے سے گیا، Drive پر کبھی بیک اپ نہیں بنا تھا):
    (1) ہوم پر پیلی پٹی `#aioBkBar294` جب ریکارڈ ہو اور: کبھی بیک اپ نہیں / 3 دن سے پرانا / Drive بھری (`gdriveFullAt`) — دبانے پر `backupToGoogleDrive()`
        (Drive بھری ہو تو اندر فون میں فائل)؛ ✕ صرف آج کے لیے (`aioPos_bkbar` / `aioDr_bkbar`)۔
