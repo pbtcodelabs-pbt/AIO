@@ -3587,7 +3587,8 @@ async function playReport(env, pkg, H, b) {
   const bucket = String(b.bucket || "").replace(/^gs:\/\//, "").replace(/\/.*$/, "");
   if (!/^pubsite_prod_[a-z0-9_]{4,60}$/.test(bucket)) { out.errs.bucket = "no_bucket"; return out; }
   let st; try { st = { Authorization: "Bearer " + (await getAccessToken(env, "https://www.googleapis.com/auth/devstorage.read_only")) }; } catch (e) { out.errs.bucket = "token"; return out; }
-  const months = []; { const d = new Date(); for (let i = 0; i < 2; i++) { const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months.push(m.getUTCFullYear() + String(m.getUTCMonth() + 1).padStart(2, "0")); } }
+  const months4 = []; { const d = new Date(); for (let i = 0; i < 4; i++) { const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months4.push(m.getUTCFullYear() + String(m.getUTCMonth() + 1).padStart(2, "0")); } }
+  const months = months4.slice(0, 2);   /* HD#406: ڈاؤن لوڈ کی لکیر 3 مہینے تک — installs کی 4 مہینوں کی فائلیں، باقی 2 */
   const obj = async (name) => {
     const r = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o/" + encodeURIComponent(name) + "?alt=media", { headers: st });
     if (r.status === 404) return null;
@@ -3597,14 +3598,14 @@ async function playReport(env, pkg, H, b) {
   const bad = (e) => (e.status === 403 || e.status === 401) ? "no_permission" : String(e.message || e).slice(0, 120);
   try {
     const rows = [];
-    for (const m of months.slice().reverse()) { const a = await obj("stats/installs/installs_" + pkg + "_" + m + "_overview.csv"); if (a) rows.push(...prCsv(prU16(a)).map((o) => ({ m, o }))); }
+    for (const m of months4.slice().reverse()) { const a = await obj("stats/installs/installs_" + pkg + "_" + m + "_overview.csv"); if (a) rows.push(...prCsv(prU16(a)).map((o) => ({ m, o }))); }
     if (rows.length) {
       const last = rows[rows.length - 1].o, cur = months[0], D = (o) => prNum(prCol(o, "daily user installs", "install events")), seven = rows.slice(-7);
       out.installs = {
         total: prNum(prCol(last, "total user installs")), active: prNum(prCol(last, "active device installs")),
-        month: rows.filter((x) => x.m === cur).reduce((s, x) => s + D(x.o), 0), prevMonth: rows.filter((x) => x.m !== cur).reduce((s, x) => s + D(x.o), 0),
+        month: rows.filter((x) => x.m === cur).reduce((s, x) => s + D(x.o), 0), prevMonth: rows.filter((x) => x.m === months[1]).reduce((s, x) => s + D(x.o), 0),
         week: seven.reduce((s, x) => s + D(x.o), 0), uninstWeek: seven.reduce((s, x) => s + prNum(prCol(x.o, "daily user uninstalls", "uninstall events")), 0),
-        lastDay: prCol(last, "date"), days: rows.slice(-30).map((x) => [prCol(x.o, "date"), D(x.o)])
+        lastDay: prCol(last, "date"), days: rows.slice(-92).map((x) => [prCol(x.o, "date"), D(x.o), prNum(prCol(x.o, "daily user uninstalls", "uninstall events"))])
       };
     } else out.errs.installs = "no_file";
   } catch (e) { out.errs.installs = bad(e); }
