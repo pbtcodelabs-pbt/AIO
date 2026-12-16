@@ -3618,7 +3618,7 @@ async function playReport(env, pkg, H, b) {
   const obj = async (name) => {
     const r = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o/" + encodeURIComponent(name) + "?alt=media", { headers: st });
     if (r.status === 404) return null;
-    if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; if (!out.errs.bucketMsg) { try { const j = await r.json(); out.errs.bucketMsg = String((j.error && j.error.message) || "").slice(0, 300); } catch (x) {} } throw e; }   /* HD#412: گوگل کی اصل وجہ (اجازت / بالٹی) */
+    if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; if (!out.errs.bucketMsg) { try { const t = await r.text(); let m = t; try { const j = JSON.parse(t); m = (j.error && j.error.message) || t; } catch (y) {} out.errs.bucketMsg = String(m || ("http " + r.status)).slice(0, 300); } catch (x) { out.errs.bucketMsg = "http " + r.status; } } throw e; }   /* HD#412: گوگل کی اصل وجہ (اجازت / بالٹی) */
     return r.arrayBuffer();
   };
   const bad = (e) => (e.status === 403 || e.status === 401) ? "no_permission" : String(e.message || e).slice(0, 120);
