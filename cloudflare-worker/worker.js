@@ -3639,7 +3639,7 @@ async function playReport(env, pkg, H, b) {
     for (const m of months) { const a = await obj("stats/ratings/ratings_" + pkg + "_" + m + "_overview.csv"); if (a) { const rs = prCsv(prU16(a)), l = rs[rs.length - 1]; if (l) { out.rating = { avg: prNum(prCol(l, "total average rating")), day: prCol(l, "date") }; break; } } }
   } catch (e) { out.errs.rating = bad(e); }
   try {
-    const sales = {};
+    const sales = {}, orders = [];
     for (const m of months) {
       const a = await obj("sales/salesreport_" + m + ".zip"); if (!a) continue;
       const rs = prCsv(prU16(await prUnzipFirst(a))).filter((o) => prCol(o, "product id") === pkg), S = { orders: 0, refunds: 0, amt: {} };
@@ -3647,11 +3647,36 @@ async function playReport(env, pkg, H, b) {
         const fs = prCol(o, "financial status").toLowerCase(), cur = prCol(o, "currency of sale") || "?", v = prNum(prCol(o, "charged amount"));
         if (/refund/.test(fs)) S.refunds++; else S.orders++;
         S.amt[cur] = Math.round(((S.amt[cur] || 0) + v) * 100) / 100;
+        /* HD#411: ہر آرڈر کی لائن — تاریخ، پلان، رقم، حالت، شہر / ملک (گاہک کا نام / فون گوگل نہیں دیتا) */
+        if (orders.length < 200) orders.push({ m, at: prCol(o, "order charged timestamp") ? Number(prCol(o, "order charged timestamp")) * 1000 : 0, day: prCol(o, "order charged date"), title: prCol(o, "product title"), sku: prCol(o, "sku id"), type: prCol(o, "product type"), cur, amt: v, status: prCol(o, "financial status"), city: prCol(o, "city of buyer"), country: prCol(o, "country of buyer"), id: prCol(o, "order number").slice(-8) });
       }
       sales[m] = S;
     }
-    out.sales = sales; out.months = months;
+    out.sales = sales; out.months = months; out.orders = orders;
   } catch (e) { out.errs.sales = bad(e); }
+  /* HD#411: آپ کا حصہ (Earnings) — earnings/earnings_YYYYMM_<id>*.zip (مہینہ ختم ہونے کے چند دن بعد بنتی ہے)؛ اسی ایپ کی لائنیں، قسم وار جمع
+     (Charge / Google fee / Tax / Charge refund …) مرچنٹ کرنسی میں (آپ کے بینک والی) — یہی تقریباً 15 تاریخ کو بھیجی جاتی ہے۔ ادائیگی بینک میں پہنچی یا نہیں، یہ گوگل صرف payments.google.com پر دکھاتا ہے */
+  try {
+    const earn = {};
+    for (const m of months4.slice(0, 3)) {
+      const lr = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o?prefix=" + encodeURIComponent("earnings/earnings_" + m) + "&fields=items(name)", { headers: st });
+      if (lr.status === 403 || lr.status === 401) { const e = new Error("perm"); e.status = lr.status; throw e; }
+      if (!lr.ok) continue;
+      const names = (((await lr.json().catch(() => ({}))).items) || []).map((x) => x.name).filter((n) => /\.zip$/i.test(n)).slice(0, 4);
+      if (!names.length) continue;
+      const E = { cur: "", types: {}, net: 0, rows: 0 };
+      for (const n of names) {
+        const a = await obj(n); if (!a) continue;
+        for (const o of prCsv(prU16(await prUnzipFirst(a)))) {
+          if (prCol(o, "product id") !== pkg) continue;
+          const t = prCol(o, "transaction type") || "?", v = prNum(prCol(o, "amount (merchant currency)"));
+          E.cur = E.cur || prCol(o, "merchant currency"); E.types[t] = Math.round(((E.types[t] || 0) + v) * 100) / 100; E.net = Math.round((E.net + v) * 100) / 100; E.rows++;
+        }
+      }
+      earn[m] = E;
+    }
+    out.earn = earn; out.earnMonths = months4.slice(0, 3);
+  } catch (e) { out.errs.earn = bad(e); }
   return out;
 }
 async function handlePlayRel(request, env) {
