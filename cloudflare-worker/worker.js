@@ -3534,6 +3534,99 @@ const PLAY_PKG_RX = /^com\.pbtcodelabs\.[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 /* HD0212WE266 (مالک کا حکم): اسٹور پیج بھی ہیلپ ڈیسک سے — نام / چھوٹی / لمبی تفصیل / YouTube ویڈیو (listing_get، listing_set) اور
    تصویریں (img_begin = نئی edit + اس قسم کی پرانی تصویریں ہٹا؛ img_add = ایک تصویر؛ img_commit)؛ commit پر گوگل ریویو۔ */
 const PLAY_IMG_TYPES = ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "featureGraphic", "icon"];
+/* HD#405 (مالک کا حکم، 16 دسمبر 2026): ہیلپ ڈیسک کے Play بٹن میں «ریٹنگ، ریویو، ڈاؤن لوڈ، کمائی» — صرف بٹن دبانے پر (کوئی خودکار پیغام نہیں)۔
+   ریویو: androidpublisher reviews (گوگل صرف پچھلے 7 دن دیتا ہے — ہیلپ ڈیسک انہیں سنبھال کر رکھے)۔
+   ڈاؤن لوڈ / ریٹنگ / فروخت: Play Console کی bulk reports بالٹی (gs://pubsite_prod_…) — بالٹی کا نام ہیلپ ڈیسک بھیجتا ہے (b.bucket)۔ */
+function prU16(buf) {
+  const u = new Uint8Array(buf);
+  if (u.length > 1 && u[0] === 0xff && u[1] === 0xfe) return new TextDecoder("utf-16le").decode(u.subarray(2));
+  if (u.length > 1 && u[1] === 0 && u[0] !== 0) return new TextDecoder("utf-16le").decode(u);
+  return new TextDecoder("utf-8").decode(u).replace(/^﻿/, "");
+}
+function prCsv(txt) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; row.push(f); f = ""; if (row.length > 1 || row[0]) rows.push(row); row = []; } else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const h = (rows.shift() || []).map((x) => x.trim().toLowerCase());
+  return rows.map((r) => { const o = {}; h.forEach((k, i) => { o[k] = (r[i] || "").trim(); }); return o; });
+}
+async function prUnzipFirst(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1; for (let i = u.length - 22; i >= 0 && i > u.length - 70000; i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("zip");
+  const cd = dv.getUint32(e + 16, true);
+  if (dv.getUint32(cd, true) !== 0x02014b50) throw new Error("zip_cd");
+  const meth = dv.getUint16(cd + 10, true), csz = dv.getUint32(cd + 20, true), lh = dv.getUint32(cd + 42, true);
+  const start = lh + 30 + dv.getUint16(lh + 26, true) + dv.getUint16(lh + 28, true);
+  const data = u.subarray(start, start + csz);
+  if (meth === 0) return data.slice().buffer;
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+}
+const prNum = (v) => { const n = parseFloat(String(v || "").replace(/,/g, "")); return isFinite(n) ? n : 0; };
+const prCol = (o, ...names) => { for (const n of names) { const k = Object.keys(o).find((x) => x === n || x.startsWith(n)); if (k) return o[k]; } return ""; };
+async function playReport(env, pkg, H, b) {
+  const out = { ok: true, act: "report", pkg, reviews: [], errs: {} };
+  try {
+    let next = "", n = 0;
+    do {
+      const r = await fetch("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg + "/reviews?maxResults=100" + (next ? "&token=" + encodeURIComponent(next) : ""), { headers: H });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { out.errs.reviews = (r.status === 403 || r.status === 401) ? "no_permission" : ("http " + r.status); out.errs.reviewsMsg = String((j.error && j.error.message) || "").slice(0, 200); break; }
+      for (const x of j.reviews || []) {
+        const uc = ((x.comments || []).find((c) => c.userComment) || {}).userComment || {};
+        const dc = ((x.comments || []).find((c) => c.developerComment) || {}).developerComment || {};
+        out.reviews.push({ id: x.reviewId, name: x.authorName || "", star: uc.starRating || 0, text: uc.text || "", lang: uc.reviewerLanguage || "", at: Number((uc.lastModified || {}).seconds || 0) * 1000, dev: uc.deviceMetadata ? (uc.deviceMetadata.productName || "") : "", ver: uc.appVersionName || "", reply: dc.text || "" });
+      }
+      next = (j.tokenPagination || {}).nextPageToken || ""; n++;
+    } while (next && n < 5);
+  } catch (e) { out.errs.reviews = String(e).slice(0, 150); }
+  const bucket = String(b.bucket || "").replace(/^gs:\/\//, "").replace(/\/.*$/, "");
+  if (!/^pubsite_prod_[a-z0-9_]{4,60}$/.test(bucket)) { out.errs.bucket = "no_bucket"; return out; }
+  let st; try { st = { Authorization: "Bearer " + (await getAccessToken(env, "https://www.googleapis.com/auth/devstorage.read_only")) }; } catch (e) { out.errs.bucket = "token"; return out; }
+  const months = []; { const d = new Date(); for (let i = 0; i < 2; i++) { const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months.push(m.getUTCFullYear() + String(m.getUTCMonth() + 1).padStart(2, "0")); } }
+  const obj = async (name) => {
+    const r = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o/" + encodeURIComponent(name) + "?alt=media", { headers: st });
+    if (r.status === 404) return null;
+    if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; throw e; }
+    return r.arrayBuffer();
+  };
+  const bad = (e) => (e.status === 403 || e.status === 401) ? "no_permission" : String(e.message || e).slice(0, 120);
+  try {
+    const rows = [];
+    for (const m of months.slice().reverse()) { const a = await obj("stats/installs/installs_" + pkg + "_" + m + "_overview.csv"); if (a) rows.push(...prCsv(prU16(a)).map((o) => ({ m, o }))); }
+    if (rows.length) {
+      const last = rows[rows.length - 1].o, cur = months[0], D = (o) => prNum(prCol(o, "daily user installs", "install events")), seven = rows.slice(-7);
+      out.installs = {
+        total: prNum(prCol(last, "total user installs")), active: prNum(prCol(last, "active device installs")),
+        month: rows.filter((x) => x.m === cur).reduce((s, x) => s + D(x.o), 0), prevMonth: rows.filter((x) => x.m !== cur).reduce((s, x) => s + D(x.o), 0),
+        week: seven.reduce((s, x) => s + D(x.o), 0), uninstWeek: seven.reduce((s, x) => s + prNum(prCol(x.o, "daily user uninstalls", "uninstall events")), 0),
+        lastDay: prCol(last, "date"), days: rows.slice(-30).map((x) => [prCol(x.o, "date"), D(x.o)])
+      };
+    } else out.errs.installs = "no_file";
+  } catch (e) { out.errs.installs = bad(e); }
+  try {
+    for (const m of months) { const a = await obj("stats/ratings/ratings_" + pkg + "_" + m + "_overview.csv"); if (a) { const rs = prCsv(prU16(a)), l = rs[rs.length - 1]; if (l) { out.rating = { avg: prNum(prCol(l, "total average rating")), day: prCol(l, "date") }; break; } } }
+  } catch (e) { out.errs.rating = bad(e); }
+  try {
+    const sales = {};
+    for (const m of months) {
+      const a = await obj("sales/salesreport_" + m + ".zip"); if (!a) continue;
+      const rs = prCsv(prU16(await prUnzipFirst(a))).filter((o) => prCol(o, "product id") === pkg), S = { orders: 0, refunds: 0, amt: {} };
+      for (const o of rs) {
+        const fs = prCol(o, "financial status").toLowerCase(), cur = prCol(o, "currency of sale") || "?", v = prNum(prCol(o, "charged amount"));
+        if (/refund/.test(fs)) S.refunds++; else S.orders++;
+        S.amt[cur] = Math.round(((S.amt[cur] || 0) + v) * 100) / 100;
+      }
+      sales[m] = S;
+    }
+    out.sales = sales; out.months = months;
+  } catch (e) { out.errs.sales = bad(e); }
+  return out;
+}
 async function handlePlayRel(request, env) {
   if (!(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
   let b = {}; try { b = await request.json(); } catch (e) { return reply({ ok: false, reason: "json" }, 400); }
@@ -3542,6 +3635,7 @@ async function handlePlayRel(request, env) {
   const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg;
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
   const H = { Authorization: "Bearer " + tok };
+  if (act === "report") return reply(await playReport(env, pkg, H, b));   /* HD#405 */
   const g = async (url, opt) => { const r = await fetch(url, opt); let j = null; try { j = await r.json(); } catch (e) {} if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status, body: j }); return j; };
   const JH = Object.assign({ "Content-Type": "application/json" }, H);
   const commit = async (id) => {
