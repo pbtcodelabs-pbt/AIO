@@ -3631,8 +3631,18 @@ async function playReport(env, pkg, H, b) {
         total: prNum(prCol(last, "total user installs")), active: prNum(prCol(last, "active device installs")),
         month: rows.filter((x) => x.m === cur).reduce((s, x) => s + D(x.o), 0), prevMonth: rows.filter((x) => x.m === months[1]).reduce((s, x) => s + D(x.o), 0),
         week: seven.reduce((s, x) => s + D(x.o), 0), uninstWeek: seven.reduce((s, x) => s + prNum(prCol(x.o, "daily user uninstalls", "uninstall events")), 0),
-        lastDay: prCol(last, "date"), days: rows.slice(-92).map((x) => [prCol(x.o, "date"), D(x.o), prNum(prCol(x.o, "daily user uninstalls", "uninstall events"))])
+        lastDay: prCol(last, "date"), days: rows.slice(-92).map((x) => [prCol(x.o, "date"), D(x.o), prNum(prCol(x.o, "daily user uninstalls", "uninstall events")), prNum(prCol(x.o, "active device installs", "install base"))])   /* HD#427: [3] = فونوں میں موجود (Installed audience) */
       };
+      /* 📈 HD#427 (مالک کا حکم — «Play Console جیسا Time series»): ملک وار فونوں میں موجود — installs_<پیکج>_<مہینہ>_country.csv؛ سب سے بڑے 3 ملک، days کے ساتھ ترتیب وار */
+      try {
+        const cr = [];
+        for (const m of months4.slice().reverse()) { const a = await obj("stats/installs/installs_" + pkg + "_" + m + "_country.csv"); if (a) cr.push(...prCsv(prU16(a))); }
+        if (cr.length) {
+          const dd = out.installs.days.map((x) => x[0]), ix = {}; dd.forEach((d, i) => { ix[d] = i; });
+          const M = {}; cr.forEach((o) => { const d = prCol(o, "date"), c = prCol(o, "country"); if (!(d in ix) || !c) return; (M[c] = M[c] || new Array(dd.length).fill(0))[ix[d]] = prNum(prCol(o, "active device installs", "install base")); });
+          out.installs.ctry = Object.keys(M).sort((p, q) => M[q][dd.length - 1] - M[p][dd.length - 1] || M[q].reduce((s, v) => s + v, 0) - M[p].reduce((s, v) => s + v, 0)).slice(0, 3).map((c) => [c, M[c]]);
+        }
+      } catch (e) { out.errs.ctry = String(e.message || e).slice(0, 80); }
     } else out.errs.installs = "no_file";
   } catch (e) { out.errs.installs = bad(e); }
   try {
@@ -3658,7 +3668,7 @@ async function playReport(env, pkg, H, b) {
      (Charge / Google fee / Tax / Charge refund …) مرچنٹ کرنسی میں (آپ کے بینک والی) — یہی تقریباً 15 تاریخ کو بھیجی جاتی ہے۔ ادائیگی بینک میں پہنچی یا نہیں، یہ گوگل صرف payments.google.com پر دکھاتا ہے */
   try {
     const earn = {};
-    for (const m of months4.slice(0, 3)) {
+    for (const m of months4) {   /* HD#427: 4 مہینے (جمع شدہ بیلنس کے لیے) */
       const lr = await fetch("https://storage.googleapis.com/storage/v1/b/" + bucket + "/o?prefix=" + encodeURIComponent("earnings/earnings_" + m) + "&fields=items(name)", { headers: st });
       if (lr.status === 403 || lr.status === 401) { const e = new Error("perm"); e.status = lr.status; throw e; }
       if (!lr.ok) continue;
@@ -3668,14 +3678,16 @@ async function playReport(env, pkg, H, b) {
       for (const n of names) {
         const a = await obj(n); if (!a) continue;
         for (const o of prCsv(prU16(await prUnzipFirst(a)))) {
-          if (prCol(o, "product id") !== pkg) continue;
           const t = prCol(o, "transaction type") || "?", v = prNum(prCol(o, "amount (merchant currency)"));
+          /* 🏦 HD#427: پورے ڈویلپر اکاؤنٹ (سب ایپس) کا اسی مہینے کا حصہ — ادائیگی اکاؤنٹ کی اکٹھی جاتی ہے */
+          E.all = Math.round(((E.all || 0) + v) * 100) / 100; E.cur = E.cur || prCol(o, "merchant currency");
+          if (prCol(o, "product id") !== pkg) continue;
           E.cur = E.cur || prCol(o, "merchant currency"); E.types[t] = Math.round(((E.types[t] || 0) + v) * 100) / 100; E.net = Math.round((E.net + v) * 100) / 100; E.rows++;
         }
       }
       earn[m] = E;
     }
-    out.earn = earn; out.earnMonths = months4.slice(0, 3);
+    out.earn = earn; out.earnMonths = months4;
   } catch (e) { out.errs.earn = bad(e); }
   return out;
 }
