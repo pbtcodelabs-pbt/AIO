@@ -4068,7 +4068,15 @@ async function handleMcsEdit(request, env) {
      پڑھنا: عام API key سے (قواعد میں پڑھنا کھلا) */
   const KEY = "AIzaSyAvu8ymIZAGEPaYwd_LBJzKS2lZ3Q4_Mog";
   const base = "https://firestore.googleapis.com/v1/projects/" + FS_PROJECT + "/databases/(default)/documents/";
-  const ownOf = async () => { const g = await fetch(base + col + "/" + id + "?key=" + KEY); if (!g.ok) return { ok: false, st: g.status }; const j = await g.json(); const f = j.fields || {}; const wa = f.whatsapp ? (f.whatsapp.stringValue || f.whatsapp.integerValue || "") : ""; return { ok: true, own: !!(mobile && entPhone(wa) === mobile) }; };
+  const ownOf = async () => { const g = await fetch(base + col + "/" + id + "?key=" + KEY); if (!g.ok) return { ok: false, st: g.status }; const j = await g.json(); const f = j.fields || {}; const wa = f.whatsapp ? (f.whatsapp.stringValue || f.whatsapp.integerValue || "") : ""; let own = !!(mobile && entPhone(wa) === mobile);
+    /* MCS#805 (مالک کا حکم، 18 دسمبر 2026): ممبر اپنی ڈالی ہوئی Public Place خود بدل سکے — مالک = بنانے والے کی MCS ID (cbyAid یا more.plBy.sid)؛ حذف اب بھی صرف Admin */
+    if (!own && col === "services" && sid) {
+      const nz = (x) => String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), me = nz(sid);
+      const cat = f.category ? f.category.stringValue || "" : "", cb = f.cbyAid ? f.cbyAid.stringValue || "" : "";
+      const mf = f.more && f.more.mapValue && f.more.mapValue.fields, pb = mf && mf.plBy && mf.plBy.mapValue && mf.plBy.mapValue.fields, ps = pb && pb.sid ? pb.sid.stringValue || "" : "";
+      if (cat === "govOffices" && me && (nz(cb) === me || nz(ps) === me)) own = true;
+    }
+    return { ok: true, own }; };
   const by = { role, mobile, name, at: Date.now() };
   const LOCK = ["approved", "activeUntil", "planKind", "planDays", "registered", "mcsId", "mcsSubId", "mcsLive", "stage", "fsId"];
   const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && op !== "create" && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fields[k]; });
