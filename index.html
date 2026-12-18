@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#310</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#313</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3980,7 +3980,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#310</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#313</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36445,9 +36445,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#312'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#313'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "✅ If today's backup is already done, the backup button now asks «Back up again?» — Yes takes a full backup with progress and summary";
+  const UPDATE_NOTE = "📼 Black box: your last actions stay safely on this phone to fix problems faster · 🆓 Free plan: 10 bills + 3 prints / shares every day";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -40733,6 +40733,285 @@ window.pbtAskAgain = window.pbtAskAgain || function(msg, ok, en){   /* «آج ک
   setTimeout(function(){ paint(); hello(); }, 1500);
 })();
 </script>
+<script id="aioBbox313">
+/* 📼 AIO#313 (مالک کا حکم، 18 دسمبر 2026 — یادداشت «بلیک باکس»): ہوائی جہاز کے بلیک باکس کی طرح
+   (1) ہمیشہ صرف اسی فون کے اندر آخری 1000 حرکتیں (aioPos_bbox، LZ) — سٹاک، بل، ادائیگی / وصولی، گاہک / سپلائر کا بقایا، خرچ، منظوری والا بل، ایڈوانس آرڈر، لاگ اِن، غلطیاں؛
+       PIN، پاس ورڈ، تصویر، بینک (account_title / account_number / slip) کبھی نہیں؛ پرانی خود مٹتی جاتی ہیں؛ عام حالت میں انٹرنیٹ پر کچھ نہیں جاتا۔
+       طریقہ: saveToStorage کے بعد اسی فہرست کا پچھلی حالت سے فرق (کوئی بھی بٹن / سنک ہو، سب پکڑا جاتا ہے؛ ایک ساتھ 40 سے زیادہ = ایک خلاصہ لائن)۔
+   (2) AWC میں AUTO-CRASH / خرابی بنتے ہی widget.js `PBT_BBOX.tail(500)` لے کر اسی ٹکٹ کے ساتھ سرور /bbox (help/crash.html)۔
+   (3) پھر اسی دکان (سب جڑے فون) کا لائیو بلیک باکس 3 دن خود چالو (سرور بتاتا ہے، ہر 20 منٹ پوچھتا ہے) پھر خود بند؛ قطار زیادہ سے زیادہ 1MB؛ کلاؤڈ میں صرف آج / کل / پرسوں۔
+   لائن کے خانے help/rec.js والے (FM جیسے): i t k x u r d sk n o f w s۔ */
+(function(){
+  'use strict';
+  var K = STORAGE_PREFIX + 'bbox', QK = STORAGE_PREFIX + 'bboxQ', LK = STORAGE_PREFIX + 'bboxLive', MAX = 1000, QMAX = 1048576;
+  var API = 'https://aio-pos-verify.pbtcodelabs.workers.dev/bbox';
+  var L = null, Q = null, LV = null, saveT = 0, seq = 0, base = {}, ready = false;
+  function rd(k){ try{ var r = localStorage.getItem(k); if(!r) return null; if(r.charAt(0) === '~') r = LZString.decompressFromUTF16(r.slice(1)); return JSON.parse(r); }catch(e){ return null; } }
+  function wr(k, v){ try{ var s = JSON.stringify(v); localStorage.setItem(k, s.length > 3000 && typeof LZString !== 'undefined' ? '~' + LZString.compressToUTF16(s) : s); return true; }catch(e){ return false; } }
+  function lines(){ if(!L){ L = rd(K); if(!Array.isArray(L)) L = []; } return L; }
+  function queue(){ if(!Q){ Q = rd(QK); if(!Array.isArray(Q)) Q = []; } return Q; }
+  function live(){ if(!LV){ LV = rd(LK) || { until: 0, chk: 0 }; } return LV; }
+  function liveOn(){ return live().until > Date.now(); }
+  function flush(){
+    clearTimeout(saveT); saveT = 0; if(!L) return;
+    if(!wr(K, L)){ L = L.slice(-300); if(!wr(K, L)){ L = L.slice(-100); wr(K, L); } }   /* فون کی جگہ بھری ہو تو بلیک باکس پہلے چھوٹا — دکان کا ڈیٹا کبھی نہیں */
+    if(Q){ if(!wr(QK, Q)){ Q = Q.slice(-300); wr(QK, Q); } }
+  }
+  function sched(){ if(!saveT) saveT = setTimeout(flush, 2500); }
+  var DV = (function(){ try{ var u = navigator.userAgent || '', m = /Android [\d.]+; ([^;)]+?)(?: Build|\))/.exec(u); return (m ? m[1].trim() : /Windows/.test(u) ? 'PC' : /CrOS/.test(u) ? 'Chromebook' : /iPhone|iPad/.test(u) ? 'iPhone' : 'Phone').slice(0, 24); }catch(e){ return 'Phone'; } })();
+  function dev(){ var s = ''; try{ s = syncSlot() > 0 ? '#' + syncSlot() : ''; }catch(e){} return DV + s; }
+  function srcK(){ try{ if(typeof syncBusy !== 'undefined' && syncBusy) return 'sync'; }catch(e){} return 'user'; }
+  function add(k, x, o){
+    try{
+      var e = { i: Date.now().toString(36) + (seq++ % 1296).toString(36) + Math.random().toString(36).slice(2, 4), t: Date.now(), k: k, x: String(x == null ? '' : x).slice(0, 300), d: dev() };
+      try{ var cu = AppState.currentUser; if(cu && cu.name) e.u = String(cu.name).slice(0, 40); if(AppState.currentRole) e.r = AppState.currentRole === 'admin' ? 'admin' : 'salesman'; }catch(_){}
+      e.sk = (o && o.sk) || srcK();
+      if(o) for(var p in o) if(p !== 'sk' && o[p] != null && o[p] !== '') e[p] = o[p];
+      if(e.f && JSON.stringify(e.f).length > 1800) delete e.f;
+      var a = lines(); a.push(e); if(a.length > MAX) a.splice(0, a.length - MAX);
+      if(liveOn()){ var q = queue(); q.push(e); var sz = JSON.stringify(q).length; while(sz > QMAX && q.length > 50){ q.splice(0, 100); sz = JSON.stringify(q).length; } }
+      sched();
+    }catch(err){}
+  }
+  function nf(v){ var n = Math.round((Number(v) || 0) * 100) / 100; try{ return n.toLocaleString('en-US'); }catch(e){ return String(n); } }
+  function ch(a, b){ return nf(a) + ' → ' + nf(b) + ' (' + ((Number(b) || 0) - (Number(a) || 0) >= 0 ? '+' : '') + nf((Number(b) || 0) - (Number(a) || 0)) + ')'; }
+  /* ---- ہر فہرست: شناخت، دستخط، لائن ---- */
+  function vname(p, v){ return String((p && p.name) || '') + (v && v.label && v.label !== 'Default' ? ' (' + v.label + ')' : ''); }
+  function invIt(inv){ return (inv.items || []).slice(0, 40).map(function(r){ return [String(r.name || r.product_name || '').slice(0, 50), Number(r.qty) || 0, Number(r.unitPrice != null ? r.unitPrice : r.price) || 0, String(r.unit || '').slice(0, 10)]; }); }
+  function invF(inv){ var due = ''; try{ due = getInvoiceAmountDue(inv); }catch(e){}
+    return { invoice_no: inv.invoice_no || inv.bill_no || '', customer_name: inv.customer_name || '', sold_by: inv.sold_by || '', created_at: inv.created_at || '', status: inv.status || '', payment_method: inv.payment_method || '',
+      grand_total: inv.grand_total, discount: inv.discount || 0, tax_amount: inv.tax_amount || 0, previous_balance: inv.previous_balance, due: due, it: invIt(inv) }; }
+  var CFG = {
+    products: { k: 'st', rows: function(arr){ var out = {}; (arr || []).forEach(function(p){ if(!p) return; (p.variants && p.variants.length ? p.variants : [{ variant_id: 'p', stock: p.stock, retail: p.retail }]).forEach(function(v){
+        out[(p.product_id || p.name) + ':' + (v.variant_id != null ? v.variant_id : '')] = { n: vname(p, v), s: Number(v.stock) || 0, pr: Number(v.retail != null ? v.retail : v.price) || 0, o: String(p.product_id || '') }; }); }); return out; },
+      line: function(a, b, id){
+        if(!a) return ['➕ New item «' + b.n + '» · stock ' + nf(b.s) + ' · price ' + nf(b.pr), { n: b.n, o: b.o }];
+        if(!b) return ['🗑️ Item removed «' + a.n + '» (stock was ' + nf(a.s) + ')', { n: a.n, o: a.o, w: a.s ? 1 : 0 }];
+        var t = []; if(a.s !== b.s) t.push('stock ' + ch(a.s, b.s)); if(a.pr !== b.pr) t.push('price ' + ch(a.pr, b.pr)); if(a.n !== b.n) t.push('name «' + a.n + '» → «' + b.n + '»');
+        return t.length ? ['«' + b.n + '»: ' + t.join(' · '), { n: b.n, o: b.o }] : null; } },
+    invoices: { k: 'bl', rows: function(arr){ var out = {}; (arr || []).forEach(function(v){ if(v && v.invoice_id != null) out[v.invoice_id] = { v: v, s: [v.status, v.grand_total, (v.items || []).length, v.customer_id, v.payment_method].join('|') + '|' + (function(){ try{ return getInvoiceAmountDue(v); }catch(e){ return ''; } })() }; }); return out; },
+      line: function(a, b){
+        var v = (b || a).v, no = v.invoice_no || ('#' + v.invoice_id), who = v.customer_name || 'Walk-in';
+        if(!a) return ['🧾 New bill ' + no + ' · ' + who + ' · Rs ' + nf(v.grand_total) + ' · ' + (v.items || []).length + ' item(s) · ' + (v.payment_method || ''), { n: who, o: String(v.customer_id || who), f: invF(v) }];
+        if(!b) return ['🗑️ Bill deleted ' + no + ' · ' + who + ' · Rs ' + nf(a.v.grand_total), { n: who, o: String(v.customer_id || who), w: 1, f: invF(a.v) }];
+        if(a.s === b.s) return null;
+        var t = []; if(a.v.status !== b.v.status) t.push('status ' + (a.v.status || '—') + ' → ' + (b.v.status || '—')); if(a.v.grand_total !== b.v.grand_total) t.push('total ' + ch(a.v.grand_total, b.v.grand_total));
+        if((a.v.items || []).length !== (b.v.items || []).length) t.push('items ' + (a.v.items || []).length + ' → ' + (b.v.items || []).length);
+        if(!t.length) t.push('payment / due changed');
+        return ['✏️ Bill ' + no + ' · ' + who + ': ' + t.join(' · '), { n: who, o: String(v.customer_id || who), f: invF(b.v), w: b.v.status === 'voided' ? 1 : 0 }]; } },
+    payments: { k: 'py', rows: function(arr){ var out = {}; (arr || []).forEach(function(p){ if(p && p.payment_id != null) out[p.payment_id] = { n: String(p.party_name || ''), o: String(p.party_id || ''), am: Number(p.amount) || 0, dir: p.direction || '', pt: p.party_type || '', m: p.method || '', note: String(p.note || '').slice(0, 60), bb: p.balance_before, ba: p.balance_after, by: p.by || '' }; }); return out; },
+      line: function(a, b){
+        var p = b || a, what = p.pt === 'supplier' || p.dir === 'out' ? '💸 Paid to supplier' : '💵 Received from customer';
+        var f = { party_name: p.n, party_type: p.pt, direction: p.dir, amount: p.am, method: p.m, note: p.note, by: p.by, previous_balance: p.bb };
+        if(!a) return [what + ' «' + p.n + '» Rs ' + nf(p.am) + ' · ' + p.m + (p.bb != null && p.ba != null ? ' · balance ' + ch(p.bb, p.ba) : '') + (p.note ? ' · ' + p.note : ''), { n: p.n, o: p.o, f: f }];
+        if(!b) return ['🗑️ Payment deleted «' + a.n + '» Rs ' + nf(a.am), { n: a.n, o: a.o, w: 1, f: f }];
+        return a.am !== b.am || a.n !== b.n ? ['✏️ Payment «' + b.n + '» Rs ' + ch(a.am, b.am), { n: b.n, o: b.o, w: 1, f: f }] : null; } },
+    customers: { k: 'cu', rows: function(arr){ var out = {}; (arr || []).forEach(function(c){ if(c && c.customer_id != null) out[c.customer_id] = { n: String(c.name || ''), b: Number(c.total_receivable) || 0, wl: Number(c.wallet_balance) || 0 }; }); return out; },
+      line: function(a, b, id){
+        if(!a) return ['👥 New customer «' + b.n + '»' + (b.b ? ' · balance ' + nf(b.b) : ''), { n: b.n, o: String(id) }];
+        if(!b) return ['🗑️ Customer removed «' + a.n + '» (balance was ' + nf(a.b) + ')', { n: a.n, o: String(id), w: a.b ? 1 : 0 }];
+        var t = []; if(a.b !== b.b) t.push('balance ' + ch(a.b, b.b)); if(a.wl !== b.wl) t.push('wallet ' + ch(a.wl, b.wl)); if(a.n !== b.n) t.push('name «' + a.n + '» → «' + b.n + '»');
+        return t.length ? ['«' + b.n + '»: ' + t.join(' · '), { n: b.n, o: String(id) }] : null; } },
+    suppliers: { k: 'sp', rows: function(arr){ var out = {}; (arr || []).forEach(function(c){ if(c && c.supplier_id != null) out[c.supplier_id] = { n: String(c.name || ''), b: Number(c.total_payable) || 0 }; }); return out; },
+      line: function(a, b, id){
+        if(!a) return ['🚚 New supplier «' + b.n + '»', { n: b.n, o: 's' + id }];
+        if(!b) return ['🗑️ Supplier removed «' + a.n + '» (payable was ' + nf(a.b) + ')', { n: a.n, o: 's' + id, w: a.b ? 1 : 0 }];
+        return a.b !== b.b ? ['«' + b.n + '»: payable ' + ch(a.b, b.b), { n: b.n, o: 's' + id }] : null; } },
+    expenses: { k: 'ex', rows: function(arr){ var out = {}; (arr || []).forEach(function(x){ if(x && x.id != null) out[x.id] = { n: String(x.name || ''), am: Number(x.amount) || 0, d: x.date || '' }; }); return out; },
+      line: function(a, b){ if(!a) return ['💸 Expense «' + b.n + '» Rs ' + nf(b.am) + ' · ' + b.d, {}]; if(!b) return ['🗑️ Expense deleted «' + a.n + '» Rs ' + nf(a.am), { w: 1 }];
+        return a.am !== b.am ? ['✏️ Expense «' + b.n + '» Rs ' + ch(a.am, b.am), {}] : null; } },
+    pendingBills: { k: 'pb', rows: function(arr){ var out = {}; (arr || []).forEach(function(x){ if(x && x.pending_id != null) out[x.pending_id] = { n: String(x.customer_name || 'Walk-in'), st: x.status || 'pending', by: x.salesman_name || '', c: (x.items || []).length }; }); return out; },
+      line: function(a, b){ if(!a) return ['📝 Bill sent for approval by ' + (b.by || '—') + ' · ' + b.n + ' · ' + b.c + ' item(s)', { n: b.n }]; if(!b) return null;
+        return a.st !== b.st ? ['📝 Approval bill (' + b.n + ', by ' + (b.by || '—') + '): ' + a.st + ' → ' + b.st, { n: b.n }] : null; } },
+    advanceOrders: { k: 'bk', rows: function(arr){ var out = {}; (arr || []).forEach(function(x){ if(x && x.id != null) out[x.id] = { n: String(x.customerName || ''), st: x.status || '', c: (x.items || []).length }; }); return out; },
+      line: function(a, b){ if(!a) return ['📋 Advance order · ' + b.n + ' · ' + b.c + ' item(s)', { n: b.n }]; if(!b) return ['🗑️ Advance order removed · ' + a.n, { n: a.n }];
+        return a.st !== b.st || a.c !== b.c ? ['📋 Advance order · ' + b.n + ': ' + (a.st !== b.st ? a.st + ' → ' + b.st : 'items ' + a.c + ' → ' + b.c), { n: b.n }] : null; } }
+  };
+  var GL = { products: function(){ return productsData; }, invoices: function(){ return invoicesData; }, payments: function(){ return paymentsData; }, customers: function(){ return customersData; },
+    suppliers: function(){ return suppliersData; }, expenses: function(){ return expenseData; }, pendingBills: function(){ return pendingBillsData; }, advanceOrders: function(){ return advanceOrdersData; } };
+  function sameRow(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+  function diff(key, arr){
+    var c = CFG[key]; if(!c || !Array.isArray(arr)) return;
+    var nw = c.rows(arr), old = base[key]; base[key] = nw;
+    if(!old || !ready) return;
+    var out = [];
+    for(var id in nw){ if(!old[id]){ out.push([null, nw[id], id]); } else if(!sameRow(old[id], nw[id])) out.push([old[id], nw[id], id]); }
+    for(var id2 in old){ if(!nw[id2]) out.push([old[id2], null, id2]); }
+    if(!out.length) return;
+    if(out.length > 40){ add(c.k, '⚙️ ' + out.length + ' ' + key + ' changed at once' + (srcK() === 'sync' ? ' (from another phone)' : ' (restore / import / bulk)'), { sk: srcK() === 'sync' ? 'sync' : 'auto' }); return; }
+    out.forEach(function(r){ try{ var ln = c.line(r[0], r[1], r[2]); if(ln) add(c.k, ln[0], ln[1]); }catch(e){} });
+  }
+  /* saveToStorage کے بعد — اصل محفوظ کرنا پہلے، بلیک باکس کی کوئی غلطی کبھی محفوظ کرنے کو نہیں روکتی */
+  var _save = window.saveToStorage;
+  if(typeof _save === 'function' && !_save.__bb313){
+    var w = function(key, value){ var r = _save.apply(this, arguments); try{ if(CFG[key]) diff(key, value); }catch(e){} return r; };
+    w.__bb313 = 1; window.saveToStorage = w;
+  }
+  function boot(){
+    try{ if(typeof storeIsHydrating === 'function' && storeIsHydrating()){ setTimeout(boot, 700); return; } }catch(e){}
+    try{ Object.keys(GL).forEach(function(k){ try{ base[k] = CFG[k].rows(GL[k]()); }catch(e){} }); }catch(e){}
+    ready = true;
+    add('us', '▶️ App opened · ' + (window.APP_UPD_OLD || ''), { sk: 'auto' });
+  }
+  setTimeout(boot, 1200);
+  /* لاگ اِن */
+  try{ var _fl = window.finishLogin; if(typeof _fl === 'function' && !_fl.__bb313){ var fl = function(user){ var r = _fl.apply(this, arguments); try{ add('us', '🔑 Login: ' + ((user && user.name) || '—') + ' (' + ((user && user.role) || '') + ')', { sk: 'user' }); }catch(e){} return r; }; fl.__bb313 = 1; window.finishLogin = fl; } }catch(e){}
+  /* غلطیاں */
+  window.addEventListener('error', function(e){ try{ if(e && e.target && e.target !== window && e.target.tagName) return; add('al', '⚠️ Error: ' + String((e && e.message) || '').slice(0, 200), { w: 1, sk: 'auto', s: String((e && e.filename) || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 80) + ':' + ((e && e.lineno) || '') }); }catch(x){} });
+  window.addEventListener('unhandledrejection', function(e){ try{ var r = e && e.reason; add('al', '⚠️ Unfinished task: ' + String((r && r.message) || r || '').slice(0, 200), { w: 1, sk: 'auto' }); }catch(x){} });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden'){ flush(); push(true); } });
+  window.addEventListener('pagehide', function(){ flush(); });
+  /* ---- دکان کی پہچان (کلاؤڈ کے لیے): دکان کا کوڈ کبھی سیدھا نہیں — اس کا ہیش ---- */
+  function hh(s){ var h1 = 5381, h2 = 52711; for(var i = 0; i < s.length; i++){ var c = s.charCodeAt(i); h1 = ((h1 << 5) + h1 + c) | 0; h2 = ((h2 << 5) + h2 + c * 7) | 0; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); }
+  function aid(){ try{ return (JSON.parse(localStorage.getItem(STORAGE_PREFIX + 'aioId') || 'null') || {}).id || ''; }catch(e){ return ''; } }
+  function shop(){
+    try{ var s = AppState.settings || {}; if(s.syncOn && s.businessId) return 'B' + hh(String(s.businessId)); }catch(e){}
+    var a = aid(); if(a) return a;
+    try{ return 'D' + hh(syncDeviceUid()); }catch(e){ return ''; }
+  }
+  function sname(){ try{ return String((AppState.settings || {}).businessName || '').slice(0, 60); }catch(e){ return ''; } }
+  function post(b){ return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b), keepalive: JSON.stringify(b).length < 60000 }).then(function(r){ return r.json(); }); }
+  var pushing = false;
+  function push(quick){
+    if(pushing || !liveOn() || navigator.onLine === false) return;
+    var q = queue(); if(!q.length) return;
+    var sh = shop(); if(!sh) return;
+    pushing = true; var part = q.slice(0, quick ? 120 : 300);
+    post({ act: 'push', app: 'AIO', shop: sh, name: sname(), aid: aid(), lines: part }).then(function(j){
+      pushing = false; if(!j || !j.ok) return;
+      var ids = {}; part.forEach(function(e){ ids[e.i] = 1; }); Q = queue().filter(function(e){ return !ids[e.i]; });
+      if(!j.live){ live().until = 0; Q = []; wr(LK, LV); }
+      sched();
+    }).catch(function(){ pushing = false; });
+  }
+  function check(){
+    var lv = live(); if(navigator.onLine === false) return;
+    if(Date.now() - (lv.chk || 0) < 20 * 60e3 && !liveOn()) return;
+    var sh = shop(); if(!sh) return;
+    lv.chk = Date.now(); wr(LK, lv);
+    post({ act: 'st', app: 'AIO', shop: sh }).then(function(j){
+      if(!j || !j.ok) return; var was = liveOn(); lv.until = +j.live || 0; wr(LK, lv);
+      if(!was && liveOn()){ Q = lines().slice(-300); sched(); }   /* لائیو ابھی چالو ہوا — پچھلی 300 بھی ساتھ */
+      if(!liveOn() && Q && Q.length){ Q = []; sched(); }
+    }).catch(function(){});
+  }
+  setTimeout(check, 25000); setInterval(check, 5 * 60e3); setInterval(push, 60e3);
+  /* ---- widget.js (AWC) اور مفت پلان کے لیے ---- */
+  window.PBT_BBOX = {
+    add: add,
+    tail: function(n, why){
+      flush();
+      var a = lines().slice(-Math.max(50, Math.min(600, n || 500)));
+      var lv = live(); lv.until = Math.max(lv.until || 0, Date.now() + 3 * 864e5); wr(LK, lv);   /* اس فون پر فوراً لائیو؛ باقی فون سرور سے */
+      Q = []; sched();
+      return { shop: shop(), name: sname(), aid: aid(), lines: a };
+    },
+    shop: shop, name: sname, aid: aid, post: post,
+    info: function(){ return { n: lines().length, live: live().until, q: queue().length }; }
+  };
+})();
+</script>
+<script id="aioFree313">
+/* 🆓 AIO#313 (مالک کا حکم، 18 دسمبر 2026 — یادداشت 2، ہیلپ ڈیسک #723): مفت پلان کی روکیں — ٹرائل کے 7 دن سب کھلا (aioFreeTier تب false)؛ ٹرائل کے بعد:
+   • روزانہ 10 بل ویسے (AIO#307، «10 بل ہمیشہ مفت» کا وعدہ)؛ • بل / رسید / آرڈر / کھاتہ / رپورٹ کا پرنٹ + شیئر (واٹس ایپ / PDF / تصویر) سب ملا کر روزانہ 3؛
+   • بل کی تصویر پر بڑا «FREE PLAN» نشان (پرنٹ / شیئر / سکرین)؛ • رپورٹ صرف آج کی (EOD پچھلا دن، کل وقتی Purchase/Sale/Profit، پرانے بلوں کی Bill History رپورٹ 🔒)؛
+   • 🔒 کھاتہ یاد دہانی، رپورٹ PDF / CSV، نیا فون / ملازم جوڑنا، ملٹی ڈیوائس چالو کرنا — جڑے ہوئے فونوں کا موجودہ سنک نہیں روکا (ورنہ مالک کی تجدید بھی اس فون تک نہ پہنچے)؛
+   • پرانا ڈیٹا، پرانے بل دیکھنا، بیک اپ ہمیشہ کھلا۔ ہر 🔒 پر «Subscribe for full features» → سیدھا Google Play والا پیکج صفحہ (openPackagePlansModal) — قیمت / واٹس ایپ نمبر نہیں۔
+   • اسکرین شاٹ روکنا TWA میں ممکن نہیں — اس لیے نہیں۔ • گنتی: ہر مفت بل / رکا بل پر سرور /bbox `fc` (ہیلپ ڈیسک: کتنے مفت دکاندار روز 10 پورے کرتے ہیں)۔ */
+(function(){
+  'use strict';
+  var SHARE_PER_DAY = 3, CK = STORAGE_PREFIX + 'free313';
+  window.AIO_FREE_SHARES_PER_DAY = SHARE_PER_DAY;
+  function free(){ try{ return aioFreeTier(); }catch(e){ return false; } }
+  function today(){ try{ return localDateStr(new Date()); }catch(e){ return new Date().toISOString().slice(0, 10); } }
+  function cnt(){ var c = null; try{ c = JSON.parse(localStorage.getItem(CK) || 'null'); }catch(e){} if(!c || c.d !== today()) c = { d: today(), s: 0, x: 0 }; return c; }
+  function cntSave(c){ try{ localStorage.setItem(CK, JSON.stringify(c)); }catch(e){} }
+  function toast(m){ try{ showNavToast(m); }catch(e){} }
+  function bb(k, x){ try{ window.PBT_BBOX && PBT_BBOX.add(k, x, { sk: 'user' }); }catch(e){} }
+  /* ---- 🔒 پاپ اپ ---- */
+  function lock(what){
+    bb('bb', '🔒 Free plan stopped: ' + what);
+    var o = document.getElementById('aioLock313');
+    if(!o){ o = document.createElement('div'); o.id = 'aioLock313'; o.setAttribute('dir', 'ltr'); document.body.appendChild(o);
+      o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('[data-x]')) o.classList.remove('on'); if(e.target.closest('[data-sub]')){ o.classList.remove('on'); try{ openPackagePlansModal(); }catch(_){} } }); }
+    o.innerHTML = '<div class="lkB"><div class="lkI">🔒</div><b>Subscribe for full features</b><p>' + what + '</p>'
+      + '<p class="lkS">On the free plan: ' + AIO_FREE_BILLS_PER_DAY + ' bills and ' + SHARE_PER_DAY + ' prints / shares every day, today\'s reports. Your old data, bills and backup always stay open.</p>'
+      + '<button type="button" data-sub class="lkG">▶️ Subscribe on Google Play</button><button type="button" data-x class="lkN">Not now</button></div>';
+    o.classList.add('on');
+  }
+  window.aioFreeLock = lock;
+  /* ---- پرنٹ / شیئر: روزانہ 3 (ایک کام کے اندر کے کئی فنکشن ایک ہی گنتی — 5 سیکنڈ کی کھڑکی) ---- */
+  var lastAct = 0;
+  function shareGate(){
+    if(!free()) return true;
+    var now = Date.now(); if(now - lastAct < 5000) return true;
+    var c = cnt(); if(c.s >= SHARE_PER_DAY){ lock("Today's " + SHARE_PER_DAY + ' free prints / shares are used. More tomorrow — or subscribe for unlimited printing and sharing.'); return false; }
+    c.s++; cntSave(c); lastAct = now;
+    var left = SHARE_PER_DAY - c.s; setTimeout(function(){ toast(left > 0 ? '🆓 Free plan: ' + left + ' of ' + SHARE_PER_DAY + ' prints / shares left today' : "🆓 That was today's last free print / share"); }, 600);
+    return true;
+  }
+  function wrap(name, gate){
+    var f = window[name]; if(typeof f !== 'function' || f.__f313) return;
+    var w = function(){ var a = arguments; if(!gate.apply(this, a)) return; return f.apply(this, a); };
+    w.__f313 = 1; window[name] = w;
+  }
+  ['printCurrentInvoice', 'printInvoiceFastText', 'shareInvoiceWhatsapp', 'shareInvoiceUniversal', 'shareInvoicePdf', 'sharePaymentReceiptImage',
+   'printAdvOrderFastText', 'printAdvOrderPreview', 'shareAdvOrderWhatsapp', 'shareAdvOrderUniversal', 'shareAdvOrderPdf',
+   'printPartyStatement', 'sharePartyStatement', 'shareItemLedger', 'shareCustomerProfile', 'shareSupplierProfile',
+   'printCurrentReport', 'shareReportWhatsapp', 'shareReportUniversal', 'shareReportImage',
+   'printPoFastText', 'printPoPreview', 'sharePoWhatsapp', 'sharePoUniversal', 'drPrintDay', 'drShareDay', 'drCustPrint', 'drCustShare', 'drReportPrint'].forEach(function(n){ wrap(n, shareGate); });
+  /* ---- 🔒 مکمل بند (صرف مفت پلان میں) ---- */
+  function lockGate(msg){ return function(){ if(!free()) return true; lock(msg); return false; }; }
+  ['openCustomerReminderModal', 'sendCustomerReminderWhatsapp', 'openBulkReminderCenter', 'openPoReminderModal', 'sendPoReminderWhatsapp', 'drOpenReminder', 'drSendReminder'].forEach(function(n){ wrap(n, lockGate('Khata payment reminders are a full feature.')); });
+  ['shareReportPdf', 'sharePoPdf', 'downloadScanAsCsv'].forEach(function(n){ wrap(n, lockGate('Excel / PDF export of reports is a full feature.')); });
+  ['enableMultiDevice'].forEach(function(n){ wrap(n, lockGate('Linked phones, staff and multi-device sync are a full feature.')); });
+  wrap('mdInvOpen', function(userId){ if(!free() || userId) return true; lock('Adding a staff / linked phone is a full feature.'); return false; });
+  /* رپورٹ صرف آج کی */
+  wrap('openEodReport', function(day){ if(!free() || !day || day === today()) return true; lock("On the free plan you can see today's report only."); return false; });
+  wrap('eodShiftDay', function(n){ if(!free()) return true; try{ var nd = eodShift(eodDay, n); if(nd === today()) return true; }catch(e){} lock("On the free plan you can see today's report only. Older days need a subscription."); return false; });
+  wrap('openReportCategoryPicker', function(type){ if(!free() || type !== 'profit') return true; lock('The full Purchase / Sale / Profit report (all days) is a full feature. Today\'s Sale and Stock reports stay free.'); return false; });
+  wrap('generateBillHistoryReport', function(){ if(!free()) return true; try{ var t = today(); if((lastFilteredBills || []).every(function(inv){ return invLocalDate(inv) === t; })) return true; }catch(e){ return true; }
+    lock("On the free plan the Bill History report shows today's bills only. Choose today's bills, or subscribe."); return false; });
+  /* ---- بل پر بڑا «FREE PLAN» نشان ---- */
+  var _r = window.renderInvoiceToCanvas;
+  if(typeof _r === 'function' && !_r.__f313){
+    var rw = async function(){ var res = await _r.apply(this, arguments);
+      try{ if(free()){ var cv = document.getElementById('invoiceCanvas'), x = cv && cv.getContext('2d'); if(x){ var W = cv.width, H = cv.height, fs = Math.max(34, Math.round(W / 7));
+        x.save(); x.globalAlpha = 0.16; x.fillStyle = '#b91c1c'; x.font = '900 ' + fs + 'px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        for(var y = H * 0.25; y < H; y += Math.max(fs * 4, H / 3)){ x.save(); x.translate(W / 2, y); x.rotate(-Math.PI / 7); x.fillText('FREE PLAN', 0, 0); x.restore(); }
+        x.restore(); } } }catch(e){}
+      return res; };
+    rw.__f313 = 1; window.renderInvoiceToCanvas = rw;
+  }
+  /* تیز (ٹیکسٹ) پرنٹ کے نیچے بھی */
+  if(typeof window.customFooterLines === 'function' && !window.customFooterLines.__f313){
+    var _c = window.customFooterLines, cw = function(){ var c = _c.apply(this, arguments); try{ if(free() && Array.isArray(c) && c.indexOf('*** FREE PLAN ***') < 0) c = c.concat(['*** FREE PLAN ***']); }catch(e){} return c; };
+    cw.__f313 = 1; window.customFooterLines = cw; try{ customFooterLines = cw; }catch(e){}
+  }
+  /* ---- 📊 ہیلپ ڈیسک کے لیے گنتی: آج کتنے مفت بل، 10 کے بعد کتنی بار رکا ---- */
+  var fcT = 0;
+  function fcSend(){ clearTimeout(fcT); fcT = setTimeout(function(){ try{ if(!free() || !window.PBT_BBOX) return; var c = cnt(), sh = PBT_BBOX.shop(); if(!sh) return;
+    PBT_BBOX.post({ act: 'fc', app: 'AIO', shop: sh, name: PBT_BBOX.name(), aid: PBT_BBOX.aid(), n: aioFreeUsedToday(), x: c.x, lim: AIO_FREE_BILLS_PER_DAY }).catch(function(){}); }catch(e){} }, 3000); }
+  ['finalizeInvoice', 'approvePendingBill'].forEach(function(n){
+    var f = window[n]; if(typeof f !== 'function' || f.__fc313) return;
+    var w = function(){ var hit = false; try{ hit = free() && aioFreeUsedToday() >= AIO_FREE_BILLS_PER_DAY; }catch(e){}
+      if(hit){ var c = cnt(); c.x++; cntSave(c); bb('bb', '⛔ Free plan: bill stopped (' + AIO_FREE_BILLS_PER_DAY + ' bills used today)'); }
+      var r = f.apply(this, arguments); fcSend(); return r; };
+    w.__fc313 = 1; window[n] = w;
+    try{ if(n === 'finalizeInvoice') finalizeInvoice = w; else approvePendingBill = w; }catch(e){}
+  });
+  setTimeout(function(){ if(free()) fcSend(); }, 30000);
+})();
+</script>
+<style id="aioLockCss313">
+#aioLock313{position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#aioLock313.on{display:flex}
+#aioLock313 .lkB{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:18px 16px;text-align:center;font-family:'Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#0f172a;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#aioLock313 .lkI{font-size:40px;line-height:1}#aioLock313 b{display:block;font-size:20px;margin:6px 0}
+#aioLock313 p{margin:6px 0;font-size:15px;line-height:1.4}#aioLock313 .lkS{font-size:13px;color:#475569}
+#aioLock313 button{display:block;width:100%;margin:8px 0 0;padding:12px;border:0;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}
+#aioLock313 .lkG{background:#16a34a;color:#fff}#aioLock313 .lkN{background:#e2e8f0;color:#0f172a}
+</style>
 <script id="pbtMore_AIO308">
 /* AIO308 (مالک کا حکم، 15 دسمبر 2026): «More apps by PBT CodeLabs» — صرف پکے لنک: Play والی ایپس کا Google Play لنک، باقی کا الگ پتہ (APK نہیں — Play پالیسی)؛
    فروٹ منڈی (صدام) کبھی نہیں۔ فہرست = نیچے APPS؛ ایپ خود فہرست میں نہیں۔ */

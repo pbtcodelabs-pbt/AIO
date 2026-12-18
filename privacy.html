@@ -96,7 +96,7 @@
 </header>
 
 <main>
-  <p class="updated">Last updated: August 19, 2026</p>
+  <p class="updated">Last updated: December 18, 2026</p>
 
   <div class="card">
     <h2>📋 Overview</h2>
@@ -112,7 +112,18 @@
       <li>Bills, invoices, payments, and expense records</li>
       <li>Your business name, address, and payment account details (for printing on receipts)</li>
     </ul>
-    <p>This data is stored <b>locally on your device</b> — inside the app itself. AIO POS does not send this data to the developer, and it is not shared with any third party, advertiser, or analytics company.</p>
+    <p>This data is stored <b>locally on your device</b> — inside the app itself. AIO POS does not send your business data to the developer (except the limited crash diagnostics described below), and it is not shared with any third party, advertiser, or analytics company.</p>
+  </div>
+
+  <div class="card">
+    <h2>🛠️ Crash Logs &amp; Diagnostics ("Black Box")</h2>
+    <p>To find and fix problems quickly, the App keeps a short record of your last actions (about 1,000 — for example "bill created", "stock changed", "payment received", with amounts and item / customer names) <b>only on your device</b>. Older entries are removed automatically.</p>
+    <ul>
+      <li>It <b>never</b> records PINs, passwords, photos, or bank account details.</li>
+      <li>Only if the App hits an error, the recent actions related to that error are sent securely (HTTPS) to our own support server, and the record for your shop stays on for up to 3 days so we can fix the problem.</li>
+      <li>On our server these diagnostics are kept for at most 3 days (error reports up to 14 days) and are then deleted automatically. They are used only to fix the App and are never sold or shared.</li>
+      <li>On the free plan, the App also sends a simple daily count (how many bills were made today) so we can improve the plan. No bill details are sent for this.</li>
+    </ul>
   </div>
 
   <div class="card">
@@ -131,7 +142,7 @@
     <ul>
       <li>We do not sell, rent, or share your business or customer data with anyone.</li>
       <li>We do not show ads inside AIO POS.</li>
-      <li>We do not use third-party analytics or tracking services.</li>
+      <li>We do not use third-party analytics or tracking services (crash diagnostics go only to our own support server, as described above).</li>
       <li>We do not collect your precise location.</li>
       <li>We do not access your contacts, photos, or messages beyond what you manually enter into the App.</li>
     </ul>
