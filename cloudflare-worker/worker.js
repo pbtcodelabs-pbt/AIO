@@ -3933,6 +3933,136 @@ async function webPushSend(sub, payload, V) {
    sub   — صرف ہیلپ ڈیسک کا مالک (pbt-help-desk فائربیس ٹوکن): ہیلپ ڈیسک والی VAPID جوڑی + مالک کے فون کی رکنیتیں
    alert — ہیلپ ڈیسک کا crash.html (کسی بھی ایپ سے AWACS خبر بنتے ہی): ایپ، قسم، نمبر، اردو جملہ — گاہک کا نام / فون نہیں؛
            حد: ایک ایپ کی 2 منٹ میں ایک اطلاع، دن کی 40 (غلط استعمال سے مالک کا فون نہ بھرے) ===== */
+/* =====================================================================
+   📼 AIO#313 (مالک کا حکم، 18 دسمبر 2026): AIO POS «بلیک باکس» + 🆓 مفت پلان کی گنتی — الگ Durable Object `AioDiag` (MCS والے سے الگ بوجھ)
+   • فون کے اندر ہمیشہ آخری ~1000 حرکتیں (سٹاک / بل / ادائیگی؛ PIN، پاس ورڈ، تصویر، بینک کبھی نہیں) — یہ سرور ان کو عام حالت میں کبھی نہیں دیکھتا۔
+   • act 'crash' (help/crash.html، AWC ٹکٹ بنتے ہی): آخری 300–600 حرکتیں اسی ٹکٹ نمبر کے ساتھ (`snap`، 14 دن) + اسی دکان کا لائیو بلیک باکس 3 دن چالو (`live`)۔
+   • act 'push' (ایپ، صرف جب لائیو چالو ہو): نئی حرکتیں `ln` میں؛ کلاؤڈ میں صرف آج / کل / پرسوں (پاکستانی دن) — `gc` پرانا خود مٹاتا ہے۔
+   • act 'st' (ایپ): لائیو چالو ہے یا نہیں۔ act 'fc' (ایپ، مفت پلان): آج کے بل / رکے بل کی گنتی (60 دن)۔
+   • مالک (ہیلپ ڈیسک کا مالک والا فائربیس ٹوکن): list / get / snap / live / free۔
+   ===================================================================== */
+const BB_PK = (t) => new Date(t + 5 * 3600e3).toISOString().slice(0, 10);   /* پاکستانی دن */
+const BB_DAY0 = (t) => Date.parse(BB_PK(t) + "T00:00:00Z") - 5 * 3600e3;    /* آج رات 12 بجے (PKT) */
+export class AioDiag {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS ln (shop TEXT, i TEXT, ts INTEGER, body TEXT, PRIMARY KEY (shop, i))");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS ln_ts ON ln (shop, ts)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS snap (no INTEGER PRIMARY KEY, shop TEXT, ts INTEGER, n INTEGER, body TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS live (shop TEXT PRIMARY KEY, until INTEGER, name TEXT, aid TEXT, why TEXT, ts INTEGER, last INTEGER, n INTEGER DEFAULT 0)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS cnt (shop TEXT, day TEXT, k TEXT, n INTEGER, PRIMARY KEY (shop, day, k))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS fc (day TEXT, shop TEXT, n INTEGER, x INTEGER, lim INTEGER, name TEXT, aid TEXT, ts INTEGER, PRIMARY KEY (day, shop))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)");
+  }
+  one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
+  bump(shop, day, k, by) { this.sql.exec("INSERT INTO cnt (shop, day, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (shop, day, k) DO UPDATE SET n = n + ?", shop, day, k, by, by); return (this.one("SELECT n FROM cnt WHERE shop = ? AND day = ? AND k = ?", shop, day, k) || {}).n || 0; }
+  gc(now, force) {
+    const g = this.one("SELECT v FROM kv WHERE k = 'gc'"); if (!force && g && now - (+g.v || 0) < 1800e3) return;
+    this.sql.exec("INSERT OR REPLACE INTO kv (k, v) VALUES ('gc', ?)", String(now));
+    const cut = BB_DAY0(now) - 2 * 864e5;   /* پرسوں رات 12 بجے سے پہلے والا سب */
+    this.sql.exec("DELETE FROM ln WHERE ts < ?", cut);
+    this.sql.exec("DELETE FROM snap WHERE ts < ?", now - 14 * 864e5);
+    this.sql.exec("DELETE FROM live WHERE until < ? AND ts < ?", now - 14 * 864e5, now - 14 * 864e5);
+    this.sql.exec("DELETE FROM cnt WHERE day < ?", BB_PK(now - 15 * 864e5));
+    this.sql.exec("DELETE FROM fc WHERE day < ?", BB_PK(now - 60 * 864e5));
+  }
+  lines(arr, max) {
+    const out = [], seen = {};
+    for (const x of (Array.isArray(arr) ? arr : []).slice(-max)) {
+      try {
+        const o = typeof x === "string" ? JSON.parse(x) : x;
+        if (!o || typeof o !== "object" || !o.i || !o.t) continue;
+        for (const bad of ["pin", "pw", "pass", "password", "img", "image", "photo", "slip_image", "account_number", "account_title", "iban", "bank"]) { delete o[bad]; if (o.f && typeof o.f === "object") delete o.f[bad]; }
+        let s = JSON.stringify(o); if (s.length > 2500) { delete o.f; s = JSON.stringify(o); } if (s.length > 2500) continue;
+        const i = String(o.i).slice(0, 40); if (seen[i]) continue; seen[i] = 1;
+        out.push({ i, t: Math.min(+o.t || 0, Date.now() + 600e3), s });
+      } catch (e) {}
+    }
+    return out;
+  }
+  ins(shop, L) { let n = 0; for (const x of L) { const r = this.sql.exec("INSERT OR IGNORE INTO ln (shop, i, ts, body) VALUES (?, ?, ?, ?)", shop, x.i, x.t, x.s); n += r.rowsWritten || 0; } return n; }
+  liveOn(shop, now, why, name, aid) {
+    const r = this.one("SELECT until FROM live WHERE shop = ?", shop), until = Math.max(r ? +r.until || 0 : 0, now + 3 * 864e5);
+    this.sql.exec("INSERT INTO live (shop, until, name, aid, why, ts, last, n) VALUES (?, ?, ?, ?, ?, ?, 0, 0) ON CONFLICT (shop) DO UPDATE SET until = ?, name = COALESCE(NULLIF(?, ''), name), aid = COALESCE(NULLIF(?, ''), aid), why = ?, ts = ?",
+      shop, until, name, aid, why, now, until, name, aid, why, now);
+    return until;
+  }
+  async fetch(request) {
+    const b = await request.json(), now = Date.now(), act = String(b.act || ""), day = BB_PK(now);
+    const J = (o) => Response.json(o);
+    const S = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, " ").slice(0, n).trim();
+    const shop = String(b.shop || ""), okShop = /^[A-Za-z0-9_-]{4,40}$/.test(shop), name = S(b.name, 60), aid = S(b.aid, 16);
+    if (act === "gc") { this.gc(now, true); return J({ ok: true }); }
+    this.gc(now);
+    if (act === "st") { if (!okShop) return J({ ok: false, reason: "shop" }); const r = this.one("SELECT until FROM live WHERE shop = ?", shop); return J({ ok: true, live: r && +r.until > now ? +r.until : 0 }); }
+    if (act === "crash") {
+      if (!okShop) return J({ ok: false, reason: "shop" });
+      if (this.bump(shop, day, "crash", 1) > 8) return J({ ok: false, reason: "limit" });
+      const L = this.lines(b.lines, 600), no = Math.max(0, parseInt(b.no, 10) || 0);
+      if (no && L.length) this.sql.exec("INSERT OR REPLACE INTO snap (no, shop, ts, n, body) VALUES (?, ?, ?, ?, ?)", no, shop, now, L.length,
+        JSON.stringify({ app: S(b.app, 20), name, aid, dev: S(b.dev, 120), msg: S(b.msg, 300), L: L.map((x) => x.s) }));
+      this.ins(shop, L);
+      const until = this.liveOn(shop, now, "crash #" + no, name, aid);
+      return J({ ok: true, live: until, n: L.length });
+    }
+    if (act === "push") {
+      if (!okShop) return J({ ok: false, reason: "shop" });
+      const r = this.one("SELECT until FROM live WHERE shop = ?", shop);
+      if (!r || +r.until <= now) return J({ ok: true, live: 0 });
+      const L = this.lines(b.lines, 300);
+      if (this.bump(shop, day, "ln", L.length) > 12000) return J({ ok: false, live: +r.until, reason: "limit" });
+      const n = this.ins(shop, L);
+      this.sql.exec("UPDATE live SET last = ?, n = n + ?, name = COALESCE(NULLIF(?, ''), name), aid = COALESCE(NULLIF(?, ''), aid) WHERE shop = ?", now, n, name, aid, shop);
+      return J({ ok: true, live: +r.until, got: L.length });
+    }
+    if (act === "fc") {   /* 🆓 مفت پلان: آج کتنے بل (n)، 10 کے بعد کتنی بار رکا (x) */
+      if (!okShop) return J({ ok: false, reason: "shop" });
+      const n = Math.max(0, Math.min(9999, parseInt(b.n, 10) || 0)), x = Math.max(0, Math.min(9999, parseInt(b.x, 10) || 0)), lim = Math.max(1, Math.min(999, parseInt(b.lim, 10) || 10));
+      this.sql.exec("INSERT INTO fc (day, shop, n, x, lim, name, aid, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, shop) DO UPDATE SET n = MAX(n, ?), x = MAX(x, ?), lim = ?, name = COALESCE(NULLIF(?, ''), name), aid = COALESCE(NULLIF(?, ''), aid), ts = ?",
+        day, shop, n, x, lim, name, aid, now, n, x, lim, name, aid, now);
+      return J({ ok: true });
+    }
+    /* ---- مالک ---- */
+    if (act === "list") {
+      const live = this.sql.exec("SELECT shop, until, name, aid, why, ts, last, n FROM live ORDER BY ts DESC LIMIT 200").toArray();
+      const snaps = this.sql.exec("SELECT no, shop, ts, n FROM snap ORDER BY ts DESC LIMIT 200").toArray();
+      const cnt = this.sql.exec("SELECT shop, COUNT(*) AS c, MAX(ts) AS m FROM ln GROUP BY shop").toArray();
+      return J({ ok: true, now, live, snaps, cnt });
+    }
+    if (act === "get") {
+      if (!okShop) return J({ ok: false, reason: "shop" });
+      const d = Math.max(0, Math.min(2, parseInt(b.day, 10) || 0)), a = BB_DAY0(now) - d * 864e5;
+      const rows = this.sql.exec("SELECT body FROM ln WHERE shop = ? AND ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 6000", shop, a, a + 864e5).toArray();
+      const r = this.one("SELECT until FROM live WHERE shop = ?", shop);
+      return J({ ok: true, L: rows.map((x) => x.body), live: r && +r.until > now ? +r.until : 0 });
+    }
+    if (act === "snap") { const r = this.one("SELECT no, shop, ts, n, body FROM snap WHERE no = ?", Math.max(0, parseInt(b.no, 10) || 0)); return J(r ? { ok: true, no: r.no, shop: r.shop, ts: r.ts, ...JSON.parse(r.body) } : { ok: false, reason: "none" }); }
+    if (act === "live") {
+      if (!okShop) return J({ ok: false, reason: "shop" });
+      if (b.on) return J({ ok: true, live: this.liveOn(shop, now, "owner", name, aid) });
+      this.sql.exec("UPDATE live SET until = ?, why = 'owner-off' WHERE shop = ?", now, shop); return J({ ok: true, live: 0 });
+    }
+    if (act === "free") {
+      const days = this.sql.exec("SELECT day, COUNT(*) AS shops, SUM(CASE WHEN n >= lim THEN 1 ELSE 0 END) AS full, SUM(CASE WHEN x > 0 THEN 1 ELSE 0 END) AS hit, SUM(x) AS xs, SUM(n) AS bills FROM fc GROUP BY day ORDER BY day DESC LIMIT 30").toArray();
+      const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day || "")) ? String(b.day) : day;
+      const shops = this.sql.exec("SELECT shop, n, x, lim, name, aid, ts FROM fc WHERE day = ? ORDER BY n DESC, x DESC LIMIT 300", dd).toArray();
+      return J({ ok: true, day: dd, days, shops });
+    }
+    return J({ ok: false, reason: "bad_act" });
+  }
+}
+/* ایپ / ہیلپ ڈیسک کا راستہ: /bbox */
+async function handleBbox(request, env) {
+  if (!env.AIO_DIAG) return reply({ ok: false, reason: "not_ready" }, 503);
+  const txt = await request.text(); if (txt.length > 900000) return reply({ ok: false, reason: "too_big" }, 413);
+  let b = {}; try { b = JSON.parse(txt); } catch (e) { return reply({ error: "bad_json" }, 400); }
+  const act = String(b.act || "");
+  if (!["st", "crash", "push", "fc", "list", "get", "snap", "live", "free"].includes(act)) return reply({ ok: false, reason: "bad_act" }, 400);
+  if (["list", "get", "snap", "live", "free"].includes(act) && !(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
+  if (["st", "crash", "push", "fc"].includes(act) && String(b.app || "AIO") !== "AIO") return reply({ ok: false, reason: "app" }, 400);
+  const stub = env.AIO_DIAG.get(env.AIO_DIAG.idFromName("aio"));
+  return reply(await (await stub.fetch("https://s/bbox", { method: "POST", body: JSON.stringify(b) })).json());
+}
 const HDAW_APPS = { FM: "فروٹ منڈی", SM: "سبزی منڈی", AIO: "AIO POS", "AIO-POS-DIRECT": "AIO Direct", MCS: "My City Shines", DG: "جی جی کھاتہ بک", DDL: "دودھ ڈائری", "Hifz-progress": "مدرسہ", "hafiz-musab-app": "حفظ پرو", MA: "مکتبہ", MS: "میڈیسن ریکارڈ", "Stylish-listing-": "سامان لسٹ", MT: "میٹر ٹریکر", "PBT-Portal": "MCS Agent پورٹل", PalmEarn: "پام ارن", "urdu-fonts-studio": "اردو فونٹس اسٹوڈیو", HD: "Help Desk" };
 async function handleHdAw(request, env) {
   if (!env.MCS_STATS) return reply({ ok: false, reason: "not_ready" }, 503);
@@ -4807,6 +4937,7 @@ export default {
     const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
     if (event.cron === "* * * * *") { ctx.waitUntil(stub.fetch("https://s/rem_tick", { method: "POST", body: "{}" })); return; }   /* MCS2511WE674: ہر منٹ — یاد دہانی / اطلاعات */
     ctx.waitUntil(stub.fetch("https://s/bk_run", { method: "POST", body: "{}" }));
+    try { if (env.AIO_DIAG) ctx.waitUntil(env.AIO_DIAG.get(env.AIO_DIAG.idFromName("aio")).fetch("https://s/bbox", { method: "POST", body: '{"act":"gc"}' })); } catch (e) {}   /* 📼 AIO#313: روز رات پرانا بلیک باکس صاف */
   },
   async fetch(request, env, ctx) {
     PP_ENV = env;
@@ -4817,6 +4948,7 @@ export default {
     { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);
+    if (new URL(request.url).pathname === "/bbox" && request.method === "POST") return handleBbox(request, env);   /* 📼 AIO#313: بلیک باکس + مفت پلان کی گنتی */
     if (new URL(request.url).pathname === "/mcsclaim" && request.method === "POST") return handleMcsClaim(request, env);   /* MCS#790: کاروبار کا کلیم — منظوری سے ملکیت */   /* HD#387: 🛰️ AWACS → مالک کا فون */
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
