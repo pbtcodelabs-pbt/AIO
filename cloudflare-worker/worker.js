@@ -8,7 +8,6 @@ var APPS = {
     // ملازم والے پیکج (مالک + 1/2/3 ملازم) — ہر فون 500 روپے مہینہ؛ صرف 6 مہینے اور سال
     "aio_user1plus1_6m", "aio_user1plus1_12m", "aio_user1plus2_6m", "aio_user1plus2_12m", "aio_user1plus3_6m", "aio_user1plus3_12m"],
   "com.pbtcodelabs.ffpos": ["ffpos_monthly", "ffpos_quarterly", "ffpos_halfyearly", "ffpos_yearly", "ffpos_premium"],
-  "com.pbtcodelabs.dgkhata": ["dg_khata_1m", "dg_khata_12m"],
   "com.pbtcodelabs.ggkhatabook": ["gg_khatabook_1m", "gg_khatabook_12m"]
 };
 
@@ -44,7 +43,6 @@ var NTFY_TOPIC = "aio-sales-7bg2fo5j6vist8funtq7jk";
 var APP_NAMES = {
   "com.pbtcodelabs.aiopos": "AIO POS",
   "com.pbtcodelabs.ffpos": "FFPOS",
-  "com.pbtcodelabs.dgkhata": "DG Khata",
   "com.pbtcodelabs.ggkhatabook": "GG Khatabook",
   "com.pbtcodelabs.mycityshines": "My City Shines"
 };
