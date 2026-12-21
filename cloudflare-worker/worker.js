@@ -3784,7 +3784,7 @@ async function playReport(env, pkg, H, b) {
 async function handlePlayRel(request, env) {
   if (!(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "owner_only" }, 403);
   let b = {}; try { b = await request.json(); } catch (e) { return reply({ ok: false, reason: "json" }, 400); }
-  const pkg = String(b.pkg || ""), act = String(b.act || "check"), track = b.track === "internal" ? "internal" : "production";
+  const pkg = String(b.pkg || ""), act = String(b.act || "check"), track = /^[A-Za-z0-9:_-]{2,60}$/.test(String(b.track || "")) ? String(b.track) : "production";   /* HD#487: ٹیسٹنگ ٹریک (internal / alpha / beta / closed) بھی */
   if (!PLAY_PKGS.includes(pkg) && !PLAY_PKG_RX.test(pkg)) return reply({ ok: false, reason: "pkg" }, 400);
   const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg;
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
@@ -3848,6 +3848,11 @@ async function handlePlayRel(request, env) {
       return reply({ ok: true, act, editId, id: up && up.image && up.image.id });
     }
     if (act === "img_commit") { const c = await commit(editId); return reply({ ok: true, act, review: c.review }); }
+    if (act === "tracks") {   /* HD#487: سب ٹریک اور ان کی ریلیز — ایپ ٹیسٹنگ میں کہاں ہے */
+      const t = await g(base + "/edits/" + editId + "/tracks", { headers: H });
+      await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H });
+      return reply({ ok: true, act, tracks: (t.tracks || []).map((x) => ({ track: x.track, releases: (x.releases || []).map((r) => ({ status: r.status, versionCodes: r.versionCodes, name: r.name })) })) });
+    }
     if (act === "check") {
       const t = await g(base + "/edits/" + editId + "/tracks/" + track, { headers: H });
       await fetch(base + "/edits/" + editId, { method: "DELETE", headers: H });
@@ -3877,7 +3882,8 @@ async function handlePlayRel(request, env) {
         }
         vc = String(up.versionCode);
         const rel = { versionCodes: [vc], status: "completed" }; if (notes) rel.releaseNotes = [{ language: "en-US", text: notes }];
-        await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) });
+        try { await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) }); }
+        catch (te) { if (!/draft app/i.test(JSON.stringify(te.body || ""))) throw te; rel.status = "draft"; await g(base + "/edits/" + editId + "/tracks/" + track, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ track, releases: [rel] }) }); }   /* HD#487: ابھی شائع نہ ہوئی ایپ — گوگل صرف draft مانتا ہے */
         cm = await commit(editId);
         break;
       } catch (e) {
