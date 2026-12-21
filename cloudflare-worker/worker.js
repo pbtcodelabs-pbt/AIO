@@ -1094,6 +1094,81 @@ export class McsStats {
   static FIN2_AT = Date.UTC(2026, 10, 8, 19, 0);   /* 9 نومبر 2026، رات 12 بجے (PKT) */
   agNote(who, kind, text) { if (!who) return; try { this.sql.exec("INSERT INTO agnote (who, kind, text, ts) VALUES (?, ?, ?, ?)", who, kind, String(text).slice(0, 300), Date.now()); this.sql.exec("DELETE FROM agnote WHERE ts < ?", Date.now() - 400 * 86400e3); } catch (e) {} }
   finLog(op, data) { try { this.sql.exec("INSERT INTO finlog (ts, op, data) VALUES (?, ?, ?)", Date.now(), op, JSON.stringify(data || {}).slice(0, 2000)); } catch (e) {} }
+  /* 🤝 MD#257 / AIO#330 (مالک کا حکم، ہیلپ ڈیسک #823): مدرسہ ریفرل — ہر قاری صاحب کا کوڈ = اپنی MD ID۔ نیا مدرسہ کوڈ لکھے (refset، صرف پیکج سے پہلے) →
+     ہیلپ ڈیسک سے اس کا **پہلا** پیکج لگتے ہی (aiogrant) خود: نئے کو +7 دن، ریفر کرنے والے کو +15 دن (12 مہینے میں زیادہ سے زیادہ 90 دن)۔
+     روک: اپنی ID / اپنا فون / اپنا نمبر نہیں، اسی موبائل پر پہلے کوئی MD ID رہی ہو تو نہیں، دوسرا پیکج نہیں گنا جاتا؛ مالک ہیلپ ڈیسک سے واپس (mdrefundo) کر سکتے ہیں۔
+     ٹیبل mdref: id = نئی MD ID، ref = ریفر کرنے والی MD ID، data = { st: wait|ok|block|undo, at, okAt, days, nd, refExp, seen, why, … } */
+  mdRefT() { this.sql.exec("CREATE TABLE IF NOT EXISTS mdref (id TEXT PRIMARY KEY, ref TEXT, data TEXT, ts INTEGER)"); }
+  mdAio(id) { const r = this.sql.exec("SELECT dev, data, ts FROM aioid WHERE id = ?", id).toArray()[0]; if (!r) return null; let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (e) {} a.dev = r.dev; a.ts0 = r.ts; return a; }
+  mdEnt(id) { const k = this.sql.exec("SELECT id FROM entkey WHERE k = ?", "MD|a:" + id).toArray()[0]; return k ? this.entGet(k.id) : null; }
+  mdRefRow(id) { const r = this.sql.exec("SELECT id, ref, data, ts FROM mdref WHERE id = ?", id).toArray()[0]; if (!r) return null; let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} d.id = r.id; d.ref = r.ref; d.ts = r.ts; return d; }
+  mdRefPut(x) { const d = Object.assign({}, x); delete d.id; delete d.ref; delete d.ts; this.sql.exec("INSERT INTO mdref (id, ref, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET ref = excluded.ref, data = excluded.data, ts = excluded.ts", x.id, x.ref, JSON.stringify(d), Date.now()); }
+  mdRefRows(ref) { return this.sql.exec(ref ? "SELECT id FROM mdref WHERE ref = ?" : "SELECT id FROM mdref", ...(ref ? [ref] : [])).toArray().map((r) => this.mdRefRow(r.id)).filter(Boolean); }
+  mdRefYear(ref, now) { return this.mdRefRows(ref).reduce((s, d) => s + (d.st === "ok" && (d.okAt || 0) > now - 365 * 864e5 ? (d.days || 0) : 0), 0); }
+  mdRefOp(b, now) {
+    this.mdRefT();
+    const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10);
+    const me = this.mdAio(b.id); if (!me || me.app !== "MD" || me.dead || me.dev !== b.dev) return { ok: false, reason: "none" };
+    if (b.op === "refset") {
+      let R = String(b.ref || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (/^\d{5}$/.test(R)) R = "MD" + R;
+      if (!/^MD\d{5}$/.test(R)) return { ok: false, reason: "bad_code" };
+      if (R === b.id) return { ok: false, reason: "self" };
+      const ra = this.mdAio(R); if (!ra || ra.app !== "MD" || ra.dead) return { ok: false, reason: "no_code" };
+      if (ra.dev === me.dev || (m10(ra.mobile) && m10(ra.mobile) === m10(me.mobile))) return { ok: false, reason: "self" };
+      const e = this.mdEnt(b.id); if (e && (e.hist || []).some((h) => h.pkgId)) return { ok: false, reason: "late" };
+      const old = this.mdRefRow(b.id); if (old && old.st && old.st !== "wait") return { ok: false, reason: "late" };
+      const back = this.mdRefRow(R); if (back && back.ref === b.id) return { ok: false, reason: "self" };   /* آپس میں ایک دوسرے کو نہیں */
+      this.mdRefPut({ id: b.id, ref: R, st: "wait", at: now, newName: me.name || "", newMob: me.mobile || "", refName: ra.name || "" });
+      try { this.finLog("mdrefset", { id: b.id, ref: R }); } catch (er) {}
+      return { ok: true, ref: R, refName: ra.name || "" };
+    }
+    const L = this.mdRefRows(b.id);
+    if (b.op === "refseen") { const ids = Array.isArray(b.ids) ? b.ids.map(String) : []; for (const d of L) if (d.st === "ok" && !d.seen && (!ids.length || ids.includes(d.id))) { d.seen = now; this.mdRefPut(d); } return { ok: true }; }
+    /* refme: میری دعوت کی گنتی + نئی مبارکبادیں + میں خود کس کی دعوت سے آیا */
+    const ok = L.filter((d) => d.st === "ok"), mine = this.mdRefRow(b.id), yr = this.mdRefYear(b.id, now);
+    return { ok: true, code: b.id, joined: ok.length, wait: L.filter((d) => d.st === "wait").length, days: ok.reduce((s, d) => s + (d.days || 0), 0), yr, cap: 90, left: Math.max(0, 90 - yr),
+      pend: ok.filter((d) => !d.seen).map((d) => ({ id: d.id, name: d.newName || "", at: d.okAt || 0, days: d.days || 0, exp: d.refExp || 0, life: !!d.rlife })),
+      mine: mine ? { ref: mine.ref, st: mine.st, nd: mine.nd || 0, refName: mine.refName || "" } : null };
+  }
+  /* aiogrant کے بعد (صرف MD، صرف پہلا پیکج): خودکار انعام */
+  mdRefGrant(nid, a, ndev, e, now) {
+    this.mdRefT();
+    const x = this.mdRefRow(nid); if (!x || x.st !== "wait") return null;
+    const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10), ra = this.mdAio(x.ref);
+    let why = "";
+    if (!ra || ra.app !== "MD" || ra.dead) why = "no_ref";
+    else if (ra.dev === ndev || (m10(ra.mobile) && m10(ra.mobile) === m10(a.mobile))) why = "self";
+    else if (m10(a.mobile)) for (const r of this.sql.exec("SELECT id, data FROM aioid").toArray()) { if (r.id === nid) continue; let o = {}; try { o = JSON.parse(r.data || "{}"); } catch (er) {} if (o.app === "MD" && m10(o.mobile) === m10(a.mobile)) { why = "old_mobile"; break; } }
+    x.newName = a.name || x.newName || ""; x.newMob = a.mobile || x.newMob || ""; x.refName = (ra && ra.name) || x.refName || ""; x.refMob = (ra && ra.mobile) || x.refMob || "";
+    if (why) { x.st = "block"; x.why = why; x.blkAt = now; this.mdRefPut(x); try { this.finLog("mdrefblock", { id: nid, ref: x.ref, why }); } catch (er) {} return { st: "block", why, ref: x.ref, refName: x.refName }; }
+    let nd = 0;
+    if (!e.life) { e.exp = Math.max(now, e.exp || 0) + 7 * 864e5; nd = 7; e.hist = e.hist || []; e.hist.push({ at: now, pkg: "🤝 دعوت کا تحفہ +7 دن", days: 7, price: "", exp: e.exp, ref: x.ref }); if (e.hist.length > 50) e.hist = e.hist.slice(-50); this.entPut(e); }
+    const give = Math.max(0, Math.min(15, 90 - this.mdRefYear(x.ref, now)));
+    let rexp = 0, rlife = false;
+    if (give) {
+      let re = this.mdEnt(x.ref);
+      if (!re) re = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: "MD", keys: ["a:" + x.ref], claims: [], exp: 0, at: now, by: "referral", devices: 1, name: ra.name || "" };
+      if (!re.keys.includes("a:" + x.ref)) re.keys.push("a:" + x.ref);
+      if (re.life) rlife = true;
+      else { re.exp = Math.max(now, re.exp || 0, (re.hist || []).some((h) => h.pkgId) ? 0 : (ra.at || ra.ts0 || 0) + 3 * 864e5) + give * 864e5; rexp = re.exp; }   /* ٹرائل پر ہوں تو ٹرائل کے باقی دن بھی */
+      re.hist = re.hist || []; re.hist.push({ at: now, pkg: "🤝 دعوت کا انعام +" + give + " دن (" + nid + ")", days: rlife ? 0 : give, price: "", exp: re.life ? 0 : re.exp, refFrom: nid }); if (re.hist.length > 50) re.hist = re.hist.slice(-50);
+      if (!re.pkgName) re.pkgName = "Referral days"; this.entPut(re);
+    }
+    x.st = "ok"; x.okAt = now; x.days = rlife ? 0 : give; x.nd = nd; x.refExp = rexp; x.rlife = rlife; x.capped = give < 15; x.seen = 0; this.mdRefPut(x);
+    try { this.finLog("mdrefok", { id: nid, ref: x.ref, days: give, nd }); } catch (er) {}
+    return { st: "ok", ref: x.ref, refName: x.refName, days: x.days, nd, refExp: rexp, rlife, capped: give < 15 };
+  }
+  /* مالک (ہیلپ ڈیسک): فہرست / واپسی */
+  mdRefAdmin(b, now) {
+    this.mdRefT();
+    if (b.op === "mdreflist") return { ok: true, list: this.mdRefRows("").sort((p, q) => (q.okAt || q.blkAt || q.at || 0) - (p.okAt || p.blkAt || p.at || 0)).slice(0, 500) };
+    const x = this.mdRefRow(String(b.nid || "")); if (!x) return { ok: false, reason: "no_ref" };
+    if (x.st !== "ok") return { ok: false, reason: "not_ok" };
+    const sub = (e, d) => { if (!e || e.life || !d) return; e.exp = Math.max(0, (e.exp || 0) - d * 864e5); e.hist = e.hist || []; e.hist.push({ at: now, pkg: "↩️ دعوت کے دن واپس −" + d, days: -d, price: "", exp: e.exp }); if (e.hist.length > 50) e.hist = e.hist.slice(-50); this.entPut(e); };
+    sub(this.mdEnt(x.ref), x.days || 0); sub(this.mdEnt(x.id), x.nd || 0);
+    x.st = "undo"; x.undoAt = now; this.mdRefPut(x); try { this.finLog("mdrefundo", { id: x.id, ref: x.ref }); } catch (er) {}
+    return { ok: true, item: x };
+  }
   finMonOf(ts) { const t = new Date(ts + 5 * 3600e3); return t.getUTCFullYear() + "_" + String(t.getUTCMonth() + 1).padStart(2, "0"); }
   finCfg(k, d) { const r = this.sql.exec("SELECT v FROM agcfg WHERE k = ?", k).toArray()[0]; return r ? r.v : d; }
   /* ===== MCS1511SU458 (مالک کا حکم، ہیلپ ڈیسک #263): ایڈمن بنانا / ہٹانا، اجازتیں، اور حصے کی شرحیں مالک کے ہاتھ میں =====
@@ -1744,7 +1819,7 @@ export class McsStats {
         if (moved) { const o = this.entOut(e); delete o.keys; o.id = undefined; o.moved = true; return Response.json(o); }
       } else if (Date.now() - (mine.seen || mine.at || 0) > 864e5) { mine.seen = Date.now(); this.entPut(e); }   /* AIO0411WE162: ہر جانچ پر لکھنا نہیں — دن میں ایک بار */
       const o = this.entOut(e); delete o.keys; o.id = undefined;   /* گاہک کو دوسری چابیاں (جی میل / نمبر) نہیں */
-      { const lh = (e.hist || [])[(e.hist || []).length - 1]; if (lh) { o.paidAmt = lh.price || ""; o.fullAmt = lh.full || ""; o.paidAt = lh.at || 0; } }   /* HD0212WE276: مبارکباد میں «اصل قیمت / آپ سے وصول / رعایت» */
+      { const lh = (e.hist || [])[(e.hist || []).length - 1]; if (lh) { o.paidAmt = lh.price || ""; o.fullAmt = lh.full || ""; o.paidAt = lh.at || 0; if (lh.refFrom) o.refAt = lh.at || 0; } }   /* 🤝 MD#257: آخری تبدیلی دعوت کا انعام — ایپ عام «پیکج چالو» مبارکباد نہیں، دعوت والا کارڈ دکھائے */   /* HD0212WE276: مبارکباد میں «اصل قیمت / آپ سے وصول / رعایت» */
       return Response.json(o);
     }
     if (op === "/ag_apply") {   /* ایجنٹ کی درخواست — ایک نمبر کی ایک (دوبارہ بھیجے تو تازہ، منظور شدہ کا کوڈ برقرار) */
@@ -1921,6 +1996,7 @@ export class McsStats {
         }
         return Response.json({ ok: true, id, reused, at: d.at });   /* MD2311MO028: ID بننے کا وقت — ٹرائل سرور کے حساب سے */
       }
+      if (b.op === "refset" || b.op === "refme" || b.op === "refseen") return Response.json(this.mdRefOp(b, now));   /* 🤝 MD#257 ریفرل */
       if (b.op === "mvreq") {   /* MD#227: نئے فون کی درخواست — اسی ایپ + اسی موبائل والی (پیکج والی / تازہ ترین) ID پر لکھی جاتی ہے؛ ID / نام فون کو نہیں بتاتے */
         const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10), ap = b.app === "MD" ? "MD" : "";
         if (!ap) return Response.json({ ok: false, reason: "app" });
@@ -2928,6 +3004,7 @@ export class McsStats {
       const now = Date.now();
       if (b.op === "list") return Response.json({ ok: true, list: this.sql.exec("SELECT data FROM ent WHERE app = ? ORDER BY ts DESC LIMIT 1000", b.app).toArray().map((r) => { const e = JSON.parse(r.data); return Object.assign(this.entOut(e), { note: e.note || "", at: e.at || 0, claims: e.claims || [], pin: e.pin || "", pend: e.pend || null, redeemed: e.redeemed || 0, label: e.label || "", code: e.code || ((e.keys || []).find((k) => k.startsWith("c:")) || "").slice(2), pkgId: e.pkgId || "", pkgName: e.pkgName || "", usedAt: e.usedAt || 0, biz: e.biz || "", aio: ((e.keys || []).find((k) => k.startsWith("a:")) || "").slice(2), hist: e.hist || [] }); }) });
       if (b.op === "pkglist") return Response.json({ ok: true, list: this.entPkgList(b.app) });
+      if ((b.op === "mdreflist" || b.op === "mdrefundo") && b.app === "MD") return Response.json(this.mdRefAdmin(b, now));   /* 🤝 MD#257 */
       if (b.op === "smtrialend" || b.op === "smtrialget") {   /* SM2411TU314 (صرف ایڈمن): اس موبائل کا مفت ٹرائل فوراً ختم / حالت */
         this.sql.exec("CREATE TABLE IF NOT EXISTS smtrial (k TEXT PRIMARY KEY, first INTEGER, endAt INTEGER, info TEXT)");
         const m10 = String(b.mob || "").replace(/\D/g, "").slice(-10); if (m10.length !== 10) return Response.json({ ok: false, reason: "mob" });
@@ -3210,6 +3287,7 @@ export class McsStats {
           return Response.json({ ok: true, who, ent: full(e), others: others() });
         }
         const pk = this.entPkgList(b.app).find((x) => x.id === b.pkgId); if (!pk || pk.active === false) return Response.json({ ok: false, reason: "no_pkg" });
+        const firstPkg = !(e && (e.hist || []).some((h) => h.pkgId));   /* 🤝 MD#257: ریفرل صرف پہلے پیکج پر */
         if (!e) e = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: b.app, keys: [], claims: [], exp: 0, at: now, by: "helpdesk" };
         if (!e.keys.includes("a:" + b.aio)) e.keys.push("a:" + b.aio);
         e.name = who.name || e.name || ""; e.note = "AIO ID " + b.aio + (who.mobile ? " · " + who.mobile : "");
@@ -3225,7 +3303,8 @@ export class McsStats {
         { const due = Math.max(0, parseInt(b.due, 10) || 0); if (due) e.due = { amt: due, pkg: e.pkgName, at: now }; else delete e.due; const H = e.hist[e.hist.length - 1]; if (H) { H.got = Math.max(0, parseInt(b.got, 10) || 0); if (due) H.due = due; } }
         try { if (a.want) { a.wantDone = Object.assign({}, a.want, { done: now }); delete a.want; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); } } catch (er) {}
         this.entPut(e); try { this.finLog("aiogrant", { aio: b.aio, pkg: pk.id }); } catch (er) {}
-        return Response.json({ ok: true, who, ent: full(e), others: others() });
+        let ref = null; if (b.app === "MD" && firstPkg) { try { ref = this.mdRefGrant(b.aio, a, ar.dev, e, now); } catch (er) { ref = { st: "err", why: String(er && er.message || er).slice(0, 80) }; } }   /* 🤝 MD#257: خودکار +7 / +15 */
+        return Response.json({ ok: true, who, ent: full(e), others: others(), ref });
       }
       if (b.op === "grant") {
         let id = b.id || "";
@@ -4461,6 +4540,7 @@ async function handleAgent(request, env, path) {
        → پرانی ID اسی نئے فون کی (mvst)؛ مالک کا خفیہ کوڈ (دو موبائل، okey) بھی اسی فون کو — سارا ڈیٹا سرور سے واپس */
     if (op === "mvreq") { const mob = String(b.mobile || "").replace(/\D/g, "").slice(-10); if (dev.length < 6 || mob.length !== 10) return reply({ ok: false, reason: "missing" }); return fwd("/aio_id", { op, dev, mobile: mob, app: S(b.app, 8), fp: String(b.fp || "").replace(/[^A-Za-z0-9.]/g, "").slice(0, 60), name: S(b.name, 60) }); }
     if (op === "mvst") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, dev, app: S(b.app, 8) }); }
+    if (op === "refset" || op === "refme" || op === "refseen") { if (dev.length < 6 || !/^MD\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, ref: S(b.ref, 12), ids: Array.isArray(b.ids) ? b.ids.slice(0, 50).map((x) => String(x).slice(0, 12)) : undefined }); }   /* 🤝 MD#257 ریفرل */
     if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG|DK)\d{5}$/.test(id)) return reply({ ok: false, reason: "bad_id" });
     if (op === "okey") { if (dev.length < 6 || !/^MD\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const k = String(b.k || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (k.length < 8 || k.length > 24) return reply({ ok: false, reason: "bad_key" }); return fwd("/aio_id", { op, id, dev, k }); }
     if (op === "shop") { if (dev.length < 6 || !/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const m = String(b.m || "").replace(/\D/g, ""), c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^03\d{9}$/.test(m) || c.length !== 8) return reply({ ok: false, reason: "bad_shop" }); return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) }); }   /* SM2411TU305 */
@@ -4674,6 +4754,7 @@ async function handleEnt(request, env, path) {
       return fwd("/ent_admin", { op, app, id: String(b.id || "").slice(0, 40), keys, days, life: !!b.life, devices, name: String(b.name || "").slice(0, 80), note: b.note === undefined ? undefined : String(b.note).slice(0, 300), setExp: parseInt(b.setExp, 10) || 0, bindDev: String(b.uid || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64).replace(/^(.{0,5})$/, "") });
     }
     if (op === "pkglist") return fwd("/ent_admin", { op, app });
+    if (op === "mdreflist" || op === "mdrefundo") return fwd("/ent_admin", { op, app, nid: String(b.nid || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) });   /* 🤝 MD#257 */
     if (op === "shopfind") return fwd("/ent_admin", { op, app, mobile: String(b.mobile || "").slice(0, 20) });   /* SM2411TU305 */
     if (op === "shopcode") return fwd("/ent_admin", { op, app, m: String(b.m || "").slice(0, 20), c: String(b.c || "").slice(0, 20), shop: S(b.shop, 60), owner: S(b.owner, 60) });
     if (op === "shopwaits") return fwd("/ent_admin", { op, app, aio: S(b.aio, 20) });   /* SM2411TU306 */
