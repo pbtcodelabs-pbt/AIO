@@ -2458,6 +2458,19 @@ export class McsStats {
             for (const s0 of this.sql.exec("SELECT mob, sid FROM mcssid").toArray()) { if (!s0.mob || have.has(String(s0.mob)) || this.staffSid(s0.mob)) continue; const id0 = key("m:" + s0.mob), u0 = id0 ? get(id0) : null; if (u0 && !u0.del) continue;
               list.push({ uid: "", name: pn[s0.mob] || "", mobile: s0.mob, sid: s0.sid || "", hasPw: false, yob: "", noAcc: true }); }
           } catch (e) {}
+          /* MCS#818 (ہیلپ ڈیسک #795، مالک کی منظوری — نیا «Accounts Management»): ہر اکاؤنٹ کے ساتھ ضلع / شہر، ای میل اور اسی موبائل کی ممبرشپ سے
+             کاروبار کا نام، کل ریکارڈ، Subscribed (کوئی ممبرشپ چالو: until > اب اور pend نہیں) — صرف پڑھنا، کچھ نہیں بدلتا */
+          try {
+            const users = {}; for (const r0 of this.sql.exec("SELECT data FROM mcsuser").toArray()) { try { const d = JSON.parse(r0.data); if (d && d.mobile) users[String(d.mobile)] = d; } catch (e) {} }
+            const pm = {};
+            for (const p0 of this.sql.exec("SELECT rec, data, until, pend FROM prof").toArray()) { const m0 = this.sidMob(p0.rec); if (!m0) continue; let d0 = {}; try { d0 = JSON.parse(p0.data || "{}"); } catch (e) {}
+              const o = pm[m0] || (pm[m0] = { biz: "", n: 0, sub: false, pend: false, until: 0, dist: "", city: "" }); o.n++;
+              if (!o.biz) o.biz = String(d0.nameEn || d0.name || d0.nameUr || d0.biz || ""); if (!o.dist) o.dist = String(d0.district || d0.dist || ""); if (!o.city) o.city = String(d0.city || d0.area || d0.locality || "");
+              const u0 = Number(p0.until) || 0; if (p0.pend) o.pend = true; else { if (u0 > o.until) o.until = u0; if (u0 > now) o.sub = true; } }
+            for (const x of list) { const u = users[String(x.mobile)] || {}, o = pm[this.sidMob(x.mobile)] || null;
+              x.district = String(u.district || (o && o.dist) || ""); x.city = String(u.locality || (o && o.city) || ""); x.email = String(u.gmail || u.email || "");
+              x.biz = o ? o.biz : ""; x.recs = o ? o.n : 0; x.sub = !!(o && o.sub); x.until = o ? o.until : 0; x.pendSub = !!(o && o.pend && !o.sub); if (!x.ts) x.ts = Number(u.ts) || 0; }
+          } catch (e) {}
           return Response.json({ ok: true, list, orphans: [] });
         }
         if (b.mkmob) {   /* MCS#770: ایڈمن نے کاروبار کے نمبر پر لاگ اِن اکاؤنٹ + PIN بنایا (سائن اپ جیسا — موبائل، MCS ID، نام) */
