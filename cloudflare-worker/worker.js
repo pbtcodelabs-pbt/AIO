@@ -462,6 +462,9 @@ export class McsStats {
     this.sql.exec("CREATE TABLE IF NOT EXISTS mcssid (mob TEXT PRIMARY KEY, sid TEXT UNIQUE, subn INTEGER DEFAULT 0, ts INTEGER)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS mcsinv (id INTEGER PRIMARY KEY AUTOINCREMENT, mob TEXT, who TEXT, ts INTEGER)");   /* MCS0212WE734 (#512): دعوت کا ریکارڈ — کس نے، کب، کتنی بار */
     this.sql.exec("CREATE INDEX IF NOT EXISTS mcsinv_mob ON mcsinv (mob)");
+    /* MCS#829 (#857): ریفرل سائن اپ — نیا ممبر ↔ بلانے والا، پکا رشتہ (نئے اکاؤنٹ کی ایک ہی قطار)؛ nseen / rseen = مبارکباد دیکھ لی گئی */
+    this.sql.exec("CREATE TABLE IF NOT EXISTS mcsrefer (nuid TEXT PRIMARY KEY, nsid TEXT, nmob TEXT, ruid TEXT, rsid TEXT, rmob TEXT, mid TEXT, data TEXT, ts INTEGER, nseen INTEGER DEFAULT 0, rseen INTEGER DEFAULT 0)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS mcsrefer_r ON mcsrefer (rmob, rseen)");
     try { this.sql.exec("ALTER TABLE sale ADD COLUMN subid TEXT"); } catch (e) {}   /* MCS0411WE147: پلے اسٹور کی ممبرشپ — ٹوکن ← ممبرشپ */
     /* MCS1511SU427: خریداری کا GPA آرڈر نمبر (ایک آرڈر ایک ہی بار) + مفت / ریڈیم کوڈ کا نشان؛ جائزے کی جدول */
     for (const c of ["gpa TEXT", "free INTEGER DEFAULT 0"]) { try { this.sql.exec("ALTER TABLE mbuy ADD COLUMN " + c); } catch (e) {} }
@@ -683,6 +686,18 @@ export class McsStats {
     }
   }
   /* MCS0212WE734 (#512): دعوت کا نظام — تصدیق (Admin 1 / Admin 2 / ایجنٹ)، ہر موبائل کی دعوتوں کی حالت */
+  /* MCS#829: بلانے والے کی MCS ID → اس کا موبائل؛ صرف زندہ اکاؤنٹ، منظور ایجنٹ یا ایڈمن کی پکی ID */
+  referOf(sid0) {
+    const sid = mcsRefSid(sid0); if (!sid) return null;
+    const slot = Object.keys(ADMIN_SLOTS).find((k) => mcsRefSid(k) === sid), r = this.sql.exec("SELECT mob FROM mcssid WHERE sid = ?", sid).toArray()[0];
+    const mob = slot ? entPhone(ADMIN_SLOTS[slot]) : r ? r.mob : ""; if (!mob) return null;
+    const uid = this.remUidOfMob(mob), row = uid ? this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", uid).toArray()[0] : null;
+    let ok = false; try { ok = !!row && !JSON.parse(row.data).del; } catch (e) {}
+    const ag = ok || slot ? false : this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().some((x) => { try { const d = JSON.parse(x.data); return d.status === "approved" && !d.off; } catch (e) { return false; } });   /* ایجنٹ جس کا الگ اکاؤنٹ نہیں */
+    return ok || slot || ag ? { sid, mob, uid: ok ? uid : "" } : null;
+  }
+  /* اکاؤنٹ حذف: ذاتی معلومات مٹیں، صرف دو IDs کا رشتہ رہے */
+  referForget(uid, mob) { try { if (uid) this.sql.exec("UPDATE mcsrefer SET data = '{}', nmob = '', nseen = 1 WHERE nuid = ?", uid); if (mob) this.sql.exec("UPDATE mcsrefer SET rmob = '', ruid = '', rseen = 1 WHERE rmob = ?", mob); } catch (e) {} }
   invAuth(b) {
     if (b.admin) return { ok: true, admin1: true, who: "ADMIN1" };
     if (b.phone && b.pin) {
@@ -2348,7 +2363,18 @@ export class McsStats {
       const fails = failR && now - failR.ts < 15 * 60e3 ? failR.n : 0;
       const fail = () => { this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 900000 THEN mcsfail.n + 1 ELSE 1 END, ts = excluded.ts", failK, now, now); };
       const bySess = () => { if (!b.th) return null; const r = this.sql.exec("SELECT id, via, ts FROM mcssess WHERE tok = ?", b.th).toArray()[0]; if (!r) return null; const u = get(r.id); if (!u || u.del) return null; if (now - (r.last || 0) > 864e5) this.sql.exec("UPDATE mcssess SET last = ? WHERE tok = ?", now, b.th); return { u, via: r.via, at: r.ts }; };
+      if (b.act === "refcheck") {   /* MCS#829: پیغام درآمد کرتے ہی بلانے والے کی ID کی جانچ — نام / موبائل کبھی واپس نہیں */
+        if (fails >= 12) return Response.json({ ok: false, reason: "wait" });
+        const rf = this.referOf(b.ref); if (!rf) { fail(); return Response.json({ ok: false, reason: "bad_ref" }); }
+        return Response.json({ ok: true, sid: rf.sid });
+      }
       if (b.act === "signup") {
+        let rfr = null;
+        if (b.refer) {   /* MCS#829 (#857): ریفرل سائن اپ — اکاؤنٹ بننے سے پہلے بلانے والے کی تصدیق */
+          if (fails >= 12) return Response.json({ ok: false, reason: "wait" });
+          rfr = this.referOf(b.refer.sid); if (!rfr) { fail(); return Response.json({ ok: false, reason: "bad_ref" }); }
+          if (rfr.mob === b.mobile) return Response.json({ ok: false, reason: "self_ref" });
+        }
         /* MCS1511SU445 (مالک کا حکم — «0320 پر اکاؤنٹ نہیں مگر لکھا آتا ہے پہلے سے بنا ہے»): چابی ہو مگر اکاؤنٹ ہے ہی نہیں (ٹوٹی چابی) یا حذف شدہ ہے تو وہ چابی خود صاف — صرف زندہ اکاؤنٹ ہی «پہلے سے بنا ہے» کہلائے */
         const live = (k) => { const id0 = key(k); if (!id0) return ""; const u0 = get(id0); if (u0 && !u0.del) return id0;
           try { this.sql.exec("DELETE FROM mcsukey WHERE k = ?", k); if (u0) { this.sql.exec("DELETE FROM mcsukey WHERE id = ?", id0); this.sql.exec("DELETE FROM mcssess WHERE id = ?", id0); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", id0); } } catch (e) {} return ""; };
@@ -2367,7 +2393,31 @@ export class McsStats {
         { if (!this.finCfg("sid352at", "")) this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('sid352at', ?) ON CONFLICT (k) DO NOTHING", String(now));
           const sid = (this.staffSid(u.mobile) && !this.adminSlotOf(u.mobile)) ? "" : this.sidFor(u.mobile, now); if (sid) this.sql.exec("INSERT OR REPLACE INTO mcsukey (k, id) VALUES (?, ?)", "a:" + sid, u.id); }   /* MCS1211TH352 (مالک کا حکم): سائن اپ ہوتے ہی MCS ID — رجسٹریشن فارم کی فہرست میں فوراً */
         u._pwh = b.pwh || "";
-        return Response.json({ ok: true, tok: await sess(u.id, u.gmail ? "g" : "p"), user: out(u) });
+        if (rfr) {   /* رشتہ اکاؤنٹ کے ساتھ ہی (بیچ میں کوئی await نہیں — دونوں محفوظ یا کوئی نہیں) */
+          const nsid = this.sidGet(u.mobile) || u.id;
+          this.sql.exec("INSERT INTO mcsrefer (nuid, nsid, nmob, ruid, rsid, rmob, mid, data, ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", u.id, nsid, u.mobile, rfr.uid, rfr.sid, rfr.mob, b.refer.mid || "", JSON.stringify(b.refer.biz || {}), now);
+          try { this.remInit(); this.remNotify(rfr.uid, { title: "New member joined through your referral", msg: "New Member Account ID: " + nsid, typ: "sys", mand: 0, ek: "refer:" + u.id }); } catch (e) {}
+          try { this.finLog("refer", { n: nsid, r: rfr.sid }); } catch (e) {}
+        }
+        return Response.json({ ok: true, tok: await sess(u.id, u.gmail ? "g" : "p"), user: out(u), ref: rfr ? rfr.sid : undefined });
+      }
+      if (b.act === "refnote" || b.act === "refseen") {   /* MCS#829: مبارکباد — نیا ممبر اور بلانے والا الگ الگ؛ دیکھ لی تو دوبارہ نہیں */
+        const S0 = bySess(), pinOk = !S0 && !b.admin && b.phone && b.pin && fails < 8 && this.invAuth(b).ok;
+        if (!S0 && !b.admin && b.phone && b.pin && !pinOk) fail();   /* PIN بوجھنے پر روک */
+        const mob = S0 ? this.sidMob(S0.u.mobile) : b.admin ? "923206793793" : pinOk ? this.sidMob(b.phone) : "";
+        if (!mob) return Response.json({ ok: false, reason: "session" });
+        const uid = S0 ? S0.u.id : this.remUidOfMob(mob);
+        if (b.act === "refseen") {
+          if (b.me && uid) this.sql.exec("UPDATE mcsrefer SET nseen = ? WHERE nuid = ? AND nseen = 0", now, uid);
+          for (const id of (b.ids || [])) this.sql.exec("UPDATE mcsrefer SET rseen = ? WHERE nuid = ? AND rmob = ? AND rseen = 0", now, id, mob);
+          return Response.json({ ok: true });
+        }
+        const mine = uid ? this.sql.exec("SELECT nsid, nmob, rsid, data, nseen FROM mcsrefer WHERE nuid = ?", uid).toArray()[0] : null;
+        const sidOf = (r) => (r.nmob && this.sidGet(r.nmob)) || r.nsid;
+        const total = this.sql.exec("SELECT COUNT(*) AS n FROM mcsrefer WHERE rmob = ?", mob).toArray()[0].n;
+        let biz = null; if (mine && !mine.nseen) { try { biz = JSON.parse(mine.data); } catch (e) {} }
+        return Response.json({ ok: true, me: mine && !mine.nseen ? { sid: sidOf(mine), ref: mine.rsid, biz } : null, total,
+          list: this.sql.exec("SELECT nuid, nsid, nmob, ts FROM mcsrefer WHERE rmob = ? AND rseen = 0 ORDER BY ts LIMIT 20", mob).toArray().map((r) => ({ id: r.nuid, sid: sidOf(r), ts: r.ts })) });
       }
       if (b.act === "actmake") {   /* MCS1211TH334 (صرف ڈویلپر — ورکر نے جانچا): منظور رجسٹریشن کا ایکٹیویشن کوڈ XXXX-XXXX (بڑے حروف + ہندسے) */
         const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code = "";
@@ -2605,7 +2655,7 @@ export class McsStats {
         }
         if (b.del) {
           const u = b.uid ? get(String(b.uid)) : null, mob = u ? String(u.mobile || "") : String(b.mob || "");
-          let keys = 0, sidGone = "";
+          let keys = 0, sidGone = ""; if (u) this.referForget(u.id, this.sidMob(u.mobile));   /* MCS#829 */
           if (u) { keys += this.sql.exec("SELECT COUNT(*) AS n FROM mcsukey WHERE id = ?", u.id).toArray()[0].n; this.sql.exec("DELETE FROM mcsukey WHERE id = ?", u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", u.id); }
           if (b.k) { const k0 = String(b.k), id0 = key(k0); if (id0 && !get(id0)) { this.sql.exec("DELETE FROM mcsukey WHERE k = ?", k0); keys++; } }
           if (mob) {
@@ -2671,6 +2721,7 @@ export class McsStats {
         if (S.u._pwh && !(S.via === "g" && now - S.at < 15 * 60e3) && !b.oldOk) return Response.json({ ok: false, reason: "old", pwh: S.u._pwh });
         this.sql.exec("DELETE FROM mcsukey WHERE id = ?", S.u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", S.u.id); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", S.u.id);
         try { for (const k0 of ["m:" + S.u.mobile, S.u.email ? "e:" + S.u.email : "", S.u.gmail ? "g:" + S.u.gmail : "", S.u.gmail ? "e:" + S.u.gmail : ""]) if (k0) this.sql.exec("DELETE FROM mcsukey WHERE k = ?", k0); } catch (e) {}   /* MCS1511SU445: حذف پر موبائل / ای میل کی چابی ہر حال میں آزاد */
+        this.referForget(S.u.id, this.sidMob(S.u.mobile));   /* MCS#829 */
         /* MCS1511SU443 (مالک کا حکم — «MCS008 بالکل ختم»): اکاؤنٹ حذف ہو اور اس موبائل کی کوئی ممبرشپ نہ ہو تو اس کی MCS ID بھی ریٹائر (دوبارہ سائن اپ پر نئی ID؛ پرانا نمبر کسی کو دوبارہ نہیں)؛ ایڈمن کی MCS001 / MCS002 کبھی نہیں */
         try { const mob = this.sidMob(S.u.mobile); const sid = mob ? this.sidGet(mob) : "";
           if (sid && !this.adminSlotOf(mob) && !this.sql.exec("SELECT rec FROM prof").toArray().some((x) => this.sidMob(x.rec) === mob)) {
@@ -3583,7 +3634,7 @@ export class McsStats {
         try { const mob = this.sidMob(b.rec);
           if (mob && !this.adminSlotOf(mob) && !this.sql.exec("SELECT rec FROM prof").toArray().some((r) => this.sidMob(r.rec) === mob)) {
             const sid = this.sidGet(mob); let accs = 0;
-            for (const r of this.sql.exec("SELECT id, data FROM mcsuser").toArray()) { let d = null; try { d = JSON.parse(r.data); } catch (e) {} if (!d || this.sidMob(d.mobile) !== mob) continue; this.sql.exec("DELETE FROM mcsukey WHERE id = ?", r.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", r.id); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", r.id); accs++; }
+            for (const r of this.sql.exec("SELECT id, data FROM mcsuser").toArray()) { let d = null; try { d = JSON.parse(r.data); } catch (e) {} if (!d || this.sidMob(d.mobile) !== mob) continue; this.referForget(r.id, mob); this.sql.exec("DELETE FROM mcsukey WHERE id = ?", r.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", r.id); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", r.id); accs++; }
             this.sql.exec("DELETE FROM mcsukey WHERE k = ?", "m:" + mob);
             if (sid) { this.sql.exec("DELETE FROM mcssid WHERE mob = ?", mob); this.sql.exec("DELETE FROM mcsukey WHERE k = ?", "a:" + sid); }
             this.sql.exec("DELETE FROM agcfg WHERE k = ?", "suspu_" + b.rec);
@@ -4391,6 +4442,24 @@ async function handleMcsAuth(request, env) {
     const wa = b.wa ? entPhone(b.wa) : "", ph0 = String(b.photo || ""), photo = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph0) && ph0.length <= 60000 ? ph0 : "";
     if (b.wa && !wa) return reply({ ok: false, reason: "wa" });
     r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV, wa, photo });
+  } else if (op === "refcheck") {   /* MCS#829 (#857) */
+    r = await call({ act: "refcheck", ref: S(b.ref, 12), fk: ip + "|ref" });
+  } else if (op === "refsignup") {   /* MCS#829 (#857): ریفرل پیغام سے اکاؤنٹ — ایپ پر بھروسہ نہیں، ہر خانہ یہاں دوبارہ جانچا جاتا ہے */
+    const g = b.biz && typeof b.biz === "object" ? b.biz : {}, bad = (reason) => reply({ ok: false, reason });
+    const name = S(b.name, 60), mobile = entPhone(b.mobile), wa = b.wa ? entPhone(b.wa) : "", district = S(b.district, 60);
+    if (name.length < 2) return bad("name"); if (!/^923\d{9}$/.test(mobile)) return bad("mobile"); if (b.wa && !wa) return bad("wa");
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(b.dob || "")), t0 = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+    if (!m || t0.getUTCMonth() !== +m[2] - 1 || t0.getUTCDate() !== +m[3] || +m[1] < 1920 || +m[1] > new Date().getUTCFullYear() - 8) return bad("dob");
+    if (!district) return bad("district");
+    const biz = { en: S(g.en, 80), ur: S(g.ur, 80), kind: g.kind === "professional" ? "professional" : g.kind === "business" ? "business" : "", type: S(g.type, 60), sub: S(g.sub, 60), city: S(g.city, 60), addr: S(g.addr, 200) };
+    if (biz.en.length < 2) return bad("biz_name"); if (!biz.kind) return bad("biz_kind"); if (!biz.type) return bad("biz_type"); if (!biz.sub) return bad("biz_sub");
+    if (biz.city.length < 2) return bad("biz_city"); if (biz.addr.length < 3) return bad("biz_addr");
+    if (!/^\d{4}$/.test(pw)) return bad("pw6"); if (!mcsRefSid(b.ref)) return bad("bad_ref");
+    r = await call({ act: "signup", name, mobile, district, locality: biz.city, dob: m[0], yob: m[1], email: "", gmail: "", pwh: await uaHash(pw), dev, wa, photo: "", fk: ip + "|ref",
+      refer: { sid: mcsRefSid(b.ref), mid: String(b.mid || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 24), biz } });
+  } else if (op === "refnote" || op === "refseen") {   /* MCS#829: ٹوکن؛ یا ایجنٹ / Admin 2 موبائل + PIN؛ یا Admin 1 */
+    const admin = !th && b.admin ? !!(await verifyFirebaseAdmin(request)) : false;
+    r = await call({ act: op, th, admin, fk: ip + "|rn", phone: th ? "" : entPhone(b.phone), pin: th ? "" : S(b.pin, 10), me: !!b.me, ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 50).map((x) => S(x, 24)) });
   } else if (op === "login") {
     const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [];
     if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
