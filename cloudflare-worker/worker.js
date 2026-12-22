@@ -1,3 +1,4 @@
+import { handlePlayNews, pnTick, pnStore } from "./playnews.js";   /* 📢 HD#505 */
 // AIO / FFPOS / GG Khatabook — Google Play purchase verify (subscriptions + one-time lifetime)
 // خفیہ چابی (SERVICE_ACCOUNT_JSON) کوڈ میں نہیں، Cloudflare کی Settings → Variables and Secrets میں ہے۔
 var DEFAULT_PACKAGE = "com.pbtcodelabs.aiopos";
@@ -4176,6 +4177,7 @@ export class AioDiag {
     const J = (o) => Response.json(o);
     const S = (v, n) => String(v == null ? "" : v).replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, " ").slice(0, n).trim();
     const shop = String(b.shop || ""), okShop = /^[A-Za-z0-9_-]{4,40}$/.test(shop), name = S(b.name, 60), aid = S(b.aid, 16);
+    if (act.startsWith("pn_")) return J(pnStore(this.sql, b, now));   /* 📢 HD#505: playnews.js — باہر سے (/bbox) یہ act بند ہیں */
     if (act === "gc") { this.gc(now, true); return J({ ok: true }); }
     this.gc(now);
     if (act === "st") { if (!okShop) return J({ ok: false, reason: "shop" }); const r = this.one("SELECT until FROM live WHERE shop = ?", shop); return J({ ok: true, live: r && +r.until > now ? +r.until : 0 }); }
@@ -5140,6 +5142,7 @@ async function handleProf(request, env, path) {
 export default {
   async scheduled(event, env, ctx) {   /* AGP1711TU036: روز رات 3 بجے (PKT) MCS کا پورا بیک اپ */
     const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+    if (event.cron === "* * * * *" && Math.floor((event.scheduledTime || Date.now()) / 60e3) % 30 === 7) ctx.waitUntil(pnTick(env, getAccessToken).catch(() => {}));   /* 📢 HD#505: Play Console اعلانات + ریویو کی حالت، ہر 30 منٹ */
     if (event.cron === "* * * * *") { ctx.waitUntil(stub.fetch("https://s/rem_tick", { method: "POST", body: "{}" })); return; }   /* MCS2511WE674: ہر منٹ — یاد دہانی / اطلاعات */
     ctx.waitUntil(stub.fetch("https://s/bk_run", { method: "POST", body: "{}" }));
     try { if (env.AIO_DIAG) ctx.waitUntil(env.AIO_DIAG.get(env.AIO_DIAG.idFromName("aio")).fetch("https://s/bbox", { method: "POST", body: '{"act":"gc"}' })); } catch (e) {}   /* 📼 AIO#313: روز رات پرانا بلیک باکس صاف */
@@ -5156,6 +5159,7 @@ export default {
     if (new URL(request.url).pathname === "/bbox" && request.method === "POST") return handleBbox(request, env);   /* 📼 AIO#313: بلیک باکس + مفت پلان کی گنتی */
     if (new URL(request.url).pathname === "/mcsclaim" && request.method === "POST") return handleMcsClaim(request, env);   /* MCS#790: کاروبار کا کلیم — منظوری سے ملکیت */   /* HD#387: 🛰️ AWACS → مالک کا فون */
     if (new URL(request.url).pathname === "/mcsrem" && request.method === "POST") return handleMcsRem(request, env);   /* MCS2511WE674: یاد دہانی / اطلاعات */
+    if (new URL(request.url).pathname === "/playnews" && request.method === "POST") return handlePlayNews(request, env, (r) => verifySmDev(r, "pbt-help-desk", SM_DEV_EMAILS), getAccessToken, reply);   /* 📢 HD#505 */
     if (new URL(request.url).pathname === "/playrel" && request.method === "POST") return handlePlayRel(request, env);   /* 📲 PBT-PLAN کام 12: نئی AAB سیدھا Google Play پر (صرف مالک) */
     if (new URL(request.url).pathname === "/xfer" && request.method === "POST") {   /* 🏠 الگ گھر (PBT-PLAN، 2 دسمبر 2026): ڈیٹا کا پل — صرف خفیہ (AES) ٹکڑے، چابی صرف فون کے لنک میں؛ 24 گھنٹے بعد خود مٹ */
       const stub = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
