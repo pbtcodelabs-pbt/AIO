@@ -384,7 +384,11 @@ const AG_ABBR = { medicalStore: "MS", homeopathic: "HM", testingLab: "TL", plumb
 function agCatTag(c) { let h = 0; for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0; return h.toString(36).slice(0, 7); }   /* ایپ کے pfCatTag جیسا */
 const AG_TAG = Object.fromEntries(Object.keys(AG_ABBR).map((k) => [agCatTag(k), AG_ABBR[k]]));
 /* MCS1111WE329 (مالک کا حکم): ڈویلپر / کو-ڈویلپر کے کوڈ DEV / CODEV (پرانے PBT-D / PBT-C بھی مانے جاتے ہیں) */
-function refNorm(v) { const t = String(v || "").toUpperCase().trim(), c = t.replace(/[\s_-]+/g, ""); return (c === "PBTD" || c === "DEV" || c === "ADMIN1") ? "ADMIN1" : (c === "PBTC" || c === "CODEV" || c === "ADMIN2") ? "ADMIN2" : t; }   /* MCS1511SU429 (مالک کا حکم): DEV / CODEV ختم — اب ADMIN1 / ADMIN2 (پرانا لکھا بھی مانا جاتا ہے) */
+function refNorm(v) { const t = String(v || "").toUpperCase().trim(), c = t.replace(/[\s_-]+/g, ""); return (c === "PBTD" || c === "DEV" || c === "ADMIN1" || /^MCS0*1(M\d+)?$/.test(c)) ? "ADMIN1" : (c === "PBTC" || c === "CODEV" || c === "ADMIN2" || /^MCS0*2(M\d+)?$/.test(c)) ? "ADMIN2" : t; }   /* MCS1511SU429 (مالک کا حکم): DEV / CODEV ختم — اب ADMIN1 / ADMIN2 (پرانا لکھا بھی مانا جاتا ہے) */
+/* MCS#825: ایک ہی موبائل کے دوسرے / تیسرے کاروبار کی چابی p<10>_z<8 حروف> (ایپ کا more.bk) — پرانی قسم والی چابی زیادہ سے زیادہ 7 حروف */
+function isBizTag(rk) { return /^p\d{10}_z[a-z0-9]{8}$/.test(String(rk || "")); }
+/* MCS#825 (مالک کا حکم): MCS نمبر ہی ایجنٹ / ریفرل کوڈ — «mcs 5»، «MCS005M2» → MCS005 */
+function mcsRefSid(v) { const m = /^MCS0*(\d{1,5})(?:M\d+)?$/.exec(String(v || "").toUpperCase().replace(/[\s_-]+/g, "")); return m && +m[1] ? "MCS" + m[1].padStart(3, "0") : ""; }
 function agAbbrOfRk(rk) { return AG_TAG[String(rk || "").split("_")[1] || ""] || "BZ"; }   /* نئی (ایڈمن کی بنائی) قسم = BZ */
 function agNormRef(v) { const t = String(v || "").trim().toUpperCase().replace(/\s+/g, ""); const m = /^([A-Z]{2})[-.]?0*(\d{1,5})$/.exec(t); return m ? m[1] + m[2].padStart(3, "0") : String(v || "").trim(); }   /* MCS1511SU429: ڈیش کے بغیر AG001 */
 /* AIO2011FR230 (مالک کا حکم): ملازم کی AIO ID ہیلپ ڈیسک کی فہرست میں نہیں — صرف پیسے والے مالک کی۔
@@ -1068,7 +1072,22 @@ export class McsStats {
     if (c.length === 13) this.sql.exec("INSERT INTO agcnic (cnic, code, id, ts) VALUES (?, ?, ?, ?) ON CONFLICT (cnic) DO UPDATE SET code = excluded.code", c, code, id || "", Date.now());
     return code;
   }
+  agBySid(v) {   /* MCS#825: MCS نمبر → اسی بندے کا منظور، فعال ایجنٹ (پیسوں کا حساب اندر پرانے کوڈ پر ہی) */
+    const sid = mcsRefSid(v); if (!sid || /^ADMIN[12]$/.test(refNorm(sid))) return null;   /* MCS001 / MCS002 = ایڈمن کا اپنا حصہ (saleWho) */
+    const row = this.sql.exec("SELECT mob FROM mcssid WHERE sid = ?", sid).toArray()[0]; if (!row) return null;
+    for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { const d = JSON.parse(r.data); if (d.status === "approved" && !d.off && d.code && entPhone(d.phone || "") === row.mob) return d; }
+    return null;
+  }
+  agSidMap() {   /* MCS#825: اندر کا ایجنٹ کوڈ → اسی بندے کا MCS نمبر (صرف دکھانے کے لیے؛ موبائل نمبر نہیں جاتا) */
+    const map = {}, put = (c, sid) => { const m = /^AG-?0*(\d+)$/.exec(String(c || "")); if (m && sid && !map["AG" + m[1].padStart(3, "0")]) map["AG" + m[1].padStart(3, "0")] = sid; };
+    for (const mob of Object.keys(ADMIN_AG)) put(ADMIN_AG[mob], this.adminSlotOf(mob));
+    const L = this.sql.exec("SELECT data FROM agent").toArray().map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).filter(Boolean), sid = (d) => this.adminSlotOf(d.phone) || this.sidGet(d.phone) || "";
+    for (const d of L) put(d.code, sid(d));
+    for (const d of L) for (const c of d.oldCodes || []) put(c, sid(d));   /* پرانا کوڈ جو اب کسی اور کا نہیں */
+    return map;
+  }
   agResolve(code, phone) {   /* نیا کوڈ (ms1 / MS-001)، پرانا p… کوڈ، ایجنٹ کا موبائل یا شناختی کارڈ نمبر (MCS0511TH143) → منظور ایجنٹ */
+    if (mcsRefSid(code)) return this.agBySid(code);   /* MCS#825 */
     const nc = agNormRef(code), cn = String(code || "").replace(/\D/g, "");
     if (cn.length === 13) { for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { const d = JSON.parse(r.data); if (d.status === "approved" && !d.off && String(d.cnic || "").replace(/\D/g, "") === cn) return d; } return null; }
     for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { const d = JSON.parse(r.data); if (d.status === "approved" && !d.off && (d.code === nc || (code && (d.bizRk === code || (d.oldCodes || []).includes(code))) || (phone && d.phone === phone))) return d; }
@@ -1394,7 +1413,7 @@ export class McsStats {
     if (op === "xadd") { const kind = b.kind === "ad" ? "ad" : "mem", amount = Math.max(0, parseInt(b.amount, 10) || 0); if (!amount) return Response.json({ ok: false, reason: "amount" });
       const rk = String(b.rk || "").slice(0, 60);
       if (/^ad:/.test(rk) && this.sql.exec("SELECT id FROM finx WHERE rk = ?", rk).toArray().length) return Response.json({ ok: false, reason: "dup" });   /* AGP0911MO021: My City Shines کا ایک اشتہار ایک ہی بار حساب میں */ let w = { by: "pbt", code: "PBT" }; const ref = String(b.ref || "").toUpperCase();
-      if (refNorm(ref) === "ADMIN1") w = { by: "dev", code: "ADMIN1" }; else if (refNorm(ref) === "ADMIN2") w = { by: "codev", code: "ADMIN2" }; else if (ref && ref !== "PBT") { const a = this.ppAgents().find((x) => String(x.code).toUpperCase() === ref); if (a) w = { by: "agent", code: a.code, agent: a.name }; } else if (rk) w = this.saleWho(rk);
+      if (refNorm(ref) === "ADMIN1") w = { by: "dev", code: "ADMIN1" }; else if (refNorm(ref) === "ADMIN2") w = { by: "codev", code: "ADMIN2" }; else if (ref && ref !== "PBT") { const a = this.ppAgents().find((x) => String(x.code).toUpperCase() === ref) || this.agBySid(ref); if (a) w = { by: "agent", code: a.code, agent: a.name }; } else if (rk) w = this.saleWho(rk);
       if (b.biz) w.biz = String(b.biz).slice(0, 80);
       this.sql.exec("INSERT INTO finx (mon, ts, kind, amount, rk, who, note) VALUES (?, ?, ?, ?, ?, ?, ?)", this.finMonOf(now), now, kind, amount, rk, JSON.stringify(w), String(b.note || "").slice(0, 200));
       if (w.by === "agent") this.agNote("A:" + w.code, "sale", (kind === "ad" ? "📢 اشتہار" : "⭐ ممبرشپ") + (w.biz ? " — " + w.biz : "") + " — آپ کا کمیشن Rs " + this.finSplit(kind, "direct", amount, "agent", now).agent + " (تیار)");
@@ -1534,6 +1553,9 @@ export class McsStats {
     if (a) { let n = "", live = false; for (const r of this.sql.exec("SELECT data FROM agent").toArray()) { const x = JSON.parse(r.data); if (x.code === a.code) { n = x.name; live = x.status === "approved" && !x.off; break; } }
       if (!live) return { by: "pbt", code: "PBT", was: a.code, agent: n };   /* AGP0511TH011 (مالک کا حکم): ایجنٹ غیر فعال / ہٹایا گیا — آئندہ کمیشن کمپنی (PBT) کا */ let biz = ""; try { biz = JSON.parse(a.data || "{}").name || ""; } catch (e) {} return { by: "agent", code: a.code, agent: n, biz }; }
     const p = this.sql.exec("SELECT data FROM prof WHERE rec = ?", rec).toArray()[0]; let ref = "PBT"; try { ref = refNorm(JSON.parse((p && p.data) || "{}").ref || "PBT"); } catch (e) {}
+    if (ref === "PBT") ref = this.finCfg("adref_" + rec, "") || "PBT";   /* MCS#825 */
+    const ag = this.agBySid(ref);   /* MCS#825 (مالک کا حکم): ریفرل میں MCS نمبر لکھا ہو اور وہ منظور ایجنٹ ہو → اسی کا حصہ (اپنے ہی کاروبار پر نہیں)؛ شرحیں وہی، پرانی فروخت ویسی */
+    if (ag && entPhone(ag.phone || "") !== this.sidMob(rec)) { let biz = ""; try { biz = JSON.parse((p && p.data) || "{}").name || ""; } catch (e) {} return { by: "agent", code: ag.code, agent: ag.name, biz }; }
     return { by: ref === "ADMIN1" ? "dev" : ref === "ADMIN2" ? "codev" : "pbt", code: ref };
   }
   agMigrate3() {   /* MCS0511TH145: پہلے سے بنے ایجنٹوں کا شناختی کارڈ → کوڈ ایک بار محفوظ */
@@ -2087,6 +2109,11 @@ export class McsStats {
     }
     if (op === "/ag_ref") {   /* ایپ: اس کاروبار کو اس ایجنٹ کے نام لکھیں (صرف منظور ایجنٹ کا کوڈ) */
       const b = await request.json();
+      { const sid = mcsRefSid(b.code), adm = sid && refNorm(sid);   /* MCS#825: MCS001 / MCS002 (ایڈمن) کا ریفرل — پہلی فروخت پر saleWho اسی سے */
+        if (sid && this.sidGet(b.rk) === sid) return Response.json({ ok: false, reason: "self" });
+        if (adm === "ADMIN1" || adm === "ADMIN2") { if (!/^p\d{10}_[a-z0-9]{2,12}$/.test(String(b.rk || ""))) return Response.json({ ok: false, reason: "bad_rk" });
+          if (this.sql.exec("SELECT rk FROM agref WHERE rk = ?", b.rk).toArray().length) return Response.json({ ok: false, reason: "taken" });
+          this.sql.exec("INSERT OR IGNORE INTO agcfg (k, v) VALUES (?, ?)", "adref_" + b.rk, adm); return Response.json({ ok: true, code: sid, name: adm === "ADMIN1" ? "Super Admin" : "Admin" }); } }
       const ag = this.agResolve(b.code, b.phone);
       if (!ag) return Response.json({ ok: false, reason: "bad_code" });
       b.code0 = b.code; b.code = ag.code;   /* ایجنٹ کا موبائل لکھا ہو تو بھی اسی کا ریفرل نمبر */
@@ -2095,8 +2122,9 @@ export class McsStats {
       const via = String(b.code0 || "").replace(/\D/g, "").length === 13 ? "cnic" : b.phone ? "mobile" : "code";
       this.sql.exec("INSERT INTO agref (rk, code, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (rk) DO UPDATE SET data = excluded.data", b.rk, b.code, JSON.stringify(Object.assign({}, b.d || {}, { via })), Date.now());
       if (!old) this.agNote("A:" + ag.code, "ref", "🏪 نیا کاروبار آپ کے ریفرل کوڈ سے جڑا: " + ((b.d && b.d.name) || b.rk));
-      return Response.json({ ok: true, code: ag.code, name: ag.name });
+      return Response.json({ ok: true, code: mcsRefSid(b.code0) || ag.code, name: ag.name });   /* MCS#825: MCS نمبر لکھا ہو تو ریکارڈ میں وہی رہے */
     }
+    if (op === "/ag_map") return Response.json({ ok: true, map: this.agSidMap() });
     if (op === "/ag_portal") {   /* ایجنٹ پورٹل (موبائل + PIN) اور ایڈمن دونوں کا خلاصہ */
       const b = await request.json();
       let d = null;
@@ -2417,8 +2445,8 @@ export class McsStats {
         { const invMap = this.invSummary(); for (const x of L) { const v = invMap[x.mobile]; if (v) x.inv = v; } }   /* MCS0212WE734 (#512): دعوت 2 بار · آخری AG003 · کل */
         /* MCS0112TU732 (مالک کا حکم): ایجنٹ کو صرف وہی جن کا کاروبار اس نے رجسٹر / ریفر کیا (prof کا ref = ایجنٹ کا کوڈ)؛ ایڈمن 1 / ایڈمن 2 کو سب */
         if (agCode) {
-          const nz = (v) => refNorm(v).replace(/[\s_-]+/g, ""), me = nz(agCode), mine = new Set();
-          for (const x of this.sql.exec("SELECT rec, data FROM prof").toArray()) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} if (me && nz(String(d.ref || "")) === me) { const m = this.sidMob(x.rec); if (m) mine.add(m); } }
+          const nz = (v) => refNorm(v).replace(/[\s_-]+/g, ""), me = nz(agCode), sidMe = this.agSidMap()[me] || "", mine = new Set();
+          for (const x of this.sql.exec("SELECT rec, data FROM prof").toArray()) { let d = {}; try { d = JSON.parse(x.data || "{}"); } catch (e) {} const rf0 = nz(String(d.ref || "")); if (me && (rf0 === me || (sidMe && mcsRefSid(rf0) === sidMe))) { const m = this.sidMob(x.rec); if (m) mine.add(m); } }
           return Response.json({ ok: true, list: L.filter((x) => x.kind !== "reg" || mine.has(x.mobile)), scope: "agent" });   /* MCS0212WE734 (#512): ایجنٹ کو سائن اپ / ادھورا کارڈ سب (کھلا میدان)، رجسٹرڈ صرف اپنے ریفرل والے */
         }
         return Response.json({ ok: true, list: L });
@@ -3419,10 +3447,12 @@ export class McsStats {
       const b = await request.json();
       const row = this.sql.exec("SELECT rec, exp, free FROM mbuy WHERE tok = ?", b.tok).toArray()[0];
       /* MCS1511SU450: ٹوکن اسی موبائل کے پرانے کاروبار سے جڑا ہو اور اب نئے کارڈ سے خرید / بحالی ہو — مدت، خریداری، نمبر نئے پر (پیسہ ضائع نہ ہو) */
-      if (row && b.rec && b.rec !== row.rec && this.sidMob(b.rec) && this.sidMob(b.rec) === this.sidMob(row.rec) && this.recMove450(row.rec, b.rec)) row.rec = b.rec;
+      if (row && b.rec && b.rec !== row.rec && !isBizTag(row.rec) && !isBizTag(b.rec) && this.sidMob(b.rec) && this.sidMob(b.rec) === this.sidMob(row.rec) && this.recMove450(row.rec, b.rec)) row.rec = b.rec;
       const rec = row ? row.rec : b.rec;
       if (!rec) return Response.json({ ok: false, error: "no_rec" });
-      const o = this.sql.exec("SELECT until, paid FROM prof WHERE rec = ?", rec).toArray()[0];
+      let o = this.sql.exec("SELECT until, paid FROM prof WHERE rec = ?", rec).toArray()[0];
+      if (!o && !row && b.gpa && !this.sql.exec("SELECT tok FROM mbuy WHERE gpa = ? LIMIT 1", b.gpa).toArray().length) {   /* MCS#825: ویزرڈ سے سیدھی خریداری — سرور پر کاروبار کا کھاتہ ابھی بنا ہی نہیں تھا، اس لیے ادا شدہ خریداری «no_prof» پر اٹک جاتی تھی؛ گوگل سے تصدیق شدہ خریداری پر خود بنا دیں (چابی خالی — /pcode جیسا) */
+        const n0 = Date.now(); this.sql.exec("INSERT INTO prof (rec, data, key, since, until, ts, pend) VALUES (?, '{}', '', ?, ?, ?, 0)", rec, n0, n0, n0); o = { until: n0, paid: 0 }; }
       if (!o) return Response.json({ ok: false, error: "no_prof" });
       if (!row) {   /* نئی خریداری: آرڈر نمبر کے بغیر رجسٹر نہیں؛ ایک آرڈر نمبر ایک ہی بار */
         if (!b.gpa) return Response.json({ ok: false, error: "gpa_needed" });
@@ -3466,10 +3496,7 @@ export class McsStats {
       const r = this.sql.exec("SELECT key, since, until FROM prof WHERE rec = ?", b.rec).toArray()[0];
       if (r && r.key && !b.admin) return Response.json({ error: "taken" }, { status: 409 });
       const key = [...crypto.getRandomValues(new Uint8Array(18))].map((x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
-      if (!r) {   /* MCS1511SU454 (مالک کا حکم — فی الحال ایک موبائل ایک کاروبار): اسی موبائل کا کوئی اور کاروبار ابھی فعال ہو تو نیا نہیں */
-        const mob = this.sidMob(b.rec);
-        if (mob && this.sql.exec("SELECT rec FROM prof WHERE rec LIKE ? AND rec <> ? AND COALESCE(until, 0) > ? LIMIT 1", "p" + mob.slice(2) + "_%", b.rec, now).toArray().length) return Response.json({ error: "one_biz" }, { status: 409 });
-      }
+      /* MCS#825 (مالک کا حکم، 22 دسمبر 2026): «ایک موبائل ایک کاروبار» والی روک (one_biz) ختم — ایک بندے کے کئی کاروبار، ہر ایک کی اپنی ممبرشپ (MCS005M1، M2…) */
       if (r) this.sql.exec("UPDATE prof SET key = ? WHERE rec = ?", key, b.rec);
       else {
         /* MCS1511SU427 (مالک کا حکم): زیرو سے آغاز — کوئی بھی مفت کاروبار نہیں (نہ 15 دن، نہ «منظوری کا انتظار»)؛ مدت 0 = ادائیگی (Google Play GPA) یا ایڈمن کی دی ہوئی مدت سے شروع۔
@@ -3497,7 +3524,7 @@ export class McsStats {
       if (!e.redeemed) {
         const days = (e.pend && e.pend.life) ? 36500 : ((e.pend && e.pend.days) || 365), yrs = Math.max(1, Math.round(days / 365));
         let p = this.sql.exec("SELECT until FROM prof WHERE rec = ?", b.rec).toArray()[0];
-        if (!p) { const mob = this.sidMob(b.rec); if (mob && this.sql.exec("SELECT rec FROM prof WHERE rec LIKE ? AND rec <> ? AND COALESCE(until, 0) > ? LIMIT 1", "p" + mob.slice(2) + "_%", b.rec, now).toArray().length) return Response.json({ ok: false, reason: "one_biz" });
+        if (!p) {   /* MCS#825: one_biz ختم */
           this.sql.exec("INSERT INTO prof (rec, data, key, since, until, ts, pend) VALUES (?, '{}', '', ?, ?, ?, 0)", b.rec, now, now, now); p = { until: now }; }   /* چابی خالی — دکاندار کا فون بعد میں /pclaim سے جڑ سکے */
         const until = Math.max(p.until || 0, now) + days * 864e5;
         this.sql.exec("UPDATE prof SET until = ?, pend = 0, paid = COALESCE(paid, 0) + ? WHERE rec = ?", until, yrs, b.rec);
@@ -3789,6 +3816,11 @@ async function handlePlayRel(request, env) {
   const base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/" + pkg;
   let tok; try { tok = await getAccessToken(env); } catch (e) { return reply({ ok: false, reason: "token", msg: String(e).slice(0, 200) }); }
   const H = { Authorization: "Bearer " + tok };
+  if (act === "subs") {   /* MCS#825: Play Console کی سبسکرپشنز اور ان کے بیس پلان کی حالت (صرف پڑھنا) */
+    const r = await fetch(base + "/subscriptions?pageSize=100", { headers: H }), j = await r.json().catch(() => ({}));
+    if (!r.ok) return reply({ ok: false, reason: "http " + r.status, msg: String((j.error && j.error.message) || "").slice(0, 200) });
+    return reply({ ok: true, act, subs: (j.subscriptions || []).map((x) => ({ id: x.productId, plans: (x.basePlans || []).map((p) => ({ id: p.basePlanId, state: p.state, per: (p.autoRenewingBasePlanType || p.prepaidBasePlanType || {}).billingPeriodDuration || "", regions: (p.regionalConfigs || []).length, pk: ((p.regionalConfigs || []).find((q) => q.regionCode === "PK") || {}).newSubscriberAvailability })) })) });
+  }
   if (act === "report") return reply(await playReport(env, pkg, H, b));   /* HD#405 */
   if (act === "reviews_old") return reply(await playReviewsOld(env, pkg, b));   /* HD#407 */
   /* HD#405 (مالک کا حکم): ریویو کا جواب ہیلپ ڈیسک سے — Play Console کے «Ratings and reviews» اور اسٹور پیج دونوں پر وہی جواب (گوگل کی حد 350 حروف) */
@@ -4980,6 +5012,7 @@ async function handleProf(request, env, path) {
   const clean = (v) => String(v || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 40);
   const fwd = async (op, body, extra) => { const r = await stub.fetch("https://s" + op, { method: "POST", body: JSON.stringify(body || {}) }); return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json", ...CORS, ...(extra || {}) } }); };
   if (path === "/plist") return fwd("/plist", {}, { "Cache-Control": "max-age=60" });
+  if (path === "/agmap") return fwd("/ag_map", {}, { "Cache-Control": "max-age=300" });   /* MCS#825 */
   const u = new URL(request.url);
   if (path === "/pimg") return fwd("/pimg", { id: clean(u.searchParams.get("id")) }, { "Cache-Control": "public, max-age=2592000" });
   let b = {}; if (request.method === "POST") { try { b = JSON.parse(await request.text()); } catch (e) { return reply({ error: "bad_json" }, 400); } }
@@ -5043,7 +5076,7 @@ export default {
     if (new URL(request.url).pathname === "/stat") return handleStat(request, env);
     if (new URL(request.url).pathname === "/mcsbuy" && request.method === "POST") return handleMcsBuy(request, env, ctx);
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
-    { const pp = new URL(request.url).pathname; if (["/plist", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
+    { const pp = new URL(request.url).pathname; if (["/plist", "/agmap", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
     { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);
     if (new URL(request.url).pathname === "/bbox" && request.method === "POST") return handleBbox(request, env);   /* 📼 AIO#313: بلیک باکس + مفت پلان کی گنتی */
