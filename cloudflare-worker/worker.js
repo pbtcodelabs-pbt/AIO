@@ -1122,6 +1122,7 @@ export class McsStats {
   mdRefPut(x) { const d = Object.assign({}, x); delete d.id; delete d.ref; delete d.ts; this.sql.exec("INSERT INTO mdref (id, ref, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET ref = excluded.ref, data = excluded.data, ts = excluded.ts", x.id, x.ref, JSON.stringify(d), Date.now()); }
   mdRefRows(ref) { return this.sql.exec(ref ? "SELECT id FROM mdref WHERE ref = ?" : "SELECT id FROM mdref", ...(ref ? [ref] : [])).toArray().map((r) => this.mdRefRow(r.id)).filter(Boolean); }
   /* MD#259 (مالک کا حکم): 1 مہینہ = 10، 3 مہینے = 15 (ابھی ایسا پیکج نہیں)، 6 مہینے = 20، سال / لائف ٹائم = 30 دن؛ سالانہ حد ختم */
+  mdSub(id) { const e = this.mdEnt(id); return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
   mdRefDays(pk) { const d = pk && pk.life ? 9999 : (pk && pk.days) || 0; return d >= 300 ? 30 : d >= 150 ? 20 : d >= 80 ? 15 : 10; }
   mdRefOp(b, now) {
     this.mdRefT();
@@ -1144,7 +1145,7 @@ export class McsStats {
     if (b.op === "refseen") { const ids = Array.isArray(b.ids) ? b.ids.map(String) : []; for (const d of L) if (d.st === "ok" && !d.seen && (!ids.length || ids.includes(d.id))) { d.seen = now; this.mdRefPut(d); } return { ok: true }; }
     /* refme: میری دعوت کی گنتی + نئی مبارکبادیں + میں خود کس کی دعوت سے آیا */
     const ok = L.filter((d) => d.st === "ok"), mine = this.mdRefRow(b.id), own = this.mdEnt(b.id);
-    return { ok: true, code: b.id, joined: ok.length, wait: L.filter((d) => d.st === "wait").length, days: ok.reduce((s, d) => s + (d.days || 0), 0),
+    return { ok: true, code: b.id, sub: this.mdSub(b.id), joined: ok.length, wait: L.filter((d) => d.st === "wait").length, days: ok.reduce((s, d) => s + (d.days || 0), 0),
       /* MD#259 «👤 میرا اکاؤنٹ»: کن کو دعوت دی (نام، ID، پہلے پیکج کی تاریخ، مجھے ملے دن — ان کا نمبر / پیکج نہیں) + میرے اپنے پیکج */
       list: L.filter((d) => d.st === "ok" || d.st === "wait").sort((p, q) => (q.okAt || q.at || 0) - (p.okAt || p.at || 0)).slice(0, 300).map((d) => ({ id: d.id, name: d.newName || "", st: d.st, at: d.okAt || 0, days: d.days || 0 })),
       pk: ((own && own.hist) || []).filter((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)).slice(-30).map((h) => ({ at: h.at || 0, nm: h.pkgId ? h.pkg || "" : "", days: h.days || 0, life: !!h.life, exp: h.exp || 0 })),
