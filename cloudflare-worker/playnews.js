@@ -82,7 +82,7 @@ export function pnStore(sql, b, now) {
   if (b.act === "pn_get") return { ok: true, items: rows(), st: kv("pn_st") || {}, rel: kv("pn_rel"), ai: kv("pn_ai") || {} };
   if (b.act === "pn_put") {
     for (const x of b.items || []) sql.exec("INSERT OR IGNORE INTO pn (id, kind, day, ts, rd, body) VALUES (?, ?, ?, ?, ?, ?)", x.id, x.kind, x.day || "", now, x.rd ? 1 : 0, JSON.stringify(Object.assign({}, x, { rd: undefined })));
-    if (b.dl && b.dl.length) sql.exec("DELETE FROM pn WHERE kind = 'dl' AND id NOT IN (SELECT value FROM json_each(?))", JSON.stringify(b.dl));   /* گزری یا بدلی ہوئی آخری تاریخ */
+    if (b.dl && b.dl.length) sql.exec("DELETE FROM pn WHERE kind = 'dl' AND rd < 2 AND id NOT IN (SELECT value FROM json_each(?))", JSON.stringify(b.dl));   /* گزری یا بدلی ہوئی آخری تاریخ */
     if (b.st) set("pn_st", Object.assign(kv("pn_st") || {}, b.st)); if (b.rel) set("pn_rel", b.rel);
     sql.exec("DELETE FROM pn WHERE rd = 1 AND ts < ? AND kind IN ('rel', 'blog')", now - 120 * 864e5);
     return { ok: true };
@@ -90,7 +90,8 @@ export function pnStore(sql, b, now) {
   if (b.act === "pn_ai") { const r = sql.exec("SELECT body FROM pn WHERE id = ?", b.id).toArray()[0]; if (r) { const o = JSON.parse(r.body); if (b.ai) o.ai = b.ai; else o.tr = (o.tr || 0) + 1; sql.exec("UPDATE pn SET body = ? WHERE id = ?", JSON.stringify(o), b.id); } if (b.err !== undefined) set("pn_st", Object.assign(kv("pn_st") || {}, { aiErr: b.err })); return { ok: true }; }
   if (b.act === "pn_text") { const r = sql.exec("SELECT body FROM pn WHERE id = ?", b.id).toArray()[0]; if (r) sql.exec("UPDATE pn SET body = ? WHERE id = ?", JSON.stringify(Object.assign(JSON.parse(r.body), { text: b.text, cut: 0 })), b.id); return { ok: true }; }
   if (b.act === "pn_use") { const d = new Date(now).toISOString().slice(0, 10), a = kv("pn_ai") || {}, n = a.d === d ? a.n : 0; if (n >= AI_DAY) return { ok: false }; set("pn_ai", { d, n: n + 1 }); return { ok: true, n: n + 1 }; }
-  if (b.act === "pn_read") { for (const id of (b.ids || []).slice(0, 200)) sql.exec("UPDATE pn SET rd = 1 WHERE id = ?", String(id)); return { ok: true }; }
+  if (b.act === "pn_read") { for (const id of (b.ids || []).slice(0, 200)) sql.exec("UPDATE pn SET rd = 1 WHERE id = ? AND rd = 0", String(id)); return { ok: true }; }
+  if (b.act === "pn_arc") { for (const id of (b.ids || []).slice(0, 200)) sql.exec("UPDATE pn SET rd = ? WHERE id = ?", b.on ? 2 : 1, String(id)); return { ok: true }; }   /* 🗄️ HD#510: rd = 2 → الماری (مالک نے «ختم» کیا)؛ واپس = 1 */
   return { ok: false };
 }
 /* ---------- ورکر کی طرف ---------- */
@@ -155,6 +156,7 @@ export async function handlePlayNews(request, env, isOwner, token, reply) {
   if (!(await isOwner(request))) return reply({ ok: false, reason: "owner_only" }, 403);
   if (b.act === "pull") await pnTick(env, token, true);
   if (b.act === "read") await doCall(env, { act: "pn_read", ids: Array.isArray(b.ids) ? b.ids : [] });
+  if (b.act === "arc") await doCall(env, { act: "pn_arc", ids: Array.isArray(b.ids) ? b.ids : [], on: !!b.on });   /* 🗄️ HD#510 */
   if (b.act === "paste") {   /* صرف ہمارے اکاؤنٹ والا پیغام (Gmail / 🔔 اِن باکس) — مالک متن چسپاں کرے، تبصرہ اسی وقت */
     const t = String(b.text || "").trim().slice(0, 9000); if (t.length < 20) return reply({ ok: false, reason: "short" }, 400);
     const x = { id: "me:" + hash(t), kind: "me", title: t.split("\n")[0].trim().slice(0, 140), day: new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), url: "", text: t, rd: 1 };
