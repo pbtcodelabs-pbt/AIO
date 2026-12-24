@@ -1136,6 +1136,8 @@ export class McsStats {
   mdRefRow(id) { const r = this.sql.exec("SELECT id, ref, data, ts FROM mdref WHERE id = ?", id).toArray()[0]; if (!r) return null; let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} d.id = r.id; d.ref = r.ref; d.ts = r.ts; return d; }
   mdRefPut(x) { const d = Object.assign({}, x); delete d.id; delete d.ref; delete d.ts; this.sql.exec("INSERT INTO mdref (id, ref, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET ref = excluded.ref, data = excluded.data, ts = excluded.ts", x.id, x.ref, JSON.stringify(d), Date.now()); }
   mdRefRows(ref) { return this.sql.exec(ref ? "SELECT id FROM mdref WHERE ref = ?" : "SELECT id FROM mdref", ...(ref ? [ref] : [])).toArray().map((r) => this.mdRefRow(r.id)).filter(Boolean); }
+  /* 💰 MA#192 (مالک کا حکم): رقم بھیجنے کا اکاؤنٹ — صرف درخواست بھیجنے کے بعد فون کو ملتا ہے؛ نمبر بدلے تو صرف یہیں۔ پلے اسٹور ایپس (AIO، MCS، FFPOS، DG) اور FM یہاں کبھی نہیں؛ MD / SM مالک کے کہنے پر */
+  static PAY = { MA: { co: "ایزی پیسہ", no: "03206793793", nm: "Abdul Hafeez" } };
   static MD_REF = 30;   /* MD#262 (مالک کا حکم): دعوت کا انعام — پیکج 3 مہینے کا ہو، 6 کا یا سال کا، ہمیشہ ایک مہینہ */
   static MD_TRIAL = 7;   /* MD#262: مفت ٹرائل کے دن — ایپ کا TRIAL_DAYS اور ہیلپ ڈیسک کا TD بھی یہی رکھیں */
   mdSub(id) { const e = this.mdEnt(id); return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
@@ -2080,8 +2082,14 @@ export class McsStats {
       if (b.op === "want") {   /* MD2311MO031 (مالک کا حکم): گاہک نے ایپ میں جو پیکج چنا — اسی ID پر لکھا، ہیلپ ڈیسک کی فہرست میں پہلے سے چنا نظر آئے */
         const r0 = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.id).toArray()[0]; if (!r0 || r0.dev !== b.dev) return Response.json({ ok: false, reason: "none" });
         let d0 = {}; try { d0 = JSON.parse(r0.data || "{}"); } catch (er) {}
-        d0.want = { pkg: b.pkg, at: now, amt: Math.max(0, Math.min(1e7, parseInt(b.amt, 10) || 0)) };   /* SM2411TU317: گاہک کو دکھائی گئی رقم */ this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id);
-        return Response.json({ ok: true });
+        const paid0 = d0.want && d0.want.paid; d0.want = { pkg: b.pkg, at: now, amt: Math.max(0, Math.min(1e7, parseInt(b.amt, 10) || 0)) }; if (paid0) d0.want.paid = paid0;   /* MA#192: «پیسے بھیج دیے» کے بعد پیکج بدلے تو اطلاع ضائع نہیں */   /* SM2411TU317: گاہک کو دکھائی گئی رقم */ this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id);
+        return Response.json({ ok: true, pay: McsStats.PAY[d0.app] || null });
+      }
+      /* 💰 MA#192 (مالک کا حکم، 24 دسمبر 2026): درخواست کی حالت (wantst) اور «میں نے پیسے بھیج دیے» (paid — اختیاری: نام + آخری 4 ہندسے؛ سلپ نہیں مانگی جاتی، اصل تصدیق مالک کا اپنا اکاؤنٹ) */
+      if (b.op === "wantst" || b.op === "paid") {
+        const a = get(b.id); if (!a || a.dev !== b.dev || a.dead) return Response.json({ ok: false, reason: "none" });
+        if (b.op === "paid") { if (!a.want) return Response.json({ ok: false, reason: "no_want" }); a.want.paid = { at: now, nm: b.nm || "", t4: b.t4 || "" }; const d1 = Object.assign({}, a); delete d1.dev; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d1), b.id); }
+        return Response.json({ ok: true, want: a.want || null, pay: a.want ? McsStats.PAY[a.app] || null : null });
       }
       if (b.op === "me" || b.op === "done" || b.op === "del") {
         const a = get(b.id); if (!a || a.dev !== b.dev) return Response.json({ ok: false, reason: "none" });
@@ -4657,6 +4665,7 @@ async function handleAgent(request, env, path) {
     if (op === "shop") { if (dev.length < 6 || !/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const m = String(b.m || "").replace(/\D/g, ""), c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^03\d{9}$/.test(m) || c.length !== 8) return reply({ ok: false, reason: "bad_shop" }); return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) }); }   /* SM2411TU305 */
     if (op === "disc") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev }); }   /* HD0212WE276: اسی ID کی رعایتی قیمتیں (فون اپنی ID + dev سے) */
     if (op === "want") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); const pkg = S(b.pkg, 40).replace(/[^a-z0-9-]/g, ""); if (!pkg) return reply({ ok: false, reason: "no_pkg" }); return fwd("/aio_id", { op, id, dev, pkg, amt: parseInt(b.amt, 10) || 0 }); }   /* MD2311MO031 · SM2411TU317: رقم بھی */
+    if (op === "wantst" || op === "paid") { if (dev.length < 6 || !/^MA\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, nm: S(b.nm, 40), t4: String(b.t4 || "").replace(/\D/g, "").slice(-4) }); }   /* 💰 MA#192 */
     if (op === "me" || op === "done" || op === "del") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", op === "me" && typeof b.jn === "boolean" ? { op, id, dev, jn: b.jn } : { op, id, dev }); }   /* AIO2011FR230: jn = یہ فون دکان سے جڑا ملازم فون ہے */
     const by = String(b.by || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64); if (by.length < 6) return reply({ ok: false, reason: "bad_by" });
     if (op === "look") return fwd("/aio_id", { op, id, by });
