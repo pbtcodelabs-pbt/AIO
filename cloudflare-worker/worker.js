@@ -696,6 +696,29 @@ export class McsStats {
     const ag = ok || slot ? false : this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().some((x) => { try { const d = JSON.parse(x.data); return d.status === "approved" && !d.off; } catch (e) { return false; } });   /* ایجنٹ جس کا الگ اکاؤنٹ نہیں */
     return ok || slot || ag ? { sid, mob, uid: ok ? uid : "" } : null;
   }
+  /* MCS#848 (#918): روز کے سائن اپ / کاروبار / سبسکرپشن — اصل تاریخوں سے (پاکستان کا دن)، کوئی فرضی نمبر نہیں۔
+     سائن اپ = زندہ اکاؤنٹ (mcsuser.ts)؛ کاروبار = Firestore کے services + doctors کارڈ (createdAt، 10 منٹ محفوظ)؛ سبسکرپشن = ہر کاروبار کی پہلی چالو فروخت (تجدید نئی نہیں) */
+  async mcsProgress(now) {
+    const day = (t) => new Date(t + 5 * 3600e3).toISOString().slice(0, 10), days = {};
+    const add = (t, i) => { t = Number(t) || 0; if (t < 1e12) return 0; const k = day(t); (days[k] || (days[k] = [0, 0, 0]))[i]++; return 1; };
+    const nod = [0, 0, 0], tot = [0, 0, 0], put = (t, i) => { tot[i]++; if (!add(t, i)) nod[i]++; };
+    for (const r of this.sql.exec("SELECT data, ts FROM mcsuser").toArray()) { let d = {}; try { d = JSON.parse(r.data); } catch (e) {} if (!d.del) put(r.ts || d.ts, 0); }
+    for (const r of this.sql.exec("SELECT rec, MIN(ts) AS t FROM sale WHERE COALESCE(void, 0) = 0 AND COALESCE(units, 0) > 0 GROUP BY rec").toArray()) if (String(r.rec).indexOf("void_") !== 0) put(r.t, 2);
+    const cfg = this.sql.exec("SELECT v FROM agcfg WHERE k = 'progbiz'").toArray()[0]; let c = null; try { c = cfg ? JSON.parse(cfg.v) : null; } catch (e) {}
+    if (!c || now - c.at > 6e5) { const L = await this.mcsBizDates().catch(() => null); if (L) { c = { at: now, L }; this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('progbiz', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(c)); } }
+    if (c) { for (const x of c.L) for (let i = 0; i < x[1]; i++) put(x[0], 1); }
+    return { ok: true, today: day(now), days, tot, nod, biz: !!c, bizAt: c ? c.at : 0 };
+  }
+  async mcsBizDates() {   /* صرف createdAt، صفحہ وار؛ ایک جیسے دن اکٹھے تاکہ نقل چھوٹی رہے */
+    const K = "AIzaSyAvu8ymIZAGEPaYwd_LBJzKS2lZ3Q4_Mog", FB = "https://firestore.googleapis.com/v1/projects/my-city-shines/databases/(default)/documents/", g = {};
+    const val = (v) => { if (!v) return 0; if (v.timestampValue) return Date.parse(v.timestampValue); if (v.integerValue || v.doubleValue) return Number(v.integerValue || v.doubleValue); if (v.stringValue) return Date.parse(v.stringValue) || 0;
+      const f = v.mapValue && v.mapValue.fields; return f && f.seconds ? Number(f.seconds.integerValue || f.seconds.doubleValue || 0) * 1000 : 0; };
+    for (const col of ["services", "doctors"]) { let t = "", n = 0;
+      do { const r = await fetch(FB + col + "?key=" + K + "&pageSize=300&mask.fieldPaths=createdAt" + (t ? "&pageToken=" + encodeURIComponent(t) : "")); if (!r.ok) throw new Error("fs " + r.status); const j = await r.json();
+        for (const d of j.documents || []) { const ts = val((d.fields || {}).createdAt) || Date.parse(d.createTime) || 0, k = ts ? Math.floor((ts + 5 * 3600e3) / 864e5) * 864e5 - 5 * 3600e3 : 0; g[k] = (g[k] || 0) + 1; }
+        t = j.nextPageToken || ""; if (++n >= 40 && t) throw new Error("too many"); } while (t); }
+    return Object.keys(g).map((k) => [Number(k), g[k]]);
+  }
   /* اکاؤنٹ حذف: ذاتی معلومات مٹیں، صرف دو IDs کا رشتہ رہے */
   referForget(uid, mob) { try { if (uid) this.sql.exec("UPDATE mcsrefer SET data = '{}', nmob = '', nseen = 1 WHERE nuid = ?", uid); if (mob) this.sql.exec("UPDATE mcsrefer SET rmob = '', ruid = '', rseen = 1 WHERE rmob = ?", mob); } catch (e) {} }
   invAuth(b) {
@@ -1701,7 +1724,7 @@ export class McsStats {
       const mob = String(u.mobile || "").replace(/\D/g, "").slice(-10), uid = ss.id;
       if (b.op === "put") {
         const k = String(b.k || ""), data = String(b.data || "");
-        if (!mob || k.indexOf("mcsBG_v1_" + mob + "_") !== 0 || k.length > 160) return Response.json({ ok: false, reason: "key" });
+        if (!mob || !["mcsBG_v1_", "mcsTM_v1_", "mcsBD_v1_"].some((p) => k.indexOf(p + mob + "_") === 0) || k.length > 160) return Response.json({ ok: false, reason: "key" });
         if (data.length > 400000) return Response.json({ ok: false, reason: "size" });
         const o = this.sql.exec("SELECT data FROM mcsubk WHERE uid = ? AND k = ?", uid, k).toArray()[0];
         if (o && o.data === data) return Response.json({ ok: true, same: true });
@@ -2458,6 +2481,28 @@ export class McsStats {
         let biz = null; if (mine && !mine.nseen) { try { biz = JSON.parse(mine.data); } catch (e) {} }
         return Response.json({ ok: true, me: mine && !mine.nseen ? { sid: sidOf(mine), ref: mine.rsid, biz } : null, total,
           list: this.sql.exec("SELECT nuid, nsid, nmob, ts FROM mcsrefer WHERE rmob = ? AND rseen = 0 ORDER BY ts LIMIT 20", mob).toArray().map((r) => ({ id: r.nuid, sid: sidOf(r), ts: r.ts })) });
+      }
+      if (b.act === "refchart" || b.act === "progress") {   /* MCS#848 (ہیلپ ڈیسک #919 / #918، مالک کی منظوری): «Referral Chart» اور «Progress Chart» — صرف پڑھنا، کچھ نہیں بدلتا۔
+             refchart: ہر لاگ اِن اکاؤنٹ کو صرف اپنے ریفرل؛ پورے MCS کے ریفرل اور progress صرف Super Admin / Admin (کو-ڈویلپر، accounts یا biz کی اجازت) */
+        const S0 = bySess(), wantCd = !b.admin && b.cdphone && b.cdpin;
+        if (wantCd && fails >= 8) return Response.json({ ok: false, reason: "wait" });
+        const cd = wantCd ? this.cdAuth(b.cdphone, b.cdpin) : null;
+        const pinOk = !S0 && !b.admin && !cd && b.phone && b.pin && fails < 8 && this.invAuth(b).ok;
+        if ((wantCd && !cd) || (!S0 && !b.admin && !cd && b.phone && b.pin && !pinOk)) fail();
+        const adm = !!(b.admin || (cd && (cd.p.accounts || cd.p.biz)));
+        if (b.act === "progress") {
+          if (!adm) return Response.json({ ok: false, reason: "admin_only" });
+          return Response.json(await this.mcsProgress(now));
+        }
+        const mob = S0 ? this.sidMob(S0.u.mobile) : b.admin ? "923206793793" : cd ? this.sidMob(b.cdphone) : pinOk ? this.sidMob(b.phone) : "";
+        if (!mob) return Response.json({ ok: false, reason: "session" });
+        const nid = (r) => (r.nmob && this.sidGet(r.nmob)) || r.nsid || "", rid = (r) => (r.rmob && (this.adminSlotOf(r.rmob) || this.sidGet(r.rmob))) || r.rsid || "";
+        const day = (t) => new Date((Number(t) || 0) + 5 * 3600e3).toISOString().slice(0, 10);
+        const mine = this.sql.exec("SELECT r.nsid, r.nmob, r.ts, u.data FROM mcsrefer r LEFT JOIN mcsuser u ON u.id = r.nuid WHERE r.rmob = ? ORDER BY r.ts", mob).toArray()
+          .map((r) => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} return { d: day(r.ts), id: nid(r), n: d.del ? "" : String(d.name || "") }; });
+        const o = { ok: true, today: day(now), mine };
+        if (adm) o.all = this.sql.exec("SELECT nsid, nmob, rsid, rmob, ts FROM mcsrefer ORDER BY ts").toArray().map((r) => ({ d: day(r.ts), id: nid(r), r: rid(r) }));
+        return Response.json(o);
       }
       if (b.act === "actmake") {   /* MCS1211TH334 (صرف ڈویلپر — ورکر نے جانچا): منظور رجسٹریشن کا ایکٹیویشن کوڈ XXXX-XXXX (بڑے حروف + ہندسے) */
         const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code = "";
@@ -4505,6 +4550,9 @@ async function handleMcsAuth(request, env) {
   } else if (op === "refnote" || op === "refseen") {   /* MCS#829: ٹوکن؛ یا ایجنٹ / Admin 2 موبائل + PIN؛ یا Admin 1 */
     const admin = !th && b.admin ? !!(await verifyFirebaseAdmin(request)) : false;
     r = await call({ act: op, th, admin, fk: ip + "|rn", phone: th ? "" : entPhone(b.phone), pin: th ? "" : S(b.pin, 10), me: !!b.me, ids: (Array.isArray(b.ids) ? b.ids : []).slice(0, 50).map((x) => S(x, 24)) });
+  } else if (op === "refchart" || op === "progress") {   /* MCS#848: چارٹ — کردار کی جانچ سرور پر (Firebase ایڈمن / Admin موبائل + PIN / اپنا ٹوکن) */
+    const admin = (request.headers.get("Authorization") || "") ? !!(await verifyFirebaseAdmin(request)) : false;
+    r = await call({ act: op, th, admin, fk: ip + "|rn", cdphone: entPhone(b.cdphone), cdpin: S(b.cdpin, 10), phone: th ? "" : entPhone(b.phone), pin: th ? "" : S(b.pin, 10) });
   } else if (op === "login") {
     const id = mcsIdNorm(S(b.id, 80).toLowerCase()), ids = [];
     if (/^mcs-?\d{6,}$/.test(id)) ids.push("a:" + id.replace(/^mcs-?/, "MCS-").toUpperCase());
