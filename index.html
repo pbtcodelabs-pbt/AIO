@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#315</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#316</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3980,7 +3980,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#315</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#316</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36460,9 +36460,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#315'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#316'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "👆 Touch ID setup fixed — no more error pop-up if you cancel the fingerprint";
+  const UPDATE_NOTE = "🎉 Welcome card for every new account, and a congratulations card when your package becomes active";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -37193,6 +37193,8 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       if(!r || !r.ok || !r.id){ b.disabled = false; return err(r && r.reason === 'missing' ? 'Please check name, mobile and Gmail' : 'Could not create — try again'); }
       const m = me(); Object.assign(m, {id: r.id, name, mobile: '0' + mobile.slice(-10), gmail}); save(m);
       aioIdChoose(); paintCard(); poll();
+      /* AIO#316: ID بنتے ہی خوش آمدید — بند کریں تو نیچے «How will you use» تیار */
+      try{ window.pbtCongrats({ welcome: true, back: !!r.reused, app: 'AIO POS', name, plan: r.id, perks: ['🧾 Fast bills with print and share', '📦 Stock, purchases and customer accounts', '📊 Clear sales and profit reports'] }); }catch(e){}
     }catch(e){ b.disabled = false; err(navigator.onLine === false ? '📶 No internet — turn on data / Wi-Fi and press again' : '⚠️ Could not reach the server — press «Create my AIO ID» again'); }
   };
   window.aioIdChoose = function(){
@@ -37769,7 +37771,12 @@ window.pbtHubPwOk = async function(p){
       if(r && r.ok){
         const was = !!(a && a.key === r.key && (a.life || (a.exp || 0) > Date.now())), newer = !a || a.key !== r.key || (r.exp || 0) > (a.exp || 0) || (!!r.life && !a.life);
         acctApply(r, true);
-        if(r.active && newer && !was){ try{ alert('✅ Your AIO POS package is now active' + (r.life ? ' — Lifetime.' : ' until ' + formatDateDMY(s.subscriptionExpiry) + '.') + '\nTotal phones: ' + (r.devices || 1) + '\nAIO ID: ' + m.id); }catch(e){} }
+        if(r.active && newer && !was){ try{
+          /* AIO#316: ہیلپ ڈیسک سے پیکج چالو ہو تو بھی وہی مبارکباد کا کارڈ جو Google Play پر (سادہ alert نہیں) */
+          const n = Math.max(1, r.devices || 1);
+          if(typeof window.pbtCongrats === 'function') window.pbtCongrats({ lang: 'en', app: 'AIO POS', name: m.name || s.businessName || '', plan: 'AIO ID: ' + m.id, until: s.subscriptionExpiry, life: !!r.life, key: STORAGE_PREFIX + 'congratsLast',
+            perks: ['✅ All features of AIO POS are now unlocked', '🧾 Unlimited bills, stock, purchases & reports', (n > 1 ? '📱 Works on ' + n + ' phones with live sync' : '📱 Your full shop record on your phone')] });
+          else alert('✅ Your AIO POS package is now active' + (r.life ? ' — Lifetime.' : ' until ' + formatDateDMY(s.subscriptionExpiry) + '.') + '\nTotal phones: ' + (r.devices || 1) + '\nAIO ID: ' + m.id); }catch(e){} }
       } else if(r && r.reason === 'revoked' && a && String(a.key || '').indexOf('a:') === 0){ acctDrop(); }
     }catch(e){}
     busy = false;
@@ -38886,9 +38893,11 @@ window.pbtHubPwOk = async function(p){
       ty: 'Thank you for choosing ' + o.app + '. We are with you at every step — for any question or suggestion, just write to us on the Help Desk and our team will reply.',
       sg: '— Team ' + o.app, go: '✅ Let\'s start', hd: 'Support'
     };
+    /* AIO#316 (مالک کا حکم): نیا اکاؤنٹ = خوش آمدید کا کارڈ (وہی ڈیزائن) */
+    if(o.welcome){ T.t = (o.back ? 'Welcome back' : 'Welcome') + (o.name ? ', ' + o.name : '') + '!'; T.s = 'Your ' + o.app + ' account is ready'; T.u = ''; }
     const w = document.createElement('div'); w.id = 'pbtCg'; w.setAttribute('data-noen', ''); if(ur) w.setAttribute('dir', 'rtl');
     w.innerHTML = `<div class="cd" role="dialog" aria-modal="true"><div class="tp"><div class="em">🎉</div><h2>${E(T.t)}</h2><div class="sb">${E(T.s)}</div></div>
-      <div class="bd">${o.plan ? `<div class="pl">⭐ ${E(o.plan)}</div>` : ''}<div class="un">${E(T.u)}</div>
+      <div class="bd">${o.plan ? `<div class="pl">${o.welcome ? '🆔' : '⭐'} ${E(o.plan)}</div>` : ''}${T.u ? `<div class="un">${E(T.u)}</div>` : ''}
       ${(o.perks || []).length ? '<ul>' + o.perks.map(p => `<li>${E(p)}</li>`).join('') + '</ul>' : ''}
       <div class="ty">${E(T.ty)}</div><div class="sg">${E(T.sg)}</div></div>
       <div class="bt"><button type="button" class="go">${E(T.go)}</button><button type="button" class="hd"><span class="pbthd-sos" style="display:inline-flex;align-items:center;gap:4px;background:linear-gradient(#fde047,#facc15);color:#111;border-radius:999px;padding:2px 9px;font:800 12px/1.35 Arial,sans-serif;box-shadow:0 2px 0 #ca8a04;white-space:nowrap;vertical-align:middle;direction:ltr"><b style="background:#111;color:#facc15;border-radius:50%;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;font-size:11px">?</b>Help Desk</span> ${E(T.hd)}</button></div></div>`;
