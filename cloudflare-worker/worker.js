@@ -591,6 +591,7 @@ export class McsStats {
   }
   entGet(id) { const r = this.sql.exec("SELECT data FROM ent WHERE id = ?", id).toArray()[0]; return r ? JSON.parse(r.data) : null; }
   entPut(e) { e.ts = Date.now(); this.sql.exec("INSERT INTO ent (id, app, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, ts = excluded.ts", e.id, e.app, JSON.stringify(e), e.ts); (e.keys || []).forEach((k) => this.sql.exec("INSERT INTO entkey (k, id) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET id = excluded.id", e.app + "|" + k, e.id)); }
+  dueOut(e) { return e && e.due && e.due.amt > 0 ? { amt: e.due.amt, by: e.due.by || "", at: e.due.at || 0, pkg: e.due.pkg || "", paid: e.due.paid || null, pay: McsStats.PAY[e.app] || null } : null; }
   entOut(e) { const now = Date.now(); return { ok: true, id: e.id, name: e.name || "", life: !!e.life, exp: e.exp || 0, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, devices: e.devices || 1, used: (e.claims || []).length, keys: e.keys || [] }; }
   /* 📦 پیکج فہرست — پہلی بار خالی ہو تو AIO کے موجودہ Play پیکجوں (PLAY_BILLING_PRODUCTS) سے بھر دے؛ اس کے بعد ہیلپ ڈیسک سے بدلیں */
   entPkgList(app) {
@@ -1861,7 +1862,9 @@ export class McsStats {
         if (moved) { const o = this.entOut(e); delete o.keys; o.id = undefined; o.moved = true; return Response.json(o); }
       } else if (Date.now() - (mine.seen || mine.at || 0) > 864e5) { mine.seen = Date.now(); this.entPut(e); }   /* AIO0411WE162: ہر جانچ پر لکھنا نہیں — دن میں ایک بار */
       const o = this.entOut(e); delete o.keys; o.id = undefined;   /* گاہک کو دوسری چابیاں (جی میل / نمبر) نہیں */
-      { const lh = (e.hist || [])[(e.hist || []).length - 1]; if (lh) { o.paidAmt = lh.price || ""; o.fullAmt = lh.full || ""; o.paidAt = lh.at || 0; if (lh.refFrom) o.refAt = lh.at || 0; } }   /* 🤝 MD#257: آخری تبدیلی دعوت کا انعام — ایپ عام «پیکج چالو» مبارکباد نہیں، دعوت والا کارڈ دکھائے */   /* HD0212WE276: مبارکباد میں «اصل قیمت / آپ سے وصول / رعایت» */
+      { const lh = (e.hist || [])[(e.hist || []).length - 1]; if (lh) { o.paidAmt = lh.price || ""; o.fullAmt = lh.full || ""; o.paidAt = lh.at || 0; if (lh.refFrom) o.refAt = lh.at || 0; } }
+      /* ⏳ HD#521 (مالک کا حکم، 24 دسمبر 2026): ادھار پیکج — باقی رقم، وعدے کی تاریخ اور اکاؤنٹ گاہک کی ایپ کو (یاد دہانی)؛ رقم ملنے پر thx (شکریہ کا پیغام)۔ صرف PAY والی ایپس */
+      if (McsStats.PAY[e.app]) { if (e.due && e.due.amt > 0) o.due = this.dueOut(e); if (e.thx && Date.now() - e.thx.at < 14 * 864e5) o.thx = e.thx; }   /* 🤝 MD#257: آخری تبدیلی دعوت کا انعام — ایپ عام «پیکج چالو» مبارکباد نہیں، دعوت والا کارڈ دکھائے */   /* HD0212WE276: مبارکباد میں «اصل قیمت / آپ سے وصول / رعایت» */
       return Response.json(o);
     }
     if (op === "/ag_apply") {   /* ایجنٹ کی درخواست — ایک نمبر کی ایک (دوبارہ بھیجے تو تازہ، منظور شدہ کا کوڈ برقرار) */
@@ -2088,6 +2091,11 @@ export class McsStats {
       /* 💰 MA#192 (مالک کا حکم، 24 دسمبر 2026): درخواست کی حالت (wantst) اور «میں نے پیسے بھیج دیے» (paid — اختیاری: نام + آخری 4 ہندسے؛ سلپ نہیں مانگی جاتی، اصل تصدیق مالک کا اپنا اکاؤنٹ) */
       if (b.op === "wantst" || b.op === "paid") {
         const a = get(b.id); if (!a || a.dev !== b.dev || a.dead) return Response.json({ ok: false, reason: "none" });
+        if (b.op === "paid" && b.due) {   /* ⏳ HD#521: ادھار والے نے لکھا «پیسے بھیج دیے» → e.due.paid (مالک کی تصدیق تک یاد دہانی بند) */
+          const k = this.sql.exec("SELECT id FROM entkey WHERE k = ?", a.app + "|a:" + b.id).toArray()[0], e = k ? this.entGet(k.id) : null;
+          if (!e || !e.due) return Response.json({ ok: false, reason: "no_due" });
+          e.due.paid = { at: now, nm: b.nm || "", t4: b.t4 || "" }; this.entPut(e); return Response.json({ ok: true, due: this.dueOut(e) });
+        }
         if (b.op === "paid") { if (!a.want) return Response.json({ ok: false, reason: "no_want" }); a.want.paid = { at: now, nm: b.nm || "", t4: b.t4 || "" }; const d1 = Object.assign({}, a); delete d1.dev; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d1), b.id); }
         return Response.json({ ok: true, want: a.want || null, pay: a.want ? McsStats.PAY[a.app] || null : null });
       }
@@ -3292,7 +3300,7 @@ export class McsStats {
             paid: (e.hist || []).reduce((s, h) => s + (parseFloat(String(h.price || "").replace(/,/g, "")) || 0), 0), lastAt: ((e.hist || [])[(e.hist || []).length - 1] || {}).at || e.at || 0, lastPrice: ((e.hist || [])[(e.hist || []).length - 1] || {}).price || "" } : null, staff: (stf[r.id] || []).sort((p, q) => p.at - q.at) });
         }
         out.sort((p, q) => (q.made || 0) - (p.made || 0));
-        return Response.json({ ok: true, list: out.slice(0, 2000) });
+        return Response.json({ ok: true, pay: McsStats.PAY[want] || null, list: out.slice(0, 2000) });
       }
       if (b.op === "aiodisc") {   /* HD0212WE276 (مالک کا حکم): اسی ID کی رعایتی قیمتیں (پیکج → رقم) — ایپ کے «پیکج منگوائیں» اور ہیلپ ڈیسک کی ادائیگی میں یہی */
         const ar = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
@@ -3360,8 +3368,10 @@ export class McsStats {
         if (b.op === "aiolook") return Response.json({ ok: true, who, ent: full(e), others: others(), staff: staffOf(), devmap: devmapOf() });
         if (b.op === "aiodue") {   /* SM2411TU318 (مالک کا حکم): ادھار پر دیا پیکج — باقی رقم وصول (جتنی آئی اتنی کم، صفر ہو تو یاد دہانی ختم) */
           if (!e || !e.due) return Response.json({ ok: false, reason: "no_due" });
+          if (b.dueBy) { e.due.by = b.dueBy; delete e.due.paid; this.entPut(e); return Response.json({ ok: true, who, ent: full(e), others: others() }); }   /* HD#521: «ابھی نہیں ملے» — نئی تاریخ، یاد دہانی دوبارہ */
           const g = Math.max(0, parseInt(b.got, 10) || 0); if (!g) return Response.json({ ok: false, reason: "no_amt" });
           e.due.amt = Math.max(0, (e.due.amt || 0) - g); e.hist = e.hist || []; e.hist.push({ at: now, pkg: "💰 باقی رقم وصول", price: String(g), days: 0, exp: e.life ? 0 : e.exp }); if (e.hist.length > 50) e.hist = e.hist.slice(-50);
+          e.thx = { at: now, amt: g, left: e.due.amt }; delete e.due.paid;   /* HD#521: گاہک کو شکریہ */
           if (!e.due.amt) delete e.due; this.entPut(e); try { this.finLog("aiodue", { aio: b.aio, got: g }); } catch (er) {}
           return Response.json({ ok: true, who, ent: full(e), others: others() });
         }
@@ -3390,7 +3400,8 @@ export class McsStats {
         e.pkgId = pk.id; e.pkgName = pk.name || pk.prefix;
         delete e.replacedBy; delete e.leftDays;
         /* SM2411TU318 (مالک کا حکم): پیسے ابھی باقی ہوں تب بھی پیکج چالو — باقی رقم `e.due` میں، ہیلپ ڈیسک بار بار یاد دلائے؛ گاہک کی درخواست (want) پوری */
-        { const due = Math.max(0, parseInt(b.due, 10) || 0); if (due) e.due = { amt: due, pkg: e.pkgName, at: now }; else delete e.due; const H = e.hist[e.hist.length - 1]; if (H) { H.got = Math.max(0, parseInt(b.got, 10) || 0); if (due) H.due = due; } }
+        { const due = Math.max(0, parseInt(b.due, 10) || 0); const od = e.due && e.due.amt > 0 ? e.due : null; delete e.thx;   /* HD#521: نیا پیکج لگنے سے پچھلا ادھار مٹتا نہیں — جمع رہتا ہے */
+          if (due) e.due = { amt: due + (od ? od.amt : 0), pkg: e.pkgName, at: od ? od.at : now, by: b.dueBy || (od && od.by) || "" }; const H = e.hist[e.hist.length - 1]; if (H) { H.got = Math.max(0, parseInt(b.got, 10) || 0); if (due) H.due = due; } }
         try { if (a.want) { a.wantDone = Object.assign({}, a.want, { done: now }); delete a.want; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); } } catch (er) {}
         this.entPut(e); try { this.finLog("aiogrant", { aio: b.aio, pkg: pk.id }); } catch (er) {}
         let ref = null; if ((b.app === "MD" || b.app === "MA") && firstPkg) { try { ref = this.mdRefGrant(b.aio, a, ar.dev, e, now, pk); } catch (er) { ref = { st: "err", why: String(er && er.message || er).slice(0, 80) }; } }   /* 🤝 MD#257 / MD#262: بلانے والے کو خود ایک مہینہ */
@@ -4665,7 +4676,7 @@ async function handleAgent(request, env, path) {
     if (op === "shop") { if (dev.length < 6 || !/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const m = String(b.m || "").replace(/\D/g, ""), c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^03\d{9}$/.test(m) || c.length !== 8) return reply({ ok: false, reason: "bad_shop" }); return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) }); }   /* SM2411TU305 */
     if (op === "disc") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev }); }   /* HD0212WE276: اسی ID کی رعایتی قیمتیں (فون اپنی ID + dev سے) */
     if (op === "want") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); const pkg = S(b.pkg, 40).replace(/[^a-z0-9-]/g, ""); if (!pkg) return reply({ ok: false, reason: "no_pkg" }); return fwd("/aio_id", { op, id, dev, pkg, amt: parseInt(b.amt, 10) || 0 }); }   /* MD2311MO031 · SM2411TU317: رقم بھی */
-    if (op === "wantst" || op === "paid") { if (dev.length < 6 || !/^M[AD]\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, nm: S(b.nm, 40), t4: String(b.t4 || "").replace(/\D/g, "").slice(-4) }); }   /* 💰 MA#192 */
+    if (op === "wantst" || op === "paid") { if (dev.length < 6 || !/^M[AD]\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, due: !!b.due, nm: S(b.nm, 40), t4: String(b.t4 || "").replace(/\D/g, "").slice(-4) }); }   /* 💰 MA#192 */
     if (op === "me" || op === "done" || op === "del") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", op === "me" && typeof b.jn === "boolean" ? { op, id, dev, jn: b.jn } : { op, id, dev }); }   /* AIO2011FR230: jn = یہ فون دکان سے جڑا ملازم فون ہے */
     const by = String(b.by || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64); if (by.length < 6) return reply({ ok: false, reason: "bad_by" });
     if (op === "look") return fwd("/aio_id", { op, id, by });
@@ -4893,7 +4904,7 @@ async function handleEnt(request, env, path) {
       const aio = String(b.aio || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG|DK)\d{5}$/.test(aio)) return reply({ ok: false, reason: "bad_id" });
       if (!idAppOk(aio, app)) return reply({ ok: false, reason: "wrong_app" });
-      return fwd("/ent_admin", { op, app, aio, pkgId: String(b.pkgId || "").slice(0, 40), devs: Array.isArray(b.devs) ? b.devs.slice(0, 20).map((d) => String(d).slice(0, 120)) : undefined, price: String(b.price || "").replace(/[^0-9.,]/g, "").slice(0, 12), full: String(b.full || "").replace(/[^0-9.,]/g, "").slice(0, 12), days: Math.max(0, Math.min(3650, parseInt(b.days, 10) || 0)), life: b.life === true, due: Math.max(0, Math.min(1e7, parseInt(b.due, 10) || 0)), got: Math.max(0, Math.min(1e7, parseInt(b.got, 10) || 0)) });
+      return fwd("/ent_admin", { op, app, aio, pkgId: String(b.pkgId || "").slice(0, 40), devs: Array.isArray(b.devs) ? b.devs.slice(0, 20).map((d) => String(d).slice(0, 120)) : undefined, price: String(b.price || "").replace(/[^0-9.,]/g, "").slice(0, 12), full: String(b.full || "").replace(/[^0-9.,]/g, "").slice(0, 12), days: Math.max(0, Math.min(3650, parseInt(b.days, 10) || 0)), life: b.life === true, due: Math.max(0, Math.min(1e7, parseInt(b.due, 10) || 0)), got: Math.max(0, Math.min(1e7, parseInt(b.got, 10) || 0)), dueBy: /^20\d\d-\d\d-\d\d$/.test(String(b.dueBy || "")) ? b.dueBy : "" });
     }
     if (app === "MCS" && op === "mcsnew") return fwd("/ent_admin", { op, app });   /* MCS1811WE537: نئے MCS نمبر */
     if (app === "MCS" && (op === "tlook" || op === "tact" || op === "twipe")) return fwd("/ent_admin", { op, app, k: String(b.k || "").slice(0, 40) });   /* MCS1811WE541: ٹیسٹ اکاؤنٹ (صرف ایڈمن) */
