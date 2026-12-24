@@ -618,13 +618,9 @@ export class McsStats {
         this.sql.exec("INSERT OR IGNORE INTO entpkg (k, app, data, ts) VALUES (?, ?, ?, ?)", app + "|" + d.id, app, JSON.stringify(d), Date.now()); }));
       rows = this.sql.exec("SELECT data FROM entpkg WHERE app = ?", app).toArray();
     }
-    if (!rows.length && app === "MD") {   /* MD2311MO028 (مالک کا حکم): مدرسہ سافٹ ویئر — ایک موبائل 500 / مہینہ، 5,000 / سال؛ دو موبائل (منتظم + استاد، والدین کا لنک شامل) 1,000 / مہینہ، 10,000 / سال */
-      const S = [["md-1-1m", "MD-1M", "ایک موبائل — 1 مہینہ", 30, 1, "500"], ["md-1-6m", "MD-6M", "ایک موبائل — 6 مہینے", 180, 1, "2750"], ["md-1-1y", "MD-1Y", "ایک موبائل — 1 سال", 365, 1, "5000"], ["md-2-1m", "MD2-1M", "دو موبائل — 1 مہینہ", 30, 2, "1000"], ["md-2-6m", "MD2-6M", "دو موبائل — 6 مہینے", 180, 2, "5500"], ["md-2-1y", "MD2-1Y", "دو موبائل — 1 سال", 365, 2, "10000"]];
-      S.forEach((x, n) => { const d = { id: x[0], prefix: x[1], name: x[2], days: x[3], devices: x[4], life: false, sku: "", price: x[5], active: true, sort: n + 1 }; this.sql.exec("INSERT OR IGNORE INTO entpkg (k, app, data, ts) VALUES (?, ?, ?, ?)", app + "|" + d.id, app, JSON.stringify(d), Date.now()); });
-      rows = this.sql.exec("SELECT data FROM entpkg WHERE app = ?", app).toArray();
-    }
-    if (app === "MD" && rows.length && !rows.some((r) => JSON.parse(r.data).id === "md-1-6m")) {   /* MD2411TU075 (مالک کا حکم): 6 مہینے کا پیکج — ایک موبائل 2,750، دو موبائل 5,500 */
-      [["md-1-6m", "MD-6M", "ایک موبائل — 6 مہینے", 180, 1, "2750", 1.5], ["md-2-6m", "MD2-6M", "دو موبائل — 6 مہینے", 180, 2, "5500", 3.5]].forEach((x) => { const d = { id: x[0], prefix: x[1], name: x[2], days: x[3], devices: x[4], life: false, sku: "", price: x[5], active: true, sort: x[6] }; this.sql.exec("INSERT OR IGNORE INTO entpkg (k, app, data, ts) VALUES (?, ?, ?, ?)", app + "|" + d.id, app, JSON.stringify(d), Date.now()); });
+    if (app === "MD" && !rows.some((r) => JSON.parse(r.data).id === "md-3m")) {   /* MD#262 (مالک کا حکم، 24 دسمبر 2026): ایک ہی پیکج — سب کو دو موبائل + والدین کا لنک؛ 3 مہینے 1,500، 6 مہینے 2,800، سال 5,000۔ ایک موبائل والے اور 1 مہینے والے سب پرانے پیکج بند (پرانا ریکارڈ رہے) */
+      rows.forEach((r) => { const o = JSON.parse(r.data); o.active = false; this.sql.exec("UPDATE entpkg SET data = ?, ts = ? WHERE k = ?", JSON.stringify(o), Date.now(), app + "|" + o.id); });
+      [["md-3m", "MD-3M", "مکمل پیکج — 3 مہینے", 90, "1500"], ["md-6m", "MD-6MO", "مکمل پیکج — 6 مہینے", 180, "2800"], ["md-1y", "MD-1YR", "مکمل پیکج — 1 سال", 365, "5000"]].forEach((x, n) => { const d = { id: x[0], prefix: x[1], name: x[2], days: x[3], devices: 2, life: false, sku: "", price: x[4], active: true, sort: n + 1 }; this.sql.exec("INSERT OR IGNORE INTO entpkg (k, app, data, ts) VALUES (?, ?, ?, ?)", app + "|" + d.id, app, JSON.stringify(d), Date.now()); });
       rows = this.sql.exec("SELECT data FROM entpkg WHERE app = ?", app).toArray();
     }
     if (!rows.length && app === "FM") {   /* FM2611TH550 (مالک کا حکم): فروٹ منڈی (صدام کی اپنی دکان) — صرف مالک / مالک + 1، 2، 3 ملازم × 1، 3، 6 مہینے، 1 سال؛ قیمت ہیلپ ڈیسک میں خود لکھیں */
@@ -1128,7 +1124,7 @@ export class McsStats {
   agNote(who, kind, text) { if (!who) return; try { this.sql.exec("INSERT INTO agnote (who, kind, text, ts) VALUES (?, ?, ?, ?)", who, kind, String(text).slice(0, 300), Date.now()); this.sql.exec("DELETE FROM agnote WHERE ts < ?", Date.now() - 400 * 86400e3); } catch (e) {} }
   finLog(op, data) { try { this.sql.exec("INSERT INTO finlog (ts, op, data) VALUES (?, ?, ?)", Date.now(), op, JSON.stringify(data || {}).slice(0, 2000)); } catch (e) {} }
   /* 🤝 MD#257 / AIO#330 (مالک کا حکم، ہیلپ ڈیسک #823): مدرسہ ریفرل — ہر قاری صاحب کا کوڈ = اپنی MD ID۔ نیا مدرسہ کوڈ لکھے (refset، صرف پیکج سے پہلے) →
-     ہیلپ ڈیسک سے اس کا **پہلا** پیکج لگتے ہی (aiogrant) خود: نئے کو +7 دن، ریفر کرنے والے کو پہلے پیکج کی مدت کے حساب سے 10 / 20 / 30 دن (`mdRefDays`) — کوئی سالانہ حد نہیں (MD#259، 22 دسمبر 2026)۔
+     ہیلپ ڈیسک سے اس کا **پہلا** پیکج لگتے ہی (aiogrant) خود: ریفر کرنے والے کو ہر پیکج پر ایک مہینہ (30 دن، `MD_REF`) — نئے کو کچھ نہیں، کوئی سالانہ حد نہیں (MD#262، 24 دسمبر 2026)۔
      روک: اپنی ID / اپنا فون / اپنا نمبر نہیں، اسی موبائل پر پہلے کوئی MD ID رہی ہو تو نہیں، دوسرا پیکج نہیں گنا جاتا؛ مالک ہیلپ ڈیسک سے واپس (mdrefundo) کر سکتے ہیں۔
      ٹیبل mdref: id = نئی MD ID، ref = ریفر کرنے والی MD ID، data = { st: wait|ok|block|undo, at, okAt, days, nd, refExp, seen, why, … } */
   mdRefT() { this.sql.exec("CREATE TABLE IF NOT EXISTS mdref (id TEXT PRIMARY KEY, ref TEXT, data TEXT, ts INTEGER)"); }
@@ -1137,9 +1133,9 @@ export class McsStats {
   mdRefRow(id) { const r = this.sql.exec("SELECT id, ref, data, ts FROM mdref WHERE id = ?", id).toArray()[0]; if (!r) return null; let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} d.id = r.id; d.ref = r.ref; d.ts = r.ts; return d; }
   mdRefPut(x) { const d = Object.assign({}, x); delete d.id; delete d.ref; delete d.ts; this.sql.exec("INSERT INTO mdref (id, ref, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET ref = excluded.ref, data = excluded.data, ts = excluded.ts", x.id, x.ref, JSON.stringify(d), Date.now()); }
   mdRefRows(ref) { return this.sql.exec(ref ? "SELECT id FROM mdref WHERE ref = ?" : "SELECT id FROM mdref", ...(ref ? [ref] : [])).toArray().map((r) => this.mdRefRow(r.id)).filter(Boolean); }
-  /* MD#259 (مالک کا حکم): 1 مہینہ = 10، 3 مہینے = 15 (ابھی ایسا پیکج نہیں)، 6 مہینے = 20، سال / لائف ٹائم = 30 دن؛ سالانہ حد ختم */
+  static MD_REF = 30;   /* MD#262 (مالک کا حکم): دعوت کا انعام — پیکج 3 مہینے کا ہو، 6 کا یا سال کا، ہمیشہ ایک مہینہ */
+  static MD_TRIAL = 7;   /* MD#262: مفت ٹرائل کے دن — ایپ کا TRIAL_DAYS اور ہیلپ ڈیسک کا TD بھی یہی رکھیں */
   mdSub(id) { const e = this.mdEnt(id); return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
-  mdRefDays(pk) { const d = pk && pk.life ? 9999 : (pk && pk.days) || 0; return d >= 300 ? 30 : d >= 150 ? 20 : d >= 80 ? 15 : 10; }
   mdRefOp(b, now) {
     this.mdRefT();
     const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10);
@@ -1179,22 +1175,20 @@ export class McsStats {
     else if (m10(a.mobile)) for (const r of this.sql.exec("SELECT id, data FROM aioid").toArray()) { if (r.id === nid) continue; let o = {}; try { o = JSON.parse(r.data || "{}"); } catch (er) {} if (o.app === "MD" && m10(o.mobile) === m10(a.mobile)) { why = "old_mobile"; break; } }
     x.newName = a.name || x.newName || ""; x.newMob = a.mobile || x.newMob || ""; x.refName = (ra && ra.name) || x.refName || ""; x.refMob = (ra && ra.mobile) || x.refMob || "";
     if (why) { x.st = "block"; x.why = why; x.blkAt = now; this.mdRefPut(x); try { this.finLog("mdrefblock", { id: nid, ref: x.ref, why }); } catch (er) {} return { st: "block", why, ref: x.ref, refName: x.refName }; }
-    let nd = 0;
-    if (!e.life) { e.exp = Math.max(now, e.exp || 0) + 7 * 864e5; nd = 7; e.hist = e.hist || []; e.hist.push({ at: now, pkg: "🤝 دعوت کا تحفہ +7 دن", days: 7, price: "", exp: e.exp, ref: x.ref }); if (e.hist.length > 50) e.hist = e.hist.slice(-50); this.entPut(e); }
-    const give = this.mdRefDays(pk);
+    const give = McsStats.MD_REF;
     let rexp = 0, rlife = false;
     {
       let re = this.mdEnt(x.ref);
-      if (!re) re = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: "MD", keys: ["a:" + x.ref], claims: [], exp: 0, at: now, by: "referral", devices: 1, name: ra.name || "" };
+      if (!re) re = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: "MD", keys: ["a:" + x.ref], claims: [], exp: 0, at: now, by: "referral", devices: 2, name: ra.name || "" };
       if (!re.keys.includes("a:" + x.ref)) re.keys.push("a:" + x.ref);
       if (re.life) rlife = true;
-      else { re.exp = Math.max(now, re.exp || 0, (re.hist || []).some((h) => h.pkgId) ? 0 : (ra.at || ra.ts0 || 0) + 3 * 864e5) + give * 864e5; rexp = re.exp; }   /* ٹرائل پر ہوں تو ٹرائل کے باقی دن بھی */
+      else { re.exp = Math.max(now, re.exp || 0, (re.hist || []).some((h) => h.pkgId) ? 0 : (ra.at || ra.ts0 || 0) + McsStats.MD_TRIAL * 864e5) + give * 864e5; rexp = re.exp; }   /* ٹرائل پر ہوں تو ٹرائل کے باقی دن بھی */
       re.hist = re.hist || []; re.hist.push({ at: now, pkg: "🤝 دعوت کا انعام +" + give + " دن (" + nid + ")", days: rlife ? 0 : give, price: "", exp: re.life ? 0 : re.exp, refFrom: nid }); if (re.hist.length > 50) re.hist = re.hist.slice(-50);
       if (!re.pkgName) re.pkgName = "Referral days"; this.entPut(re);
     }
-    x.st = "ok"; x.okAt = now; x.days = rlife ? 0 : give; x.nd = nd; x.refExp = rexp; x.rlife = rlife; x.pkg = (pk && (pk.name || pk.prefix)) || ""; x.seen = 0; this.mdRefPut(x);
-    try { this.finLog("mdrefok", { id: nid, ref: x.ref, days: give, nd }); } catch (er) {}
-    return { st: "ok", ref: x.ref, refName: x.refName, days: x.days, nd, refExp: rexp, rlife };
+    x.st = "ok"; x.okAt = now; x.days = rlife ? 0 : give; x.refExp = rexp; x.rlife = rlife; x.pkg = (pk && (pk.name || pk.prefix)) || ""; x.seen = 0; this.mdRefPut(x);
+    try { this.finLog("mdrefok", { id: nid, ref: x.ref, days: give }); } catch (er) {}
+    return { st: "ok", ref: x.ref, refName: x.refName, days: x.days, refExp: rexp, rlife };
   }
   /* مالک (ہیلپ ڈیسک): فہرست / واپسی */
   mdRefAdmin(b, now) {
@@ -3362,7 +3356,7 @@ export class McsStats {
           const days = Math.max(0, Math.min(3650, parseInt(b.days, 10) || 0)), life = !!b.life; if (!days && !life) return Response.json({ ok: false, reason: "no_days" });
           if (!e) e = { id: "E" + now.toString(36) + Math.random().toString(36).slice(2, 6), app: b.app, keys: [], claims: [], exp: 0, at: now, by: "helpdesk", devices: 1 };
           if (!e.keys.includes("a:" + b.aio)) e.keys.push("a:" + b.aio);
-          e.name = who.name || e.name || ""; e.revoked = false; e.devices = e.devices || 1; delete e.replacedBy; delete e.leftDays;
+          e.name = who.name || e.name || ""; e.revoked = false; e.devices = b.app === "MD" ? Math.max(2, e.devices || 0) : e.devices || 1; delete e.replacedBy; delete e.leftDays;
           if (life) e.life = true; else e.exp = Math.max(now, e.exp || 0, (b.app === "FM" || b.app === "SM") ? (parseInt(a.exp0, 10) || 0) : 0) + days * 864e5;   /* پرانے پیکج کے باقی دن بھی جمع */
           e.hist = e.hist || []; e.hist.push({ at: now, pkg: life ? "♾️ Lifetime (added)" : "+" + days + " days (added)", days, life, devices: e.devices, price: "", exp: e.life ? 0 : e.exp }); if (e.hist.length > 50) e.hist = e.hist.slice(-50);
           if (!e.pkgName) e.pkgName = life ? "Lifetime" : "Added days";
@@ -3386,7 +3380,7 @@ export class McsStats {
         { const due = Math.max(0, parseInt(b.due, 10) || 0); if (due) e.due = { amt: due, pkg: e.pkgName, at: now }; else delete e.due; const H = e.hist[e.hist.length - 1]; if (H) { H.got = Math.max(0, parseInt(b.got, 10) || 0); if (due) H.due = due; } }
         try { if (a.want) { a.wantDone = Object.assign({}, a.want, { done: now }); delete a.want; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); } } catch (er) {}
         this.entPut(e); try { this.finLog("aiogrant", { aio: b.aio, pkg: pk.id }); } catch (er) {}
-        let ref = null; if (b.app === "MD" && firstPkg) { try { ref = this.mdRefGrant(b.aio, a, ar.dev, e, now, pk); } catch (er) { ref = { st: "err", why: String(er && er.message || er).slice(0, 80) }; } }   /* 🤝 MD#257 / MD#259: خودکار نئے کو +7، بلانے والے کو 10 / 20 / 30 */
+        let ref = null; if (b.app === "MD" && firstPkg) { try { ref = this.mdRefGrant(b.aio, a, ar.dev, e, now, pk); } catch (er) { ref = { st: "err", why: String(er && er.message || er).slice(0, 80) }; } }   /* 🤝 MD#257 / MD#262: بلانے والے کو خود ایک مہینہ */
         return Response.json({ ok: true, who, ent: full(e), others: others(), ref });
       }
       if (b.op === "grant") {
