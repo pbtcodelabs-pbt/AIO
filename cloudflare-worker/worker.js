@@ -2024,11 +2024,18 @@ export class McsStats {
         const rows = this.sql.exec("SELECT id, data FROM aioid").toArray().map((r) => { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {} return { id: r.id, a }; });
         if (!id && b.fp && bm) { const hit = rows.find((r) => r.a.fp && r.a.fp === b.fp && m10(r.a.mobile) === bm && app0(r.a.app) === bapp); if (hit) { id = hit.id; reused = true; } }
         const isNew = !id;
+        /* MD#275 (مالک کا حکم، 24 دسمبر 2026 — «ایک موبائل نمبر پر دوسری ID نہیں»): مدرسہ — نمبر پر پہلے سے چلتی ID ہو تو نئی ID / نیا ٹرائل نہیں؛ ایپ «پرانی ID یہاں لائیں» (mvreq) یا «دوسرا موبائل جوڑیں» دکھاتی ہے۔
+           پہلے سے بنی ID کا نمبر بدلتے وقت بھی یہی روک؛ نمبر وہی ہو تو (پرانی ڈبل IDs) کچھ نہیں بدلتا */
+        if (bapp === "MD" && bm.length === 10) {
+          const mine = id ? rows.find((r) => r.id === id) : null;
+          if ((!mine || m10(mine.a.mobile) !== bm) && rows.some((r) => r.id !== id && !r.a.dead && r.a.app === "MD" && m10(r.a.mobile) === bm)) return Response.json({ ok: false, reason: "mobile_used" });
+        }
         if (!id) { for (let t = 0; t < 40 && !id; t++) { const c = (bapp === "DR" ? "AIODR" : bapp === "SM" ? "SM" : bapp === "MD" ? "MD" : bapp === "FM" ? "FM" : bapp === "MA" ? "MA" : bapp === "FF" ? "FF" : bapp === "DG" ? "GG" : bapp === "DK" ? "DK" : "AIO") + String(10000 + Math.floor(Math.random() * 90000)); if (!this.sql.exec("SELECT id FROM aioid WHERE id = ?", c).toArray().length) id = c; } }
         if (!id) return Response.json({ ok: false, reason: "busy" });
         const prev = isNew ? null : get(id);
         const d = { name: b.name, mobile: b.mobile, gmail: b.gmail, app: b.app, fp: b.fp || (prev && prev.fp) || "", at: (prev && prev.at) || now, upd: now };
         if (bapp === "FM" || bapp === "SM") { const e0 = parseInt(b.exp0, 10) || 0;   /* SM0412FR334: سبزی منڈی بھی ہر 6 گھنٹے تازگی (exp0 + باقی خانے ویسے) */ d.exp0 = e0 > 0 ? e0 : ((prev && prev.exp0) || 0); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* بار بار کی تازگی پر باقی خانے ویسے */   /* FM2611TH550 (مالک کا حکم): صدام کی ایپ کا پرانا (کوڈ والا) پیکج — آخری تاریخ ہیلپ ڈیسک میں «دن باقی» کے لیے */
+        if (bapp === "MD" && prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k];   /* MD#275: «معلومات بدلیں» پر خفیہ کوڈ (okey)، درخواست (want / mv)، movedAt نہ مٹیں */
         if (bapp === "MA") { d.district = String(b.district || (prev && prev.district) || "").slice(0, 60); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* MA2611TH166: ضلع + باقی خانے (want وغیرہ) ویسے */
         if (prev && prev.dead) { d.dead = true; d.deadAt = prev.deadAt || now; }   /* AIO2011FR227: ہٹائی ہوئی ID اسی فون پر وہی رہے — نئی ID / نیا ٹرائل نہیں */
         this.sql.exec("INSERT INTO aioid (id, dev, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET dev = excluded.dev, data = excluded.data, ts = excluded.ts", id, b.dev, JSON.stringify(d), now);
