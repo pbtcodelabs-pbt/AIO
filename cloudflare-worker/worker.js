@@ -1905,6 +1905,13 @@ export class McsStats {
       /* MD#239 (مالک کا حکم — «قاری صاحب اپنی ID بھیجیں، مہتمم وہی لکھیں، الگ نمبر نہیں»): انتظار کرنے والا فون اپنی MD ID (اسی فون کی dev سے ثابت) بھی رکھتا ہے؛
          مہتمم 5 ہندسے لکھے تو پہلے اسی MD ID کا انتظار، پھر پرانا جوڑنے کا نمبر — صرف وہی فون جس نے خود «دوسرا موبائل» دبایا */
       const midOk = (mid, mdev) => { if (!/^MD\d{5}$/.test(mid || "") || !mdev) return false; const r0 = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", mid).toArray()[0]; if (!r0 || r0.dev !== mdev) return false; try { return JSON.parse(r0.data || "{}").app === "MD"; } catch (e) { return false; } };
+      if (b.op === "mine") {   /* MD#276 (مالک کا حکم — «ہیلپ ڈیسک میں صرف پیکج والا پہلا موبائل»): جڑا موبائل اپنی MD ID مین ID کے نیچے رکھے (md خالی = الگ ہو گیا)؛ پیکج / ریکارڈ کچھ نہیں مٹتا */
+        if (!midOk(b.mid, b.dev)) return Response.json({ ok: false, reason: "none" });
+        const x = JSON.parse(this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.mid).toArray()[0].data || "{}");
+        if (b.md) { const mr = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.md).toArray()[0]; let ma = {}; try { ma = JSON.parse((mr && mr.data) || "{}"); } catch (e) {} if (b.md === b.mid || ma.app !== "MD" || ma.dead || ma.joined) return Response.json({ ok: false, reason: "main" }); x.joined = b.md; x.invBy = b.md; x.joinedAt = now; }
+        else { delete x.joined; delete x.invBy; delete x.joinedAt; }
+        this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(x), b.mid); return Response.json({ ok: true });
+      }
       if (b.op === "wait") {
         const ex = this.sql.exec("SELECT code, data FROM mdjoin WHERE dev = ?", b.dev).toArray()[0];
         const d = { at: now }; if (b.name) d.name = b.name; if (b.mobile) d.mobile = b.mobile;
@@ -2024,6 +2031,12 @@ export class McsStats {
         const rows = this.sql.exec("SELECT id, data FROM aioid").toArray().map((r) => { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {} return { id: r.id, a }; });
         if (!id && b.fp && bm) { const hit = rows.find((r) => r.a.fp && r.a.fp === b.fp && m10(r.a.mobile) === bm && app0(r.a.app) === bapp); if (hit) { id = hit.id; reused = true; } }
         const isNew = !id;
+        /* FM#652+ (مالک کا حکم، 24 دسمبر 2026 — «ملازم / دوسرے فون کی الگ ID نہیں»): فروٹ منڈی — دکان کے نمبر پر ID ہو تو دوسرے فون پر نئی نہیں (وہ دکان کے پیکج سے خود چلتا ہے)۔
+           پہلا فون 3 دن سے بند ہو (نیا فون لیا) تو ہیلپ ڈیسک میں «📲 نیا موبائل» — مالک منظور کریں تو ID نئے فون پر */
+        if (bapp === "FM" && isNew && bm.length === 10) {
+          const h = rows.filter((r) => !r.a.dead && r.a.app === "FM" && m10(r.a.mobile) === bm).sort((p, q) => (q.a.upd || 0) - (p.a.upd || 0))[0];
+          if (h) { if (now - (h.a.upd || 0) > 3 * 864e5 && !(h.a.mv && h.a.mv.dev === b.dev)) { h.a.mv = { dev: b.dev, fp: b.fp || "", name: b.name || "", at: now }; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(h.a), h.id); } return Response.json({ ok: false, reason: "mobile_used" }); }
+        }
         /* MD#275 (مالک کا حکم، 24 دسمبر 2026 — «ایک موبائل نمبر پر دوسری ID نہیں»): مدرسہ — نمبر پر پہلے سے چلتی ID ہو تو نئی ID / نیا ٹرائل نہیں؛ ایپ «پرانی ID یہاں لائیں» (mvreq) یا «دوسرا موبائل جوڑیں» دکھاتی ہے۔
            پہلے سے بنی ID کا نمبر بدلتے وقت بھی یہی روک؛ نمبر وہی ہو تو (پرانی ڈبل IDs) کچھ نہیں بدلتا */
         if (bapp === "MD" && bm.length === 10) {
@@ -3107,7 +3120,7 @@ export class McsStats {
     if (op === "/ent_admin") {   /* ڈویلپر: دینا / بڑھانا، فہرست، بند، فون صاف، حذف */
       const b = await request.json();
       const now = Date.now();
-      if (b.op === "list") return Response.json({ ok: true, list: this.sql.exec("SELECT data FROM ent WHERE app = ? ORDER BY ts DESC LIMIT 1000", b.app).toArray().map((r) => { const e = JSON.parse(r.data); return Object.assign(this.entOut(e), { note: e.note || "", at: e.at || 0, claims: e.claims || [], pin: e.pin || "", pend: e.pend || null, redeemed: e.redeemed || 0, label: e.label || "", code: e.code || ((e.keys || []).find((k) => k.startsWith("c:")) || "").slice(2), pkgId: e.pkgId || "", pkgName: e.pkgName || "", usedAt: e.usedAt || 0, biz: e.biz || "", aio: ((e.keys || []).find((k) => k.startsWith("a:")) || "").slice(2), hist: e.hist || [] }); }) });
+      if (b.op === "list") return Response.json({ ok: true, list: this.sql.exec("SELECT data FROM ent WHERE app = ? ORDER BY ts DESC LIMIT 1000", b.app).toArray().map((r) => { const e = JSON.parse(r.data); return Object.assign(this.entOut(e), { note: e.note || "", at: e.at || 0, claims: e.claims || [], pin: e.pin || "", pend: e.pend || null, redeemed: e.redeemed || 0, label: e.label || "", code: e.code || ((e.keys || []).find((k) => k.startsWith("c:")) || "").slice(2), pkgId: e.pkgId || "", pkgName: e.pkgName || "", usedAt: e.usedAt || 0, biz: e.biz || "", aio: ((e.keys || []).find((k) => k.startsWith("a:")) || "").slice(2), hist: e.hist || [] }); }).filter((x) => { if (b.app !== "MD" || !x.aio) return true; const r1 = this.sql.exec("SELECT data FROM aioid WHERE id = ?", x.aio).toArray()[0]; try { return !JSON.parse((r1 && r1.data) || "{}").joined; } catch (er) { return true; } }) });   /* MD#276: جڑے موبائل کا اپنا پرانا پیکج بھی فہرست میں نہیں (ریکارڈ محفوظ) */
       if (b.op === "pkglist") return Response.json({ ok: true, list: this.entPkgList(b.app) });
       if ((b.op === "mdreflist" || b.op === "mdrefundo") && (b.app === "MD" || b.app === "MA")) return Response.json(this.mdRefAdmin(b, now));   /* 🤝 MD#257 */
       if (b.op === "smtrialend" || b.op === "smtrialget") {   /* SM2411TU314 (صرف ایڈمن): اس موبائل کا مفت ٹرائل فوراً ختم / حالت */
@@ -3301,6 +3314,7 @@ export class McsStats {
           let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {}
           if (a.dead || ap3(a.app) !== want || !idAppOk(r.id, want)) continue;   /* MD2311MO028: دوسری ایپ کی ID کبھی نہیں */
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null;
+          if (a.app === "MD" && a.joined) continue;   /* MD#276: جڑا موبائل — صرف مین ID کی تفصیل میں */
           if (!e && aioIsStaff(a, now)) continue;   /* AIO2011FR230: ملازم کی ID فہرست میں نہیں */
           out.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", made: a.at || r.ts || 0, upd: a.upd || r.ts || 0, replacedBy: a.replacedBy || "", want: a.want || null, mv: a.mv ? { at: a.mv.at, name: a.mv.name || "" } : null, movedAt: a.movedAt || 0, disc: a.disc || null, exp0: a.exp0 || 0, shops: (a.shops || []).slice(0, 6), ent: e ? { due: e.due || null, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, life: !!e.life, exp: e.exp || 0, pkg: e.pkgName || "", leftDays: e.leftDays === undefined ? null : e.leftDays, devices: e.devices || 1,
             /* SM2211SU301 (مالک کا حکم): ہر ID کی رقم اور شروع کی تاریخ — ہیلپ ڈیسک میں «کتنے کا پیکج، کتنے دن گزرے / باقی» اور کل وصولی */
@@ -4715,6 +4729,7 @@ async function handleAgent(request, env, path) {
   if (path === "/mdjoin") {   /* MD0212WE157: استاد کا موبائل جوڑنے کی 5 ہندسوں کی ID (سبزی منڈی کے ملازم جیسا) */
     const opj = String(b.op || ""), code = String(b.code || "").replace(/\D/g, "");
     if (opj === "wait") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: "wait", dev, name: S(b.name, 40), mobile: String(b.mobile || "").replace(/\D/g, "").slice(-11), mid: String(b.mid || "").toUpperCase().slice(0, 8), middev: String(b.middev || "").slice(0, 80) }); }   /* MD#239: اپنی MD ID بھی */
+    if (opj === "mine") { const md = String(b.md || "").toUpperCase(), mid = String(b.mid || "").toUpperCase(); if (dev.length < 6 || !/^MD\d{5}$/.test(mid) || (md && !/^MD\d{5}$/.test(md))) return reply({ ok: false, reason: "none" }); return fwd("/md_join", { op: "mine", dev, mid, md }); }   /* MD#276 */
     if (!/^\d{5}$/.test(code)) return reply({ ok: false, reason: "code" });
     if (opj === "poll" || opj === "done") { if (dev.length < 6) return reply({ ok: false, reason: "dev" }); return fwd("/md_join", { op: opj, dev, code }); }
     if (opj === "look" || opj === "give") { const md = String(b.md || "").toUpperCase(); if (!/^MD\d{5}$/.test(md) || dev.length < 6) return reply({ ok: false, reason: "owner" }); return fwd("/md_join", { op: opj, code, md, mdev: dev, kc: String(b.kc || "").toUpperCase().slice(0, 20), mname: S(b.mname, 60), oname: S(b.oname, 40) }); }
