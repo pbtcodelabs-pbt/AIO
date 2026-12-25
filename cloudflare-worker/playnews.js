@@ -6,7 +6,7 @@
    (3) ہر اعلان پر اردو تبصرہ: Workers AI، نیچے کے FACTS (ہماری ایپس کے اصل حقائق) کے ساتھ۔ دن میں زیادہ سے زیادہ AI_DAY بار (مفت حد /ocr کے ساتھ مشترک)۔
    محفوظ: AioDiag (Durable Object) کا جدول pn + kv۔ چلتا: ہر منٹ والے cron میں سے صرف ہر 30ویں منٹ۔
    ===================================================================== */
-const APPS = { "com.pbtcodelabs.aiopos": "AIO POS", "com.pbtcodelabs.mycityshines": "My City Shines", "com.pbtcodelabs.ggkhatabook": "GG Khatabook", "io.github.pbtcodelabs_pbt.twa": "Hifz Pro" };   /* الماری والی (FFPOS) نہیں */
+const APPS = { "com.pbtcodelabs.aiopos": "AIO POS", "com.pbtcodelabs.mycityshines": "My City Shines", "io.github.pbtcodelabs_pbt.twa": "Hifz Pro" };   /* الماری والی (FFPOS) نہیں */
 const TRACKS = ["production", "beta", "alpha", "internal"];
 const HELP = "https://support.google.com/googleplay/android-developer/";
 const SRC = { ann: HELP + "announcements/13412212?hl=en", dl: HELP + "table/12921780?hl=en", blog: "https://android-developers.googleblog.com/feeds/posts/default/-/Google%20Play?alt=json&max-results=8" };
@@ -14,7 +14,7 @@ const AI_MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mis
 const aiRun = async (env, o) => { let e0; for (const m of AI_MODELS) { try { const r = await env.AI.run(m, o), t = r && r.response !== undefined ? r.response : r; if (t) return typeof t === "string" ? t : JSON.stringify(t); } catch (e) { e0 = e; } } throw e0 || new Error("empty"); };
 const AI_DAY = 10;
 const FACTS = `Facts about the owner's developer account (use ONLY these, never invent others):
-- Developer: PBT CodeLabs, Pakistan. Apps on Google Play: AIO POS (shop billing / inventory, paid by Google Play subscriptions), My City Shines (city business directory, yearly membership through Google Play subscription), GG Khatabook (ledger book, Google Play subscriptions, may still be in testing), Hifz Pro (Quran memorisation, completely free, no purchases).
+- Developer: PBT CodeLabs, Pakistan. Apps on Google Play: AIO POS (shop billing / inventory, paid by Google Play subscriptions), My City Shines (city business directory, yearly membership through Google Play subscription), Hifz Pro (Quran memorisation, completely free, no purchases).
 - All of them are Trusted Web Activity apps: a small Android wrapper that opens the website in Chrome. The wrapper declares only INTERNET, ACCESS_NETWORK_STATE and the Google Play BILLING permission. It does NOT request contacts, SMS, call log, location, photos, microphone, camera, foreground service, accessibility or local network permission.
 - Target SDK is 36 or higher. The DEX code of the AIO POS bundle is about 7.2 MB.
 - Payments inside the Play apps are only through Google Play Billing. No ads network, no loans, no gambling, no dating, no crypto, no health features, not directed at children.
