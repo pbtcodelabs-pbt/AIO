@@ -3764,7 +3764,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#317</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#318</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3835,8 +3835,6 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     </div>
 
     <button onclick="shareAppLink()" style="background:#dcfce7; color:var(--success); margin-top:10px; display:flex; align-items:center; justify-content:center;"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex:0 0 auto; vertical-align:-3px; margin-right:5px;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>Share This App</button>
-    <button type="button" onclick="openAioTour()" style="background:linear-gradient(135deg,#0e7a2c,#064e1b); color:#fff; margin-top:10px; font-weight:800;">🧭 Take a Tour — what AIO POS can do</button>
-    <button type="button" onclick="openIntroVideo(null)" style="background:linear-gradient(135deg,#16a34a,#0e7a2c); color:#fff; margin-top:8px; font-weight:800;">🎬 57-second video — Urdu / English</button>
 
     <div class="loginHint loginForgotHint"><a href="javascript:void(0)" onclick="openPinRecoveryModal()" style="color:var(--primary); font-weight:700; text-decoration:none;">Forgot your PIN? Recover it here.</a></div>
     <div id="turnOffTouchIdHint" class="loginHint" style="display:none;"><a href="javascript:void(0)" onclick="turnOffTouchId()" style="color:var(--muted); font-weight:700; text-decoration:none;">👆 Turn off Touch ID on this device</a></div>
@@ -3980,7 +3978,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#317</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#318</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -36478,9 +36476,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#317'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#318'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "🛡️ Stronger backup: cash in hand and held bills are now saved too, and Home reminds you when a backup is waiting";
+  const UPDATE_NOTE = "🧹 Old tour and intro videos with outdated screens removed from the sign-in pages";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -36709,153 +36707,6 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
 })();
 </script>
 <script src="https://pbtcodelabs-pbt.github.io/help/widget.js" data-app="AIO" defer></script>
-<!-- 🎬🧭 AIO0112TU283 / AIO0112TU284 (مالک کا حکم): «Take a Tour» = 3 منٹ کا مکمل طریقہ (حصوں کے بٹن)؛ 57 سیکنڈ کی تعارفی ویڈیو اصل اسکرینوں سے —
-     ٹور کی تصویریں `tour/<en|ur>-01…09.jpg`؛ ویڈیو ہیلپ ڈیسک کے `help/media/aio-pos-<en|ur>.mp4` (وہی ہیلپ ڈیسک «🎬 تعارفی ویڈیوز» میں) —
-     دیکھیں، ⬇️ Download، 📤 WhatsApp Share (ویڈیو پہلے لا کر پھر «Share now»)۔ پرانا فون میں بننے والا گرافکس والا ٹور ختم۔ -->
-<style>
-#aioTourOv,#aioVidOv{position:fixed;inset:0;z-index:100080;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:rgba(2,16,6,.95)}
-#aioTourOv *,#aioVidOv *{box-sizing:border-box}
-#aioTourOv .tbX,#aioVidOv .tbX{position:absolute;top:10px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#0f172a;font-size:20px;font-weight:900;cursor:pointer;margin:0;padding:0;z-index:3}
-.aioLangBar,.aioActBar,.aioTourNav{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
-.aioLangBar button,.aioActBar button,.aioTourNav button{border:0;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;cursor:pointer;background:#e2e8f0;color:#0f172a;width:auto;margin:0}
-.aioLangBar button.on{background:#16a34a;color:#fff}
-.aioActBar button{background:#16a34a;color:#fff}.aioActBar button:disabled{opacity:.45;cursor:default}.aioActBar .wa{background:#25d366;color:#053b1a}
-#aioTourVid{display:block;width:100%;max-width:440px;max-height:calc(100vh - 290px);aspect-ratio:9/16;object-fit:contain;border-radius:16px;background:#064e1b;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#aioTourCh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:440px}
-#aioTourCh button{border:0;border-radius:10px;padding:7px 4px;font-weight:800;font-size:12px;line-height:1.25;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;margin:0;width:auto}
-#aioTourCh.ur button{font-family:'Jameel Noori Nastaleeq Kasheeda','Noto Nastaliq Urdu',serif;font-size:14px;line-height:1.6;padding:3px 4px}
-#aioTourCh button.on{background:#facc15;color:#1f2937}
-#aioTourImg,#aioVidOv video{display:block;height:calc(100vh - 170px);max-height:1000px;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:18px;background:#064e1b;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-#aioTourBar{width:100%;max-width:440px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}#aioTourBar i{display:block;height:100%;width:0;background:#4ade80}
-.aioTourNav .cnt{color:#cbd5e1;font-size:13px;font-weight:800;min-width:48px;text-align:center}
-#aioVidMsg{color:#e2e8f0;font-size:13px;font-weight:700;text-align:center;min-height:18px;max-width:440px}
-</style>
-<script>
-(function(){
-  var PLAY = 'https://play.google.com/store/apps/details?id=com.pbtcodelabs.aiopos';
-  var MEDIA = 'https://pbtcodelabs-pbt.github.io/help/media/';
-  var DUR = [6, 7, 6, 7, 7, 6, 6, 6, 6];   /* 57 سیکنڈ — ویڈیو جیسی ہی سلائیڈیں */
-  var N = DUR.length;
-  var g = function(id){ return document.getElementById(id); };
-  var LK = 'aioTourLang';
-  function getLang(l){ if(l === 'ur' || l === 'en') return l; try{ return localStorage.getItem(LK) === 'ur' ? 'ur' : 'en'; }catch(e){ return 'en'; } }
-  function setLang(l){ try{ localStorage.setItem(LK, l); }catch(e){} }
-  function img(l, i){ return 'tour/' + l + '-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg'; }
-
-  /* ================= 🧭 Take a Tour — مکمل طریقہ (AIO0112TU284، مالک کا حکم): 3 منٹ کی ویڈیو، اصل ایپ میں قدم بہ قدم —
-     زوم + ٹچ کا نشان؛ 9 حصے (بل، اسکینر، پرنٹ / شیئر، گاہک، سپلائر، پراڈکٹ، اُدھار کھاتہ، رپورٹس، بیک اپ، واپسی) — حصے کے بٹن سے سیدھا وہیں ================= */
-  var CH = [[0,'🧾','How to make a bill','بل کیسے بنائیں'],[43,'🖨️','Print & share','بل پرنٹ اور شیئر'],[49,'👤','New customer','نیا گاہک بنائیں'],[74,'🚚','Add supplier','سپلائر جوڑیں'],[91.6,'📦','New product','نیا پراڈکٹ ڈالیں'],[120.6,'📒','Udhaar account','اُدھار کھاتہ'],[127.2,'📊','Reports','رپورٹس'],[149.8,'☁️','Backup','بیک اپ'],[162.4,'🔄','Restore','ڈیٹا واپس']];
-  var TL = 'en';
-  function tourBuild(){
-    var ov = g('aioTourOv'); if(ov) return ov;
-    ov = document.createElement('div'); ov.id = 'aioTourOv';
-    ov.innerHTML = '<button class="tbX" type="button" aria-label="Close">✕</button>' +
-      '<div class="aioLangBar"><button type="button" data-l="en">English</button><button type="button" data-l="ur">اردو</button></div>' +
-      '<video id="aioTourVid" controls playsinline preload="metadata"></video>' +
-      '<div id="aioTourCh"></div>' +
-      '<div class="aioActBar"><button type="button" class="tDl">⬇️ Download</button><button type="button" class="tSh wa">📤 WhatsApp Share</button></div><div id="aioTourMsg" style="color:#e2e8f0;font-size:12.5px;font-weight:700;min-height:16px;text-align:center"></div>';
-    document.body.appendChild(ov);
-    ov.querySelector('.tbX').onclick = closeAioTour;
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ var v = g('aioTourVid'), at = v.currentTime || 0; TL = b.getAttribute('data-l'); setLang(TL); tourDraw(at); }; });
-    ov.querySelector('.tDl').onclick = function(){ dlFile('aio-tour-' + TL + '.mp4', 'AIO-POS-How-to-' + (TL === 'ur' ? 'Urdu' : 'English') + '.mp4', g('aioTourMsg')); };
-    ov.querySelector('.tSh').onclick = function(){ shareFile('aio-tour-' + TL + '.mp4', 'AIO-POS-How-to-' + (TL === 'ur' ? 'Urdu' : 'English') + '.mp4', (TL === 'ur' ? 'AIO POS — دکان کا مکمل سافٹ ویئر، استعمال کا پورا طریقہ 🧾📱\n' : 'AIO POS — how to use it, step by step 🧾📱\n') + 'Google Play: ' + PLAY, this, g('aioTourMsg')); };
-    ov.querySelector('#aioTourVid').addEventListener('timeupdate', chPaint);
-    return ov;
-  }
-  function chPaint(){
-    var v = g('aioTourVid'), t = v ? v.currentTime : 0, cur = 0;
-    CH.forEach(function(c, k){ if(t >= c[0] - .05) cur = k; });
-    document.querySelectorAll('#aioTourCh button').forEach(function(b, k){ b.classList.toggle('on', k === cur); });
-  }
-  function tourDraw(at){
-    var ov = tourBuild(), v = ov.querySelector('#aioTourVid'), ur = TL === 'ur';
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === TL); });
-    var box = ov.querySelector('#aioTourCh'); box.dir = ur ? 'rtl' : 'ltr'; box.className = ur ? 'ur' : '';
-    box.innerHTML = CH.map(function(c, k){ return '<button type="button" data-k="' + k + '">' + c[1] + ' ' + (ur ? c[3] : c[2]) + '</button>'; }).join('');
-    box.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ var c = CH[+b.getAttribute('data-k')], go = function(){ try{ v.currentTime = c[0] + .05; v.play().catch(function(){}); }catch(e){} chPaint(); }; if(v.readyState >= 1) go(); else { v.addEventListener('loadedmetadata', function f(){ v.removeEventListener('loadedmetadata', f); go(); }); try{ v.load(); }catch(e){} } }; });
-    if(v.getAttribute('data-l') !== TL){
-      v.poster = MEDIA + 'aio-tour-' + TL + '.jpg'; v.src = MEDIA + 'aio-tour-' + TL + '.mp4'; v.setAttribute('data-l', TL);
-      if(at){ v.addEventListener('loadedmetadata', function f(){ v.removeEventListener('loadedmetadata', f); try{ v.currentTime = at; }catch(e){} }); }
-    }
-    var sh = ov.querySelector('.tSh'); sh.textContent = '📤 WhatsApp Share'; sh.disabled = false;
-    try{ v.play().catch(function(){}); }catch(e){}
-    chPaint();
-  }
-  window.openAioTour = function(lang){ TL = getLang(lang); var ov = tourBuild(); ov.style.display = 'flex'; tourDraw(0); };
-  window.closeAioTour = function(){ var ov = g('aioTourOv'); if(!ov) return; try{ ov.querySelector('video').pause(); }catch(e){} ov.style.display = 'none'; };
-
-  /* ڈاؤن لوڈ / شیئر — دونوں ویڈیوز کے لیے */
-  var BL = {};
-  function getBlob(f){ if(BL[f]) return Promise.resolve(BL[f]); return fetch(MEDIA + f).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ BL[f] = b; return b; }); }
-  function dlFile(f, name, msgEl){ if(msgEl) msgEl.textContent = '⏳ Downloading…';
-    getBlob(f).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 1500); if(msgEl) msgEl.textContent = '✅ Saved — ' + name; })
-      .catch(function(){ if(msgEl) msgEl.textContent = '📶 Could not download — check internet and try again'; }); }
-  /* ویڈیو پہلے لائیں، پھر «Share now» — fetch کے فوراً بعد سیدھا share کروم روک دیتا ہے */
-  function shareFile(f, name, txt, btn, msgEl){
-    if(!navigator.canShare){ window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); return; }
-    if(btn._file && btn._file.name === name){ navigator.share({ files: [btn._file], text: txt }).catch(function(){}); return; }
-    btn.disabled = true; if(msgEl) msgEl.textContent = '⏳ Preparing the video…';
-    getBlob(f).then(function(b){
-      var file = new File([b], name, { type: 'video/mp4' }); btn.disabled = false;
-      if(!navigator.canShare({ files: [file] })){ window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); if(msgEl) msgEl.textContent = ''; return; }
-      btn._file = file; btn.textContent = '📤 Share now'; if(msgEl) msgEl.textContent = '✅ Ready — tap «Share now»';
-    }).catch(function(){ btn.disabled = false; if(msgEl) msgEl.textContent = '📶 Could not load — check internet and try again'; });
-  }
-
-  /* ================= 🎬 57 سیکنڈ کی ویڈیو — ہیلپ ڈیسک والی اصل ویڈیو ================= */
-  var V = { lang:'en', blob:{}, busy:false };
-  function vName(l){ return 'AIO-POS-' + (l === 'ur' ? 'Urdu' : 'English') + '-57s.mp4'; }
-  function vText(l){ return (l === 'ur' ? 'AIO POS — آپ کی پوری دکان، ایک ایپ میں 🧾📱\n' : 'AIO POS — your whole shop in one app 🧾📱\n') + 'Google Play: ' + PLAY; }
-  function vMsg(t){ var m = g('aioVidMsg'); if(m) m.textContent = t; }
-  function vidBuild(){
-    var ov = g('aioVidOv'); if(ov) return ov;
-    ov = document.createElement('div'); ov.id = 'aioVidOv';
-    ov.innerHTML = '<button class="tbX" type="button" aria-label="Close">✕</button>' +
-      '<div class="aioLangBar"><button type="button" data-l="en">English</button><button type="button" data-l="ur">اردو</button></div>' +
-      '<video controls playsinline preload="metadata"></video><div id="aioVidMsg"></div>' +
-      '<div class="aioActBar"><button type="button" class="vDl">⬇️ Download</button><button type="button" class="vSh wa">📤 WhatsApp Share</button></div>';
-    document.body.appendChild(ov);
-    ov.querySelector('.tbX').onclick = closeIntroVideo;
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ openIntroVideo(b.getAttribute('data-l')); }; });
-    ov.querySelector('.vDl').onclick = vDownload;
-    ov.querySelector('.vSh').onclick = vShare;
-    return ov;
-  }
-  function fetchBlob(l){
-    if(V.blob[l]) return Promise.resolve(V.blob[l]);
-    return fetch(MEDIA + 'aio-pos-' + l + '.mp4').then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ V.blob[l] = b; return b; });
-  }
-  window.openIntroVideo = function(lang){
-    V.lang = getLang(lang); setLang(V.lang);
-    var ov = vidBuild(), vd = ov.querySelector('video');
-    ov.querySelectorAll('[data-l]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === V.lang); });
-    if(vd.getAttribute('data-l') !== V.lang){ vd.poster = MEDIA + 'aio-' + V.lang + '.jpg'; vd.src = MEDIA + 'aio-pos-' + V.lang + '.mp4'; vd.setAttribute('data-l', V.lang); }
-    ov.querySelector('.vSh').textContent = '📤 WhatsApp Share'; ov.querySelector('.vSh').onclick = vShare;
-    vMsg('57 seconds · real AIO POS screens'); ov.style.display = 'flex';
-    try{ vd.play().catch(function(){}); }catch(e){}
-  };
-  window.closeIntroVideo = function(){ var ov = g('aioVidOv'); if(!ov) return; try{ ov.querySelector('video').pause(); }catch(e){} ov.style.display = 'none'; };
-  function vDownload(){
-    var l = V.lang; vMsg('⏳ Downloading…');
-    fetchBlob(l).then(function(b){ var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = vName(l); document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); URL.revokeObjectURL(u); }, 1500); vMsg('✅ Saved — ' + vName(l)); })
-      .catch(function(){ vMsg('📶 Could not download — check internet and try again'); });
-  }
-  /* ویڈیو پہلے لائیں، پھر «Share now» — fetch کے فوراً بعد سیدھا share کروم روک دیتا ہے */
-  function vShare(){
-    var l = V.lang, ov = g('aioVidOv'), btn = ov.querySelector('.vSh');
-    if(!navigator.canShare){ window.open('https://wa.me/?text=' + encodeURIComponent(vText(l)), '_blank'); return; }
-    btn.disabled = true; vMsg('⏳ Preparing the video…');
-    fetchBlob(l).then(function(b){
-      var f = new File([b], vName(l), { type: 'video/mp4' });
-      btn.disabled = false;
-      if(!navigator.canShare({ files: [f] })){ window.open('https://wa.me/?text=' + encodeURIComponent(vText(l)), '_blank'); vMsg(''); return; }
-      btn.textContent = '📤 Share now'; vMsg('✅ Ready — tap «Share now»');
-      btn.onclick = function(){ navigator.share({ files: [f], text: vText(l) }).catch(function(){}); };
-    }).catch(function(){ btn.disabled = false; vMsg('📶 Could not load — check internet and try again'); });
-  }
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeIntroVideo(); closeAioTour(); } });
-})();
-</script>
 <!-- ===== AIO0811SU180 / AIODR0811SU145 (ہیلپ ڈیسک #150، مالک کا حکم): ملازم کا فون ایک پیسٹ سے — مالک تیار پیغام بناتا ہے (نام، موبائل، PIN + دکان کا چھپا کوڈ)، ملازم لاگ اِن پر پیسٹ کرتا ہے ===== -->
 <div class="modalOverlay" id="mdInvModal" style="z-index:100060;" onclick="if(event.target===this) this.classList.remove('show')">
   <div class="modalBox" style="max-width:440px;" id="mdInvBox"></div>
@@ -37167,7 +37018,6 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       <label class="mdLbl">📱 Mobile number</label><input id="aiMob" class="mdInput" inputmode="tel" maxlength="16" value="${E(m.mobile || s.businessPhone || '')}" placeholder="03XXXXXXXXX">
       <div class="aiErr" id="aiErr"></div>
       <button type="button" class="mdBigBtn" id="aiGo" onclick="aioIdRegGo()">✅ Create my AIO ID</button>
-      <button type="button" onclick="openAioTour()" style="margin-top:8px;background:#ecfdf5;color:#065f46;border:1.5px solid #86efac;border-radius:12px;padding:10px;font-weight:800;width:100%">🧭 Take a Tour — see AIO POS first</button>
       ${off ? `<button type="button" class="mdBigBtn ghost" style="background:#fff;color:#64748b;box-shadow:none;border:1.5px solid #cbd5e1" onclick="aioIdLater()">📶 No internet — continue for now</button>` : ''}`, false);
     aioGsiBtn();
   };
