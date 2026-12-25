@@ -16,10 +16,8 @@
 > **🔢 ورژن کا نیا انداز (مالک کا پکا حکم، 6 دسمبر 2026 — سب ایپس):** ورژن = ایپ کا حرف + `#` + 3 ہندسوں کا سیریل، مثلاً `MD#211`، `MCS#761`، `AIO#301`، `BS#001` — تاریخ / مہینہ / دن (`0612SU`) والا پرانا انداز ختم، دوبارہ کبھی نہیں۔ ہر جگہ یہی (APP_VERSION، `sw.js` کا CACHE_NAME، ہوم / اپڈیٹ کارڈ، widget `data-ver`)؛ صرف URL (`?v=`) اور زپ کے نام میں `#` نہیں (`MD211`، `MD211.zip`)۔ سیریل ہمیشہ آگے۔ نیچے جہاں پرانا انداز لکھا ہے وہ صرف تاریخ ہے۔
 
 ## AIO POS — بنیادی معلومات
-- پلے اسٹور TWA ایپ؛ `index.html` + `sw.js`؛ کلیدیں `aioPos_` (Direct کی `aioDr_` — برابری کرتے وقت `STORAGE_PREFIX` نہ ملائیں)۔
-- **ورژن:** `AIO` + `DD` + `MM` + دن + سیریل (مثلاً `AIO1711TU219`)؛ بدلنے کی جگہیں: `index.html` میں `APP_VERSION`، لاگ اِن / ہوم والا ورژن لیبل، `UPDATE_NOTE` (انگلش، ایک لائن)؛ `sw.js` میں `CACHE_NAME`۔ ہر کام کے آخر میں AIO اور Direct (`AIODR…`) دونوں کے نئے ورژن بتائیں۔
-- **🟥 Direct پر کام بند (مالک کا حکم، 3 دسمبر 2026):** AIO کا کوئی نیا کام اب `AIO-POS-DIRECT` میں **نہیں** لگانا — Direct منجمد (آخری ورژن AIODR0312TH246)؛ ریپو / ایپ ڈیلیٹ نہیں، بس چھیڑنا نہیں۔ اس کا اکلوتا گاہک AIO (لنک سے، Play ایپ سے نہیں) پر منتقل ہوگا۔ نیچے والی «برابری» اب منسوخ۔
-- ~~**Direct کے ساتھ برابری:**~~ (منسوخ) ہر AIO کام وہی `pbtcodelabs-pbt/AIO-POS-DIRECT` میں بھی خود لگائیں — سوائے Google Play Billing، Package Plans، Restore Purchase، Cloudflare تصدیق (یہ صرف AIO)؛ Direct کا اپنا کوڈ / ڈویلپر پینل / گفٹ کوڈ والا نظام کبھی نہ چھیڑیں۔
+- پلے اسٹور TWA ایپ؛ `index.html` + `sw.js`؛ کلیدیں `aioPos_` (`aioDr_` کلیدیں اور سرور کی `DR` شاخ کبھی نہ چھیڑیں، نہ مالک سے ان کا ذکر — ویب سائٹ ریپو کا CLAUDE.md، قانون 12)۔
+- **ورژن:** `AIO` + `DD` + `MM` + دن + سیریل (مثلاً `AIO1711TU219`)؛ بدلنے کی جگہیں: `index.html` میں `APP_VERSION`، لاگ اِن / ہوم والا ورژن لیبل، `UPDATE_NOTE` (انگلش، ایک لائن)؛ `sw.js` میں `CACHE_NAME`۔
 - **Google Play:** پیکج `PLAY_BILLING_PRODUCTS` (P1+0…P1+3، `aio_user1plusN_*`، لائف ٹائم `aio_lifetime_onetime`)؛ نیا پیکج ہو تو `cloudflare-worker` میں بھی۔ Play Console کا کام مالک کرتے ہیں — Product ID تیار کر کے دیں۔
 - **سرور `cloudflare-worker/worker.js`** (aio-pos-verify — AIO، FFPOS، MCS، MCS Agent، سبزی منڈی / Direct کے کوڈ `/smcode`): main میں جاتے ہی `deploy-worker.yml` خود Deploy؛ ایڈمن والے op ہمیشہ `verifyFirebaseAdmin`؛ جانچ `node:sqlite` سے `McsStats`۔ تفصیل `HISTORY.md` میں (`/fin2`، `/mcsauth`، `/pcode`، `/adreq`…)۔
 
