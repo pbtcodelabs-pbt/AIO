@@ -1166,9 +1166,10 @@ export class McsStats {
   static MD_TRIAL = 7;   /* MD#262: مفت ٹرائل کے دن — ایپ کا TRIAL_DAYS اور ہیلپ ڈیسک کا TD بھی یہی رکھیں */
   /* MD#277 (مالک کا حکم، 25 دسمبر 2026): دعوت کا انعام صرف ممبر کو — جس نے کم از کم ایک پیکج لیا ہو؛ پھر ہمیشہ پکا، پیکج چل رہا ہو یا ختم ہو چکا ہو۔ صرف سائن اپ والے کو نہیں۔
      REF_SUB = جن ایپس میں یہ شرط لگ چکی؛ REF_SUB_AT سے پہلے لگے کوڈ پرانے وعدے پر (شرط کے بغیر) */
-  static REF_SUB = ["MD"];
+  static REF_SUB = ["MD", "MA", "SM"];   /* MA#194 / SM#385 (مالک کا پکا حکم، 25 دسمبر 2026): سب ایپس میں یہی — صرف سائن اپ پر کسی کو 30 دن کبھی نہیں؛ نئی ایپ میں دعوت لگے تو یہاں بھی لازمی */
   static REF_SUB_AT = Date.UTC(2026, 11, 25, 8);
-  mdSub(id) { const e = this.mdEnt(id), w = this.mdAio(id); if ((e && e.sub) || (w && w.oldc && w.app === "MD")) return true; return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
+  mdSub(id) { const e = this.mdEnt(id), w = this.mdAio(id); if ((e && e.sub) || (w && ((w.oldc && (w.app === "MD" || w.app === "SM")) || (w.app === "MA" && w.exp0 > 0)))) return true;   /* پرانے کوڈ والا گاہک بھی ممبر */
+    return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
   mdRefOp(b, now) {
     this.mdRefT();
     const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10);
