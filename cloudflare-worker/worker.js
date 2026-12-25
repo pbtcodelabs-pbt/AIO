@@ -1164,7 +1164,11 @@ export class McsStats {
   static PAY = ((p) => ({ MA: p, MD: p, SM: p, FM: p }))({ co: "ایزی پیسہ", no: "03206793793", nm: "Abdul Hafeez" });   /* MD#273: مدرسہ بھی، وہی نمبر · SM#384: سبزی منڈی بھی · FM#654: فروٹ منڈی بھی (دعوت نہیں) */
   static MD_REF = 30;   /* MD#262 (مالک کا حکم): دعوت کا انعام — پیکج 3 مہینے کا ہو، 6 کا یا سال کا، ہمیشہ ایک مہینہ */
   static MD_TRIAL = 7;   /* MD#262: مفت ٹرائل کے دن — ایپ کا TRIAL_DAYS اور ہیلپ ڈیسک کا TD بھی یہی رکھیں */
-  mdSub(id) { const e = this.mdEnt(id); return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
+  /* MD#277 (مالک کا حکم، 25 دسمبر 2026): دعوت کا انعام صرف ممبر کو — جس نے کم از کم ایک پیکج لیا ہو؛ پھر ہمیشہ پکا، پیکج چل رہا ہو یا ختم ہو چکا ہو۔ صرف سائن اپ والے کو نہیں۔
+     REF_SUB = جن ایپس میں یہ شرط لگ چکی؛ REF_SUB_AT سے پہلے لگے کوڈ پرانے وعدے پر (شرط کے بغیر) */
+  static REF_SUB = ["MD"];
+  static REF_SUB_AT = Date.UTC(2026, 11, 25, 8);
+  mdSub(id) { const e = this.mdEnt(id), w = this.mdAio(id); if ((e && e.sub) || (w && w.oldc && w.app === "MD")) return true; return !!(e && (e.life || (e.hist || []).some((h) => h.pkgId || (h.days > 0 && !h.ref && !h.refFrom)))); }   /* MD#260 (مالک کا حکم): «دعوتی میسج» صرف وہ بنائے جس نے خود کبھی پیکج لیا ہو — سادہ دعوت اور کوڈ سب کا چلتا ہے (ٹرائل / دعوت کے انعام والے دن نہیں گنے جاتے) */
   mdRefOp(b, now) {
     this.mdRefT();
     const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10);
@@ -1173,6 +1177,7 @@ export class McsStats {
     if (AP === "MA" && b.exp0 > 0 && me.exp0 !== b.exp0) { me.exp0 = b.exp0; const d0 = Object.assign({}, me); delete d0.dev; delete d0.ts0; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id); }
     /* SM#384: سبزی منڈی کا exp0 ہر پیکج پر آتا ہے (reg)، اس لیے «پرانا کوڈ والا گاہک» کا الگ پکا نشان — وہ خود دعوت کا کوڈ نہیں لکھ سکتا */
     if (AP === "SM" && b.exp0 > 0 && !me.oldc) { me.oldc = 1; const d0 = Object.assign({}, me); delete d0.dev; delete d0.ts0; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id); }
+    if (AP === "MD" && b.exp0 > 0 && !me.oldc) { me.oldc = 1; const d0 = Object.assign({}, me); delete d0.dev; delete d0.ts0; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id); }   /* MD#277: پرانے ایکٹیویشن کوڈ والا بھی ممبر */
     if (b.op === "refset") {
       let R = String(b.ref || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (/^\d{5}$/.test(R)) R = AP + R;
       if (!/^(MD|MA|SM)\d{5}$/.test(R) || McsStats.refApp(R) !== AP) return { ok: false, reason: "bad_code" };
@@ -1206,6 +1211,7 @@ export class McsStats {
     if (!ra || ra.app !== AP || ra.dead) why = "no_ref";
     else if (ra.dev === ndev || (m10(ra.mobile) && m10(ra.mobile) === m10(a.mobile))) why = "self";
     else if (m10(a.mobile)) for (const r of this.sql.exec("SELECT id, data FROM aioid").toArray()) { if (r.id === nid) continue; let o = {}; try { o = JSON.parse(r.data || "{}"); } catch (er) {} if (o.app === AP && m10(o.mobile) === m10(a.mobile)) { why = "old_mobile"; break; } }
+    if (!why && McsStats.REF_SUB.includes(AP) && (x.at || 0) >= McsStats.REF_SUB_AT && !this.mdSub(x.ref)) why = "no_sub";   /* MD#277 */
     x.newName = a.name || x.newName || ""; x.newMob = a.mobile || x.newMob || ""; x.refName = (ra && ra.name) || x.refName || ""; x.refMob = (ra && ra.mobile) || x.refMob || "";
     if (why) { x.st = "block"; x.why = why; x.blkAt = now; this.mdRefPut(x); try { this.finLog("mdrefblock", { id: nid, ref: x.ref, why }); } catch (er) {} return { st: "block", why, ref: x.ref, refName: x.refName }; }
     const give = McsStats.MD_REF;
@@ -1216,7 +1222,8 @@ export class McsStats {
       if (!re.keys.includes("a:" + x.ref)) re.keys.push("a:" + x.ref);
       if (re.life || (AP === "SM" && ra.exp0 > Date.UTC(2099, 0, 1))) rlife = true;   /* SM: پرانا لائف ٹائم کوڈ = 2099 — اس کا ریکارڈ نہیں چھیڑنا */
       else { re.exp = Math.max(now, re.exp || 0, AP === "MA" || AP === "SM" ? ra.exp0 || 0 : 0, (re.hist || []).some((h) => h.pkgId) ? 0 : (ra.at || ra.ts0 || 0) + McsStats.MD_TRIAL * 864e5) + give * 864e5; rexp = re.exp; }   /* ٹرائل پر ہوں تو ٹرائل کے باقی دن بھی */
-      re.hist = re.hist || []; re.hist.push({ at: now, pkg: "🤝 دعوت کا انعام +" + give + " دن (" + nid + ")", days: rlife ? 0 : give, price: "", exp: re.life ? 0 : re.exp, refFrom: nid }); if (re.hist.length > 50) re.hist = re.hist.slice(-50);
+      re.hist = re.hist || []; if (this.mdSub(x.ref)) re.sub = 1;   /* MD#277: 50 سے زیادہ دعوتوں پر پیکج والی سطر کٹ جائے تب بھی ممبر رہے */
+      re.hist.push({ at: now, pkg: "🤝 دعوت کا انعام +" + give + " دن (" + nid + ")", days: rlife ? 0 : give, price: "", exp: re.life ? 0 : re.exp, refFrom: nid }); if (re.hist.length > 50) re.hist = re.hist.slice(-50);
       if (!re.pkgName) re.pkgName = "Referral days"; if (!rlife || re.life) this.entPut(re);
     }
     x.st = "ok"; x.okAt = now; x.days = rlife ? 0 : give; x.refExp = rexp; x.rlife = rlife; x.pkg = (pk && (pk.name || pk.prefix)) || ""; x.seen = 0; this.mdRefPut(x);
