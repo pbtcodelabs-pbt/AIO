@@ -1,3 +1,4 @@
+import { vaultInit, vaultOp, vaultLock, vaultGmail, vaultTrusted, vaultDrop, vaultMiss } from "./vault.js";   /* 🔐 MCS ذاتی خانہ */
 import { handlePlayNews, pnTick, pnStore } from "./playnews.js";   /* 📢 HD#505 */
 // AIO / FFPOS / GG Khatabook — Google Play purchase verify (subscriptions + one-time lifetime)
 // خفیہ چابی (SERVICE_ACCOUNT_JSON) کوڈ میں نہیں، Cloudflare کی Settings → Variables and Secrets میں ہے۔
@@ -402,7 +403,8 @@ function aioIsStaff(a, now) {
 }
 
 export class McsStats {
-  constructor(state) {
+  constructor(state, env) {
+    this.env = env || {};
     this.sql = state.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS hits (day TEXT, rec TEXT, kind TEXT, n INTEGER, PRIMARY KEY (day, rec, kind))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS vtok (rec TEXT PRIMARY KEY, tok TEXT, ts INTEGER)");
@@ -1740,27 +1742,7 @@ export class McsStats {
       }
       return Response.json({ ok: true, op: b.op === "run" ? "run" : "scan", accounts: users.length, accDel: del.length, kept });
     }
-    if (op === "/mcs_ubk") {   /* MCS0312TH758 (مالک کا حکم — «بجٹ میکر کا ڈیٹا کہاں محفوظ ہوتا ہے؟»): ہر اکاؤنٹ کے بجٹ میکر خانوں (mcsBG_v1_<اپنا موبائل>_…) کی سرور نقل؛
-       صرف اپنے لاگ اِن سیشن (mcssess) سے، صرف اپنے موبائل والی کلید؛ ہر خانے کا پچھلا ورژن بھی (prev)؛ کبھی خود نہیں مٹتا */
-      const b = await request.json();
-      this.sql.exec("CREATE TABLE IF NOT EXISTS mcsubk (uid TEXT, k TEXT, data TEXT, ts INTEGER, prev TEXT, PRIMARY KEY (uid, k))");
-      const ss = b.th ? this.sql.exec("SELECT id FROM mcssess WHERE tok = ?", String(b.th)).toArray()[0] : null;
-      const ur = ss ? this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", ss.id).toArray()[0] : null;
-      let u = null; try { u = ur ? JSON.parse(ur.data || "{}") : null; } catch (e) {}
-      if (!u || u.del) return Response.json({ ok: false, reason: "session" });
-      const mob = String(u.mobile || "").replace(/\D/g, "").slice(-10), uid = ss.id;
-      if (b.op === "put") {
-        const k = String(b.k || ""), data = String(b.data || "");
-        if (!mob || !["mcsBG_v1_", "mcsTM_v1_", "mcsBD_v1_"].some((p) => k.indexOf(p + mob + "_") === 0) || k.length > 160) return Response.json({ ok: false, reason: "key" });
-        if (data.length > 400000) return Response.json({ ok: false, reason: "size" });
-        const o = this.sql.exec("SELECT data FROM mcsubk WHERE uid = ? AND k = ?", uid, k).toArray()[0];
-        if (o && o.data === data) return Response.json({ ok: true, same: true });
-        this.sql.exec("INSERT INTO mcsubk (uid, k, data, ts, prev) VALUES (?, ?, ?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET prev = mcsubk.data, data = excluded.data, ts = excluded.ts", uid, k, data, Date.now(), o ? o.data : "");
-        return Response.json({ ok: true });
-      }
-      const rows = this.sql.exec("SELECT k, data, ts FROM mcsubk WHERE uid = ?", uid).toArray();
-      return Response.json({ ok: true, list: rows.map((r) => ({ k: r.k, data: r.data, ts: r.ts })) });
-    }
+    if (op === "/vault") return vaultOp(this, await request.json());   /* 🔐 vault.js */
     if (op === "/mcs_del") {   /* MCS2211SU617 (مالک کا حکم): ایڈمن نے جو کارڈ حذف کیا اس کی فہرست — ہر فون یہاں سے پڑھ کر اپنے پاس سے بھی فوراً ہٹاتا ہے (اپنا کارڈ ہو تب بھی) */
       const b = await request.json();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mcsdel (id TEXT PRIMARY KEY, ts INTEGER, data TEXT)");
@@ -1831,7 +1813,7 @@ export class McsStats {
       }
       const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
       if (!b.force && this.sql.exec("SELECT day FROM bkmeta WHERE day = ?", day).toArray().length) return Response.json({ ok: true, skip: true, day });
-      const SKIP = new Set(["bkday", "bkmeta", "mcsdir", "agimg", "pimg", "chatav", "hits", "useday", "usedev", "mcsfail", "ppfail", "entfail", "mcssess", "ppsess", "vtok"]);
+      const SKIP = new Set(["bkday", "bkmeta", "mcsdir", "agimg", "pimg", "chatav", "hits", "useday", "usedev", "mcsfail", "ppfail", "entfail", "mcssess", "ppsess", "vtok", "mcsvk", "mcsvh", "mcsvreq"]);
       const db = {}, info = { tables: {} };
       for (const t of this.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray().map((r) => r.name)) {
         if (SKIP.has(t) || /^(_cf|sqlite_)/.test(t)) continue;
@@ -2659,10 +2641,11 @@ export class McsStats {
         const ag = mob ? this.sql.exec("SELECT id, data FROM agent WHERE phone = ?", mob).toArray().map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).find((d) => d && d.status === "approved" && !d.off) : null;
         const cd = mob ? this.sql.exec("SELECT phone, name, pin, perms, COALESCE(off, 0) AS off FROM codev WHERE phone = ?", mob).toArray().find((r) => !r.off) : null;
         const agOk = !!(ag && ag.pin && ag.pin === pin), cdOk = !!(cd && cd.pin && cd.pin === pin), uOk = !!(u && !u.del && b.userOk);
-        if (!(uOk || agOk || cdOk)) { fail(); return Response.json({ ok: false, reason: fails + 1 >= 8 ? "wait" : "login" }); }
+        if (!(uOk || agOk || cdOk)) { fail(); if (u && !u.del) vaultMiss(this, u, now); return Response.json({ ok: false, reason: fails + 1 >= 8 ? "wait" : "login" }); }
         this.sql.exec("DELETE FROM mcsfail WHERE k = ?", failK);
         const synced = [];
         if (/^\d{4,6}$/.test(pin)) {   /* ایک PIN — باقی رول بھی اسی پر (MCS#783: 4 ہندسے بھی) */
+          if (u && !u.del && !uOk) vaultLock(this, u, now);   /* 🔐 اکاؤنٹ کا اپنا PIN نہیں — ایجنٹ / ایڈمن والا */
           if (u && !u.del && !uOk && b.pwh) { this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.pwh, u.id); synced.push("user"); }
           if (ag && !agOk && !this.ppFind("agent", pin).some((x) => x.id !== ag.phone)) { const row = this.sql.exec("SELECT data FROM agent WHERE id = ?", ag.id).toArray()[0]; if (row) { const d = JSON.parse(row.data); d.pin = pin; this.sql.exec("UPDATE agent SET data = ? WHERE id = ?", JSON.stringify(d), ag.id); synced.push("agent"); } }
           if (cd && !cdOk) { this.sql.exec("UPDATE codev SET pin = ? WHERE phone = ?", pin, cd.phone); synced.push("codev"); }
@@ -2702,15 +2685,16 @@ export class McsStats {
         if (!mcsYobOf(u)) return Response.json({ ok: false, reason: "noyob" });   /* MCS1911TH558: سال نہ ہو تو تاریخِ پیدائش کے پہلے 4 ہندسے */
         if (mcsYobOf(u) !== String(b.yob)) { fail(); bumpM(); return Response.json({ ok: false, reason: "nomatch" }); }
         }
+        vaultLock(this, u, now);   /* 🔐 PIN بھول گئے → ذاتی خانہ بند، تصدیق تک */
         this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.pwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); this.sql.exec("DELETE FROM mcsfail WHERE k = ?", failK);
         u._pwh = b.pwh; return Response.json({ ok: true, tok: await sess(u.id, "p"), user: out(u) });
       }
-      if (b.act === "pwbad") { fail(); return Response.json({ ok: false, reason: fails + 1 >= 8 ? "wait" : "login" }); }
+      if (b.act === "pwbad") { fail(); { const u = b.id ? get(b.id) : null; if (u && !u.del) vaultMiss(this, u, now); } return Response.json({ ok: false, reason: fails + 1 >= 8 ? "wait" : "login" }); }
       if (b.act === "google") {
         const id = key("g:" + b.gmail) || key("e:" + b.gmail);
         const u = id && get(id);
         if (!u || u.del) return Response.json({ ok: false, reason: "new", gmail: b.gmail });
-        if (!u.gmail) { u.gmail = b.gmail; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(Object.assign({}, u, { _pwh: undefined })), u.id); this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) VALUES (?, ?)", "g:" + b.gmail, u.id); }
+        if (!u.gmail) { vaultGmail(this, u, b.gmail, false); u.gmail = b.gmail; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(Object.assign({}, u, { _pwh: undefined })), u.id); this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) VALUES (?, ?)", "g:" + b.gmail, u.id); }
         this.sql.exec("UPDATE mcsuser SET seen = ? WHERE id = ?", now, u.id);
         return Response.json({ ok: true, tok: await sess(u.id, "g"), user: out(u) });
       }
@@ -2718,7 +2702,7 @@ export class McsStats {
         const u = get(b.id); if (!u || u.del) return Response.json({ ok: false, reason: "login" });
         const other = key("g:" + b.gmail) || key("e:" + b.gmail);
         if (other && other !== u.id) return Response.json({ ok: false, reason: "gmail_taken" });
-        if (u.gmail !== b.gmail) { u.gmail = b.gmail; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(Object.assign({}, u, { _pwh: undefined })), u.id); }
+        if (u.gmail !== b.gmail) { vaultGmail(this, u, b.gmail, false); u.gmail = b.gmail; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(Object.assign({}, u, { _pwh: undefined })), u.id); }
         this.sql.exec("INSERT OR IGNORE INTO mcsukey (k, id) VALUES (?, ?)", "g:" + b.gmail, u.id);
         return Response.json({ ok: true });
       }
@@ -2753,7 +2737,7 @@ export class McsStats {
         if (b.mkmob) {   /* MCS#770: ایڈمن نے کاروبار کے نمبر پر لاگ اِن اکاؤنٹ + PIN بنایا (سائن اپ جیسا — موبائل، MCS ID، نام) */
           if (!b.setPwh) return Response.json({ ok: false, reason: "pw" });
           const mob = String(b.mkmob); let id0 = key("m:" + mob), u = id0 ? get(id0) : null;
-          if (u && !u.del) { this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); return Response.json({ ok: true, uid: u.id, made: false }); }
+          if (u && !u.del) { if (!b.admin) vaultLock(this, u, now); this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id); return Response.json({ ok: true, uid: u.id, made: false }); }
           let n = parseInt((this.sql.exec("SELECT v FROM agcfg WHERE k = 'useq'").toArray()[0] || {}).v || "100000", 10) + 1 + Math.floor(Math.random() * 7);
           while (get("MCS-" + n)) n++;
           this.sql.exec("INSERT INTO agcfg (k, v) VALUES ('useq', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(n));
@@ -2768,6 +2752,7 @@ export class McsStats {
         }
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
+          if (!b.admin) vaultLock(this, u, now);   /* 🔐 Super Admin کے سوا کوئی PIN لگائے تو خانہ بند */
           this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.setPwh, u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", u.id);
           try { const m10 = String(u.mobile || "").replace(/\D/g, "").slice(-10); if (m10) this.sql.exec("DELETE FROM mcsfail WHERE k LIKE ?", "fy:%" + m10); } catch (e) {}
           try { this.finLog("adminpin", { uid: u.id }); } catch (e) {}
@@ -2833,12 +2818,14 @@ export class McsStats {
         const yobOk = !!(b.yob && S.u.yob && String(S.u.yob) === String(b.yob));   /* MCS1711TU505: پرانا PIN یاد نہ ہو تو پیدائش کا سال بھی چلتا ہے */
         if (S.u._pwh && !(S.via === "g" && now - S.at < 15 * 60e3) && !b.oldOk && !yobOk) return Response.json({ ok: false, reason: "old", pwh: S.u._pwh });
         if (b.yob && !S.u.yob) { S.u.yob = b.yob; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); }
+        if (!vaultTrusted(this, S.u, b.th)) vaultLock(this, S.u, now);
         this.sql.exec("UPDATE mcsuser SET pwh = ? WHERE id = ?", b.pwh, S.u.id);
         this.sql.exec("DELETE FROM mcssess WHERE id = ? AND tok != ?", S.u.id, b.th);
         return Response.json({ ok: true });
       }
       if (b.act === "delete") {   /* پلے اسٹور کا اصول: اکاؤنٹ اور اس کی سب چابیاں / سیشن ختم */
         if (S.u._pwh && !(S.via === "g" && now - S.at < 15 * 60e3) && !b.oldOk) return Response.json({ ok: false, reason: "old", pwh: S.u._pwh });
+        vaultDrop(this, S.u, vaultTrusted(this, S.u, b.th));   /* 🔐 ذاتی ڈیٹا بھی ہمیشہ کے لیے */
         this.sql.exec("DELETE FROM mcsukey WHERE id = ?", S.u.id); this.sql.exec("DELETE FROM mcssess WHERE id = ?", S.u.id); this.sql.exec("DELETE FROM mcsuser WHERE id = ?", S.u.id);
         try { for (const k0 of ["m:" + S.u.mobile, S.u.email ? "e:" + S.u.email : "", S.u.gmail ? "g:" + S.u.gmail : "", S.u.gmail ? "e:" + S.u.gmail : ""]) if (k0) this.sql.exec("DELETE FROM mcsukey WHERE k = ?", k0); } catch (e) {}   /* MCS1511SU445: حذف پر موبائل / ای میل کی چابی ہر حال میں آزاد */
         this.referForget(S.u.id, this.sidMob(S.u.mobile));   /* MCS#829 */
@@ -4549,6 +4536,12 @@ async function handleMcsAuth(request, env) {
   const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : "";
   const dev = String(b.dev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   let r;
+  if (["sync", "put", "vask", "vgoogle", "vlist", "vok", "vno"].includes(op)) {   /* 🔐 ذاتی خانہ (vault.js) */
+    const adm = op === "vlist" || op === "vok" || op === "vno";
+    if (adm && !(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "admin_only" }, 403);
+    const gmail = op === "vgoogle" ? await verifyGoogleIdToken(b.gtoken) : "";
+    return reply(await (await stub.fetch("https://s/vault", { method: "POST", body: JSON.stringify({ op, th: adm ? "" : th, gmail, have: b.have, n: b.n, base: b.base, data: b.data, id: b.id, c: b.c }) })).json());
+  }
   if (op === "signup") {
     const name = S(b.name, 60), mobile = entPhone(b.mobile), email = b.email ? entEmail(b.email) : "";
     if (name.length < 2) return reply({ ok: false, reason: "name" });
@@ -4595,7 +4588,7 @@ async function handleMcsAuth(request, env) {
     const fk = ip + "|" + ids[0];
     r = await call({ act: "find", ids, fk });
     const uid0 = r.ok ? r.id : "";
-    if (r.ok) r = (await uaCheck(pw, r.pwh)) ? await call({ act: "pwok", id: r.id, fk }) : await call({ act: "pwbad", fk });
+    if (r.ok) r = (await uaCheck(pw, r.pwh)) ? await call({ act: "pwok", id: r.id, fk }) : await call({ act: "pwbad", id: r.id, fk });
     if (r.ok && uid0 && b.gtoken) {   /* MCS1611MO476: «Continue with Google» والا Gmail اسی اکاؤنٹ سے جوڑیں */
       const gm = await verifyGoogleIdToken(b.gtoken);
       if (gm) { const lr = await call({ act: "glink", id: uid0, gmail: gm }); r.glink = lr && lr.ok ? gm : ((lr && lr.reason) || "no"); }
@@ -4868,7 +4861,6 @@ async function handleAgent(request, env, path) {
     if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
     return fwd("/mcs_prune", { op: b.op === "run" ? "run" : "scan" });
   }
-  if (path === "/mcsubk") return fwd("/mcs_ubk", { th: b.th, op: b.op, k: b.k, data: b.data });   /* MCS0312TH758: بجٹ میکر کی سرور نقل — صرف اپنے سیشن سے */
   if (path === "/mcsdel") {   /* MCS2211SU617: حذف شدہ کارڈوں کی فہرست — لکھنا صرف ایڈمن، پڑھنا سب (صرف ID) */
     if (b.op === "add") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "add", ids: b.ids, mob: b.mob, nm: b.nm }); }
     if (b.op === "undo") { if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403); return fwd("/mcs_del", { op: "undo", ids: b.ids }); }
@@ -5279,7 +5271,7 @@ export default {
     if (new URL(request.url).pathname === "/mcsbuy" && request.method === "POST") return handleMcsBuy(request, env, ctx);
     if (new URL(request.url).pathname === "/mcssid" && request.method === "POST") return handleMcsSid(request, env);
     { const pp = new URL(request.url).pathname; if (["/plist", "/agmap", "/pget", "/pstatus", "/pimg", "/pclaim", "/pcode", "/psave", "/padmin", "/preq", "/adreq"].includes(pp)) return handleProf(request, env, pp); }
-    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsubk", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
+    { const ap = new URL(request.url).pathname; if (["/aioid", "/agapply", "/agstatus", "/agadmin", "/agref", "/agportal", "/codev", "/codevadmin", "/agdocs", "/agmydocs", "/agpropose", "/agfind", "/agfree", "/cdfin", "/cdchat", "/mcschat", "/mcsuse", "/mcsdir", "/mcsbackup", "/mcscity", "/mcsdel", "/mcsprune", "/smcode", "/smrestore", "/mdpar", "/mdjoin", "/pplogin", "/fin2"].includes(ap) && request.method === "POST") return handleAgent(request, env, ap); }
     if (new URL(request.url).pathname === "/hdaw" && request.method === "POST") return handleHdAw(request, env);
     if (new URL(request.url).pathname === "/bbox" && request.method === "POST") return handleBbox(request, env);   /* 📼 AIO#313: بلیک باکس + مفت پلان کی گنتی */
     if (new URL(request.url).pathname === "/mcsclaim" && request.method === "POST") return handleMcsClaim(request, env);   /* MCS#790: کاروبار کا کلیم — منظوری سے ملکیت */   /* HD#387: 🛰️ AWACS → مالک کا فون */
