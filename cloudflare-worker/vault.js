@@ -4,7 +4,9 @@
    • ہر لکھائی «میرے پاس کون سا ورژن تھا» کے ساتھ — پرانا ہو تو conflict، ایپ ملا کر دوبارہ بھیجتی ہے؛ پچھلے ورژن mcsvh میں (آخری 10 + 30 دن کا روز ایک)۔
    • تالا: PIN «بھول گئے» / ایجنٹ PIN / کوڈ سے بدلا یا کھلا ہو تو خانہ بند، جب تک جڑے ہوئے Google یا (4 ہندسے + مالک کی منظوری) سے تصدیق نہ ہو۔ اکاؤنٹ کا باقی حصہ کھلا رہتا ہے۔ */
 const te = new TextEncoder(), td = new TextDecoder();
-const PRE = ["mcsBG_v1_", "mcsTM_v1_", "mcsBD_v1_", "mcsIE_v1_", "mcsKhata_v1_", "mcsSB_v1_", "mcsZakat_v1_"];
+const PRE = ["mcsBG_v1_", "mcsTM_v1_", "mcsBD_v1_", "mcsIE_v1_", "mcsKhata_v1_", "mcsSB_v1_", "mcsZakat_v1_", "mcsFam_v1_"];
+/* 👪 MCS#858 «My Family»: یہ خانہ عام sync میں کبھی نہیں جاتا (ایپ اسے فون کے کھلے حصے میں نہ لکھے) — صرف جب ایپ نام لے کر مانگے (only) */
+const OWN = ["mcsFam_v1_"];
 const MAX = 3000000, MAXENC = 1800000, MAXN = 120;
 const okName = (n) => { const i = n.indexOf("|"); return i > 0 && PRE.includes(n.slice(0, i)) && n.length <= 160 && !/[\u0000-\u001f]/.test(n); };
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -105,6 +107,17 @@ export async function vaultOp(S, b) {
   }
   const s = b.th ? S.sql.exec("SELECT id, via, ts, fv FROM mcssess WHERE tok = ?", String(b.th)).toArray()[0] : null, u = s && getU(S, s.id);
   if (!u) return J({ ok: false, reason: "session" });
+  /* 👪 MCS#858: چلتے لاگ اِن میں اپنا PIN دوبارہ — نیا سیشن نہیں بنتا؛ ہیش صرف ورکر کو (باہر کبھی نہیں)۔ روک: 15 منٹ میں 8، دن میں 25 غلط */
+  if (b.op === "vpin" || b.op === "vpinbad" || b.op === "vpinok") {
+    const kq = "vq:" + u.id, kd = "vd:" + u.id, cnt = (k, ms) => { const f = S.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", k).toArray()[0]; return f && now - f.ts < ms ? f.n : 0; };
+    const bump = (k, ms) => S.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < ? THEN mcsfail.n + 1 ELSE 1 END, ts = CASE WHEN ? - mcsfail.ts < ? THEN mcsfail.ts ELSE excluded.ts END", k, now, now, ms, now, ms);
+    if (b.op === "vpinok") { S.sql.exec("DELETE FROM mcsfail WHERE k = ? OR k = ?", kq, kd); return J({ ok: true }); }
+    if (b.op === "vpinbad") { const left = Math.max(0, 8 - cnt(kq, 9e5)); return J({ ok: false, reason: left ? "pin" : "wait", left }); }
+    if (cnt(kq, 9e5) >= 8 || cnt(kd, 864e5) >= 25) return J({ ok: false, reason: "wait" });
+    const h = (S.sql.exec("SELECT pwh FROM mcsuser WHERE id = ?", u.id).toArray()[0] || {}).pwh || ""; if (!h) return J({ ok: false, reason: "no_pw" });
+    bump(kq, 9e5); bump(kd, 864e5);   /* پہلے گنیں، پھر جانچیں — ایک ساتھ بہت سی کوششیں روک سے نہ نکلیں */
+    return J({ ok: true, pwh: h });
+  }
   const uid = u.id, lk = lockOf(S, u, s);
   if (b.op === "vgoogle") {
     if (!b.gmail || lk === "old" || b.gmail !== u.gmail || bad(u, b.gmail)) return J({ ok: false, reason: "gmail" });
@@ -122,8 +135,8 @@ export async function vaultOp(S, b) {
   }
   if (b.op === "vask") return J({ ok: true, open: true });
   if (b.op === "sync") {
-    const have = b.have || {}, vers = {}, items = [];
-    for (const r of S.sql.exec("SELECT n, own, ver, enc FROM mcsv WHERE uid = ?", uid).toArray()) { vers[r.n] = r.ver; if (Number(have[r.n]) !== r.ver) items.push({ n: r.n, ver: r.ver, data: await dec(S, r.own, r.n, r.enc) }); }
+    const have = b.have || {}, vers = {}, items = [], only = String(b.only || ""), pre = (n) => n.slice(0, n.indexOf("|"));
+    for (const r of S.sql.exec("SELECT n, own, ver, enc FROM mcsv WHERE uid = ?", uid).toArray()) { if (only ? pre(r.n) !== only : OWN.includes(pre(r.n))) continue; vers[r.n] = r.ver; if (Number(have[r.n]) !== r.ver) items.push({ n: r.n, ver: r.ver, data: await dec(S, r.own, r.n, r.enc) }); }
     return J({ ok: true, vers, items });
   }
   if (b.op === "put") {
