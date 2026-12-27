@@ -4540,7 +4540,14 @@ async function handleMcsAuth(request, env) {
     const adm = op === "vlist" || op === "vok" || op === "vno";
     if (adm && !(await verifySmDev(request, "pbt-help-desk", SM_DEV_EMAILS))) return reply({ ok: false, reason: "admin_only" }, 403);
     const gmail = op === "vgoogle" ? await verifyGoogleIdToken(b.gtoken) : "";
-    return reply(await (await stub.fetch("https://s/vault", { method: "POST", body: JSON.stringify({ op, th: adm ? "" : th, gmail, have: b.have, n: b.n, base: b.base, data: b.data, id: b.id, c: b.c }) })).json());
+    return reply(await (await stub.fetch("https://s/vault", { method: "POST", body: JSON.stringify({ op, th: adm ? "" : th, gmail, have: b.have, n: b.n, base: b.base, data: b.data, id: b.id, c: b.c, only: b.only }) })).json());
+  }
+  if (op === "vpin") {   /* 👪 MCS#858 «My Family» کا تالا: اپنا PIN دوبارہ، اسی سیشن میں */
+    const v = async (o) => (await stub.fetch("https://s/vault", { method: "POST", body: JSON.stringify({ op: o, th }) })).json();
+    if (!th) return reply({ ok: false, reason: "session" });
+    if (!pw) return reply({ ok: false, reason: "pin" });
+    const q = await v("vpin"); if (!q.ok) return reply({ ok: false, reason: q.reason });
+    return reply(await v((await uaCheck(pw, q.pwh)) ? "vpinok" : "vpinbad"));
   }
   if (op === "signup") {
     const name = S(b.name, 60), mobile = entPhone(b.mobile), email = b.email ? entEmail(b.email) : "";
