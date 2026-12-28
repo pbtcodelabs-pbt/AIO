@@ -2018,7 +2018,7 @@ span.drPaidTag{margin:0 4px 0 0; font-size:11px;}
   #ledgerPdfModal .modalBtns{margin:0; flex:0 0 auto;} #ledgerPdfModal .modalBtns button:disabled{opacity:.45;}
   .stRange{display:flex; gap:6px; align-items:center; margin:-2px 0 8px;}
   .stRange input{flex:1; min-width:0; height:34px; padding:2px 6px; border:1px solid #dbe1ea; border-radius:8px; font-size:12.5px;}
-  .stSum{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px;}
+  .stSum{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:8px;}
   .stSum div{background:#f8fafc; border:1px solid #eef1f6; border-radius:10px; padding:6px 8px; text-align:center;}
   .stSum small{display:block; font-size:10.5px; font-weight:800; color:var(--muted);}
   .stSum b{font-size:12.5px; white-space:nowrap; letter-spacing:-.2px;}
@@ -3743,7 +3743,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#321</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#322</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3956,7 +3956,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#321</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#322</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -21050,10 +21050,10 @@ function aioBalDupCheck(c){
   if(!c) return null;
   const st = buildPartyStatement('customers', c.customer_id); if(!st) return null;
   const extra = moneyRound(st.earlier); if(!(extra > 0.5)) return null;
-  const bills = st.rows.filter(r => r.dr > 0 && /🧾/.test(r.text));
+  const bills = st.rows.filter(r => r.k === 'bill' && r.dr - r.cr > 0).map(r => ({text: r.title, dr: moneyRound(r.dr - r.cr)})); // بل کا بقایا پر خالص اثر
   const one = bills.find(r => Math.abs(r.dr - extra) < 0.5), all = Math.abs(bills.reduce((t, r) => t + r.dr, 0) - extra) < 0.5;
   if(!one && !(all && bills.length)) return null;
-  const why = one ? (String(one.text).replace(/^🧾\s*/, '').split(' — ')[0] + ' counted twice') : 'all bills counted twice';
+  const why = one ? (one.text + ' counted twice') : 'all bills counted twice';
   return {cur: moneyRound(Number(c.total_receivable) || 0), should: moneyRound((Number(c.total_receivable) || 0) - extra), extra, why};
 }
 async function aioBalDupFix(cid){
@@ -21309,62 +21309,72 @@ function stEsc(t){ return String(t ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;'
 function stMoney(n){ return 'Rs. ' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString(); }
 // منفی بیلنس کو الٹے نام سے (سپلائر -10,000 = ہم نے 10,000 لینے ہیں)
 function stBalTxt(sup, b){ return b < 0 ? `${stMoney(-b)} (${sup ? 'to receive' : 'to pay'})` : stMoney(b); }
+/* AIO#322 (مالک کی ہاں، 28 دسمبر 2026): ایک ہی حساب — Transactions فہرست، لیجر PDF اور دگنے بقایا کی جانچ (aioBalDupCheck) سب اسی سے۔
+   نقد بل بھی، واپسی، والٹ کی خودکار کٹوتی، ترمیم شدہ شپمنٹ اور حذف شدہ بل کی رقم درست؛ پرانا بقایا صرف تب جب واقعی ہو۔
+   k: bill / pay / ret / open / wal؛ title + items + note = PDF؛ text = فہرست (ملازم کا نام صرف فہرست میں)۔ */
 function buildPartyStatement(type, id){
-  const rows = [];
-  let current = 0, name = '';
-  if(type === 'customers'){
-    const c = customersData.find(x => x.customer_id === id); if(!c) return null;
-    current = Number(c.total_receivable) || 0; name = c.name;
-    invoicesData.filter(inv => inv.customer_id === id && inv.status !== 'voided').forEach(inv => {
-      const d = invoiceReceivableDelta(inv);
-      if(!d) return;
-      const paid = (inv.cash_received_now || 0) + (inv.wallet_applied || 0);
-      rows.push({inv, date: invLocalDate(inv), ts: inv.created_at || '', text: `🧾 ${/^bill/i.test(inv.invoice_no || '') ? '' : 'Bill '}${inv.invoice_no} — Rs. ${(inv.grand_total || 0).toLocaleString()}${paid ? ` (paid ${paid.toLocaleString()})` : ''}`,
-        dr: d > 0 ? d : 0, cr: d < 0 ? -d : 0, open: `closeProfileModal(); openInvoicePreview(${inv.invoice_id});`});
-    });
-    const firstObC = (c.walletHistory || []).map(h => h.type).lastIndexOf('opening_balance'); // سب سے پہلا = اوپننگ، باقی = ایڈجسٹمنٹ (اپنی تاریخ پر)
-    (c.walletHistory || []).forEach((h, i) => {
-      if(h.type === 'receivable_collected') rows.push({auto: h.via === 'wallet' && /^Auto-applied to/.test(h.note || ''), date: h.date, ts: (h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0')), text: `📥 Payment received (${h.via === 'wallet' ? 'wallet' : h.via === 'bank' ? 'bank' : 'cash'})${h.by ? ' — 👤 ' + h.by : ''}`, dr: 0, cr: h.amount, del: i});
-      else if(h.type === 'opening_balance'){
-        const first = i === firstObC, add = h.direction === 'add', cr = add ? 0 : (h.toReceivable != null ? h.toReceivable : h.amount);
-        const legacyNote = /^(Opening balance( set)?|Balance corrected)$/.test(h.note || '');
-        rows.push({date: h.date, ts: (h.date || '') + 'T00:00:' + String(59 - Math.min(59, i)).padStart(2, '0'), ob: first,
-          text: `⚖️ ${first ? 'Opening balance' : 'Adjustment'} — ${add ? 'to be received' : 'to be paid'}${h.toWallet ? ` (Rs. ${h.toWallet.toLocaleString()} to wallet)` : ''}${h.note && !legacyNote ? ' — ' + h.note : ''}`,
-          dr: add ? h.amount : 0, cr, del: i});
-      }
-    });
-  } else {
-    const s = suppliersData.find(x => x.supplier_id === id); if(!s) return null;
-    current = Number(s.total_payable) || 0; name = s.name;
-    (s.purchaseHistory || []).forEach((po, idx) => {
-      if(po.payableAdded === false) return; // ابھی وصول نہیں ہوا — کھاتے میں نہیں
-      const d = po.payableAdded === true && po.receivedDate ? po.receivedDate : po.date;
-      rows.push({po, date: d, ts: (d || '') + 'T09:00', text: `📦 ${po.status === 'received' ? 'Shipment received' : 'Purchase order (not received yet)'} — ${po.items.length} item(s)`,
-        dr: po.total || 0, cr: 0, open: `closeProfileModal(); openPoPreview(${s.supplier_id}, ${idx});`});
-    });
-    const firstObS = (s.ledgerHistory || []).map(h => h.type).lastIndexOf('opening_balance');
-    (s.ledgerHistory || []).forEach((h, i) => {
-      const ts = h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0'); /* AIO0811SU176 (#125): بغیر وقت کی ادائیگی اسی دن کے بل کے بعد */
-      if(h.type === 'payment') rows.push({date: h.date, ts, text: `💵 Payment sent${h.note ? ' — ' + h.note : ''}${h.by ? ' — 👤 ' + h.by : ''}`, dr: 0, cr: h.amount, del: i});
-      else if(h.type === 'return') rows.push({date: h.date, ts, text: `↩️ ${h.note || 'Item return'}`, dr: 0, cr: h.amount});
-      else if(h.type === 'adjust') rows.push({adj: 1, date: h.date, ts, text: `✏️ Shipment edited${h.note ? ' — ' + h.note : ''}`, dr: h.amount > 0 ? h.amount : 0, cr: h.amount < 0 ? -h.amount : 0});
-      else if(h.type === 'opening_balance'){
-        const first = i === firstObS, add = h.direction === 'add';
-        const legacyNote = /^(Opening balance|Balance corrected)$/.test(h.note || '');
-        rows.push({date: h.date, ts: (h.date || '') + 'T00:00:' + String(59 - Math.min(59, i)).padStart(2, '0'), ob: first,
-          text: `⚖️ ${first ? 'Opening balance' : 'Adjustment'} — ${add ? 'to be paid' : 'to be received'}${h.note && !legacyNote ? ' — ' + h.note : ''}`,
-          dr: add ? h.amount : 0, cr: add ? 0 : h.amount, del: i});
-      }
-    });
-  }
+  const sup = type === 'suppliers', rows = [], n = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString();
+  const rec = sup ? suppliersData.find(x => x.supplier_id === id) : customersData.find(x => x.customer_id === id);
+  if(!rec) return null;
+  const current = Number(sup ? rec.total_payable : rec.total_receivable) || 0, hist = (sup ? rec.ledgerHistory : rec.walletHistory) || [];
+  const late = (h, i) => h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0'); /* AIO0811SU176 (#125): بغیر وقت کی ادائیگی اسی دن کے بل کے بعد */
+  const by = h => h.by ? ' — 👤 ' + h.by : '';
+  const firstOb = hist.map(h => h.type).lastIndexOf('opening_balance'); // سب سے پہلا = اوپننگ، باقی = ایڈجسٹمنٹ (اپنی تاریخ پر)
+  hist.forEach((h, i) => {
+    const amt = Number(h.amount) || 0, note = String(h.note || '');
+    if(h.type === 'opening_balance'){
+      const first = i === firstOb, add = h.direction === 'add', own = note && !/^(Opening balance( set)?|Balance corrected)$/.test(note) ? ' — ' + note : '';
+      const title = first ? 'Opening balance' : 'Adjustment';
+      rows.push({k: 'open', ob: first, date: h.date, ts: (h.date || '') + 'T00:00:' + String(59 - Math.min(59, i)).padStart(2, '0'), title: title + own, del: i,
+        text: `⚖️ ${title} — ${add === sup ? 'to be paid' : 'to be received'}${h.toWallet ? ` (Rs. ${n(h.toWallet)} to wallet)` : ''}${own}`,
+        dr: add ? amt : 0, cr: add ? 0 : (h.toReceivable != null ? h.toReceivable : amt)});
+    } else if(!sup && h.type === 'receivable_collected'){
+      if(!amt || (h.via === 'wallet' && /^Auto-applied to/.test(note))) return; // والٹ کی خودکار کٹوتی بل میں پہلے سے گنی ہے
+      const title = `Payment received (${h.via === 'wallet' ? 'wallet' : h.via === 'bank' ? 'bank' : 'cash'})`;
+      rows.push({k: 'pay', date: h.date, ts: late(h, i), title, text: '📥 ' + title + by(h), dr: 0, cr: amt, del: i});
+    } else if(!sup && (h.type === 'deposit' || h.type === 'redeem')){
+      const kept = /kept as advance$/.test(note);
+      if(/^(Returned — |Change taken back|To be paid \(opening)/.test(note)) return;
+      const title = kept ? 'Extra payment moved to wallet (advance)' : `${h.type === 'deposit' ? 'Added to wallet (advance)' : 'Used from wallet'}: Rs.\u00a0${n(amt)}`;
+      rows.push({k: 'wal', date: h.date, ts: late(h, i), title, text: '💳 ' + title, dr: kept ? amt : 0, cr: 0});
+    } else if(sup && h.type === 'payment'){
+      const title = `Payment sent${note ? ' — ' + note : ''}`;
+      rows.push({k: 'pay', date: h.date, ts: late(h, i), title, text: '💵 ' + title + by(h), dr: 0, cr: amt, del: i});
+    } else if(sup && h.type === 'return') rows.push({k: 'ret', date: h.date, ts: late(h, i), title: note || 'Item return', text: '↩️ ' + (note || 'Item return'), dr: 0, cr: amt});
+    // 'adjust' (شپمنٹ کی ترمیم) کی الگ قطار نہیں: PO کی رقم پہلے ہی نئی ہے
+  });
+  const itemOf = (i, rate) => ({t: itemDisplayName(i.name), q: `${ledgerQty(i)} × ${n(rate)}`, a: moneyRound((Number(i.qty) || 0) * (Number(rate) || 0))});
+  if(sup) (rec.purchaseHistory || []).forEach((po, idx) => {
+    if(po.payableAdded === false) return; // ابھی وصول نہیں ہوا — کھاتے میں نہیں
+    const d = po.payableAdded === true && po.receivedDate ? po.receivedDate : po.date, got = po.status === 'received';
+    rows.push({k: 'bill', date: d, ts: (d || '') + 'T09:00', title: got ? 'Goods received' : 'Purchase order', items: (po.items || []).map(i => itemOf(i, i.cost)),
+      text: `📦 ${got ? 'Shipment received' : 'Purchase order (not received yet)'} — ${(po.items || []).length} item(s)${po.editedDate ? ' · edited' : ''}`,
+      dr: Number(po.total) || 0, cr: 0, open: `closeProfileModal(); openPoPreview(${rec.supplier_id}, ${idx});`});
+  });
+  else invoicesData.filter(v => v.customer_id === id).forEach(v => {
+    const cr = ledgerBillPaid(v), G = Number(v.grand_total) || 0, its = v.items || [], open = `closeProfileModal(); openInvoicePreview(${v.invoice_id});`;
+    if(v.status === 'voided'){
+      // واپسی کے بعد حذف ہوا بل: بل ہٹ گیا مگر اس پر دی ہوئی رقم گاہک کی رہی (executeVoidBill)
+      if(!its.some(i => i.returned) || ledgerCounterCash(v) || !cr.cr) return;
+      const title = `Paid on ${v.invoice_no || 'bill'} (bill cancelled)`;
+      rows.push({k: 'pay', date: invLocalDate(v), ts: v.created_at || '', title, text: '📥 ' + title, dr: Math.max(0, -cr.cr), cr: Math.max(0, cr.cr)});
+      return;
+    }
+    const items = its.map(i => itemOf(i, i.unitPrice)), title = `${/^bill/i.test(v.invoice_no || '') ? '' : 'Bill '}${v.invoice_no || ''}`;
+    if(Number(v.discount) > 0) items.push({t: 'Discount', a: -v.discount, s: 1});
+    if(Number(v.tax_amount) > 0) items.push({t: 'Tax', a: v.tax_amount, s: 1});
+    its.filter(i => i.returned && Number(i.returnAmount) > 0).forEach(i => items.push({t: 'Returned: ' + itemDisplayName(i.name), q: ledgerQty({...i, qty: i.returnQty}), a: -i.returnAmount, s: 1}));
+    rows.push({k: 'bill', date: invLocalDate(v), ts: v.created_at || '', title, text: '🧾 ' + title, items, note: cr.refund > 0 ? `Rs. ${n(cr.refund)} given back for returned items` : '',
+      dr: moneyRound(G + Math.max(0, -cr.cr)), cr: Math.max(0, cr.cr), open});
+  });
   // اوپننگ بیلنس سب سے پہلے (رجسٹر کا پرانا بقایہ) — بعد میں ڈالا ہو تو بھی پہلی تاریخ پر، ساتھ اصل تاریخ لکھی
-  const firstDate = rows.filter(x => !x.ob).map(x => x.date).sort()[0];
-  rows.forEach(x => { if(x.ob && firstDate && firstDate < x.date){ x.text += ` (entered ${formatDateDMY(x.date)})`; x.date = firstDate; x.ts = ''; } }); // صرف پہلا اوپننگ؛ ایڈجسٹمنٹ اپنی تاریخ پر
+  const firstDate = rows.filter(x => !x.ob && x.date).map(x => x.date).sort()[0];
+  rows.forEach(x => { if(x.ob && firstDate && firstDate < x.date){ x.text += ` (entered ${formatDateDMY(x.date)})`; x.date = firstDate; x.ts = ''; } });
   const _tsN = t => { if(!t) return 0; const v = /Z$|[+-]\d\d:\d\d$/.test(t) ? Date.parse(t) : Date.parse(String(t).replace(' ', 'T')); return isNaN(v) ? 0 : v; }; /* AIO0811SU176 (ہیلپ ڈیسک #125): بل کا وقت UTC اور ادائیگی کا مقامی متن — اب سب اصل وقت سے */
   rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (_tsN(a.ts) - _tsN(b.ts)) || String(a.ts).localeCompare(String(b.ts)));
   let run = current;
   for(let i = rows.length - 1; i >= 0; i--){ rows[i].bal = run; run = moneyRound(run - rows[i].dr + rows[i].cr); }
-  return {rows, current, earlier: moneyRound(run), name};
+  return {rows, current, earlier: moneyRound(run), name: rec.name, sup, rec, wallet: sup ? 0 : Number(rec.wallet_balance) || 0};
 }
 function stFiltered(st){
   const r = getDateRangeForKey(stFilter.key, stFilter.from, stFilter.to);
@@ -21386,11 +21396,8 @@ function setStatementRange(){
 }
 function renderPartyStatementInto(type, id){
   const el = document.getElementById('stWrap'); if(!el) return;
-  const st = buildPartyStatement(type, id); if(!st) return;
-  const f = stFiltered(st), sup = type === 'suppliers';
-  const main = f.rows.filter(x => !/^⚖️/.test(x.text)); // خلاصے میں صرف بل/PO اور وصولی/ادائیگی؛ اوپننگ/ایڈجسٹمنٹ بیلنس میں شامل
-  const totDr = main.reduce((t, x) => t + x.dr, 0), totCr = main.reduce((t, x) => t + x.cr, 0);
-  const closing = f.rows.length ? f.rows[f.rows.length - 1].bal : f.before;
+  const D = ledgerData(type, id); if(!D) return;
+  const {sup, closing, totDr, totCr} = D, list = D.rows.filter(x => x.dr || x.cr); // والٹ کی معلوماتی قطاریں نیچے الگ حصے میں
   const drLbl = sup ? '📦 Purchased' : '🧾 Billed', crLbl = sup ? '💵 Paid' : '📥 Received';
   const balLbl = sup ? (closing < 0 ? 'To be received' : 'To be paid') : (closing < 0 ? 'To be paid' : 'To be received');
   el.innerHTML = `
@@ -21399,12 +21406,12 @@ function renderPartyStatementInto(type, id){
       <button type="button" class="lgBtn" onclick="openLedgerPdf()" title="Ledger PDF: share / print">📄 Ledger PDF</button>
     </div>
     ${stFilter.key === 'custom' ? `<div class="stRange"><input type="date" id="stFrom" value="${stFilter.from}" onchange="setStatementRange()"><span style="font-size:12px; color:var(--muted);">to</span><input type="date" id="stTo" value="${stFilter.to}" onchange="setStatementRange()"></div>` : ''}
-    <div class="stSum"><div class="dr"><small>${drLbl}</small><b>${stMoney(totDr)}</b></div><div class="cr"><small>${crLbl}</small><b>${stMoney(totCr)}</b></div><div class="bal"><small>${balLbl}</small><b>${stMoney(Math.abs(closing))}</b></div></div>
-    ${f.before ? `<div class="stRow stOpen"><div><div class="stD">${stFilter.key === 'all' ? 'Before' : 'Before ' + f.label.split(' to ')[0]}</div><div class="stT">Earlier balance</div></div><div><div class="stAmt">${stBalTxt(sup, f.before)}</div></div></div>` : ''}
-    ${f.rows.length ? f.rows.slice().reverse().map(x => `
+    <div class="stSum"><div class="dr"><small>${drLbl}</small><b>${stMoney(totDr).replace('Rs. ', '')}</b></div><div class="cr"><small>${crLbl}</small><b>${stMoney(totCr).replace('Rs. ', '')}</b></div><div class="bal"><small>${balLbl}</small><b>${stMoney(Math.abs(closing)).replace('Rs. ', '')}</b></div></div>
+    ${D.before ? `<div class="stRow stOpen"><div><div class="stD">${D.full ? 'Before' : 'Before ' + formatDateDMY(D.from)}</div><div class="stT">Earlier balance</div></div><div><div class="stAmt">${stBalTxt(sup, D.before)}</div></div></div>` : ''}
+    ${list.length ? list.slice().reverse().map(x => `
       <div class="stRow${x.open ? ' click' : ''}${x.del != null ? ' hasDel' : ''}" ${x.open ? `onclick="${x.open}"` : ''}>
         <div><div class="stD">${formatDateDMY(x.date)}</div><div class="stT">${stEsc(x.text)}</div></div>
-        <div><div class="stAmt ${x.dr ? 'dr' : 'cr'}">${x.dr ? '+ ' + stMoney(x.dr) : '− ' + stMoney(x.cr)}</div><div class="stBal">Bal. ${stBalTxt(sup, x.bal)}</div></div>
+        <div>${x.dr ? `<div class="stAmt dr">+ ${stMoney(x.dr)}</div>` : ''}${x.cr ? `<div class="stAmt cr">− ${stMoney(x.cr)}</div>` : ''}<div class="stBal">Bal. ${stBalTxt(sup, x.bal)}</div></div>
         ${x.del != null ? `<button type="button" class="stDel" title="Delete this entry" aria-label="Delete" onclick="event.stopPropagation(); deletePartyTxn('${type}', ${id}, ${x.del})">🗑️</button>` : ''}
       </div>`).join('') : `<div class="profileEmpty">No transactions in this period</div>`}`;
 }
@@ -21461,13 +21468,13 @@ async function deletePartyTxn(type, id, idx){
   showNavToast('🗑️ Entry deleted — balance corrected');
 }
 /* ===================== 📄 AIO#321 (مالک کا حکم، 28 دسمبر 2026): گاہک / سپلائر کا پورا لیجر خوبصورت PDF میں — تاریخ کا فلٹر، ہر بل کا سامان، چلتا بیلنس =====================
-   • ledgerRows(): کھاتے (buildPartyStatement) کی وصولی / ادائیگی / اوپننگ + ہر بل اور شپمنٹ اپنی پوری رقم اور ادا شدہ رقم کے ساتھ (نقد بل بھی)۔
+   • buildPartyStatement(): وصولی / ادائیگی / اوپننگ + ہر بل اور شپمنٹ اپنی پوری رقم اور ادا شدہ رقم کے ساتھ (نقد بل بھی)۔
    • گاہک کو جانے والی چیز: خرید قیمت، ملازم کا نام اور نجی نوٹ کبھی نہیں۔
    • PDF خود بنتی ہے (JPEG صفحے، کوئی لائبریری / انٹرنیٹ نہیں)، اس لیے اردو نام بھی درست۔ */
+function ledgerCounterCash(v){ return v.payment_method === 'cash' && !(v.cash_received_now > 0) && !(v.wallet_applied > 0); }
 function ledgerBillPaid(inv){
   const G = Number(inv.grand_total) || 0;
-  const counter = inv.payment_method === 'cash' && !(inv.cash_received_now > 0) && !(inv.wallet_applied > 0);
-  if(counter) return {cr: G, refund: 0};
+  if(ledgerCounterCash(inv)) return {cr: G, refund: 0};
   const paid = moneyRound(G - invoiceReceivableDelta(inv));
   const returned = moneyRound((inv.items || []).reduce((t, i) => t + (i.returned ? Number(i.returnAmount) || 0 : 0), 0));
   if(!returned) return {cr: paid, refund: 0};
@@ -21479,57 +21486,8 @@ function ledgerBillPaid(inv){
   return {cr: moneyRound(G - (full - paid - off)), refund: Math.max(0, moneyRound(returned - off))};
 }
 function ledgerQty(i){ const q = Number(i.qty) || 0; return isLooseWeightItem(i) ? fmtLooseWeight(q, i.unit) : String(Math.round(q * 1000) / 1000); }
-function ledgerRows(type, id){
-  const st = buildPartyStatement(type, id); if(!st) return null;
-  const sup = type === 'suppliers', rec = sup ? suppliersData.find(x => x.supplier_id === id) : customersData.find(x => x.customer_id === id);
-  const n = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString();
-  const rows = [];
-  st.rows.forEach(r => {
-    if(r.inv || r.adj || r.auto) return;   // بل نیچے پوری شکل میں؛ شپمنٹ کی ترمیم PO کی رقم میں پہلے سے؛ والٹ کی خودکار کٹوتی بل میں پہلے سے
-    if(r.po){
-      const items = (r.po.items || []).map(i => ({t: itemDisplayName(i.name), q: `${ledgerQty(i)} × ${n(i.cost)}`, a: moneyRound((Number(i.qty) || 0) * (Number(i.cost) || 0))}));
-      rows.push({k: 'bill', date: r.date, ts: r.ts, title: 'Goods received', items, dr: r.dr, cr: 0});
-      return;
-    }
-    if(!r.dr && !r.cr) return;
-    const ob = /^⚖️/.test(r.text), ret = /^↩️/.test(r.text);
-    let t = String(r.text).replace(/^[^\w(]+/, '').replace(/ — 👤 .*$/, '');
-    if(ob) t = t.replace(/ — to be (received|paid)/, '');
-    rows.push({k: ob ? 'open' : ret ? 'ret' : 'pay', ob: r.ob, date: r.date, ts: r.ts, title: t, dr: r.dr, cr: r.cr});
-  });
-  if(!sup){
-    invoicesData.filter(v => v.customer_id === id && v.status !== 'voided').forEach(v => {
-      const p = ledgerBillPaid(v), G = Number(v.grand_total) || 0, cr = p.cr;
-      const items = (v.items || []).map(i => ({t: itemDisplayName(i.name), q: `${ledgerQty(i)} × ${n(i.unitPrice)}`, a: moneyRound((Number(i.qty) || 0) * (Number(i.unitPrice) || 0))}));
-      if(Number(v.discount) > 0) items.push({t: 'Discount', a: -v.discount, s: 1});
-      if(Number(v.tax_amount) > 0) items.push({t: 'Tax', a: v.tax_amount, s: 1});
-      (v.items || []).filter(i => i.returned && Number(i.returnAmount) > 0).forEach(i => items.push({t: 'Returned: ' + itemDisplayName(i.name), q: ledgerQty({...i, qty: i.returnQty}), a: -i.returnAmount, s: 1}));
-      rows.push({k: 'bill', date: invLocalDate(v), ts: v.created_at || '', title: `${/^bill/i.test(v.invoice_no || '') ? '' : 'Bill '}${v.invoice_no || ''}`, items,
-        note: p.refund > 0 ? `Rs. ${n(p.refund)} given back for returned items` : '', dr: moneyRound(G + Math.max(0, -cr)), cr: Math.max(0, cr)});
-    });
-    // واپسی کے بعد حذف ہوا بل: بل ہٹ گیا مگر اس پر دی ہوئی رقم گاہک کی رہی (executeVoidBill)
-    invoicesData.filter(v => v.customer_id === id && v.status === 'voided' && (v.items || []).some(i => i.returned) && !(v.payment_method === 'cash' && !(v.cash_received_now > 0) && !(v.wallet_applied > 0))).forEach(v => {
-      const cr = ledgerBillPaid(v).cr; if(!cr) return;
-      rows.push({k: 'pay', date: invLocalDate(v), ts: v.created_at || '', title: `Paid on ${v.invoice_no || 'bill'} (bill cancelled)`, dr: Math.max(0, -cr), cr: Math.max(0, cr)});
-    });
-    (rec.walletHistory || []).forEach((h, i) => {
-      if(h.type !== 'deposit' && h.type !== 'redeem') return;
-      const note = String(h.note || ''), kept = /kept as advance$/.test(note);
-      if(/^(Returned — |Change taken back|To be paid \(opening)/.test(note)) return;
-      rows.push({k: 'wal', date: h.date, ts: h.at || (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0'),
-        title: kept ? 'Extra payment moved to wallet (advance)' : `${h.type === 'deposit' ? 'Added to wallet (advance)' : 'Used from wallet'}: Rs. ${n(h.amount)}`, dr: kept ? Number(h.amount) || 0 : 0, cr: 0});
-    });
-  }
-  const first = rows.filter(x => !x.ob && x.date).map(x => x.date).sort()[0];
-  rows.forEach(x => { if(x.ob && first && first < x.date){ x.date = first; x.ts = ''; } });
-  const ts = t => { if(!t) return 0; const v = Date.parse(/Z$|[+-]\d\d:\d\d$/.test(t) ? t : String(t).replace(' ', 'T')); return isNaN(v) ? 0 : v; };
-  rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (ts(a.ts) - ts(b.ts)));
-  let run = st.current;
-  for(let i = rows.length - 1; i >= 0; i--){ rows[i].bal = run; run = moneyRound(run - rows[i].dr + rows[i].cr); }
-  return {rows, earlier: run, current: st.current, sup, rec, name: st.name, wallet: sup ? 0 : Number(rec.wallet_balance) || 0};
-}
 function ledgerData(type, id){
-  const L = ledgerRows(type, id); if(!L) return null;
+  const L = buildPartyStatement(type, id); if(!L) return null;
   const f = stFiltered(L), today = localDateStr(new Date());
   const main = f.rows.filter(x => !x.ob), opening = moneyRound(f.before + f.rows.filter(x => x.ob).reduce((t, x) => t + x.dr - x.cr, 0)); // شروع + کل بل − کل وصولی = بیلنس، ہمیشہ
   const r = getDateRangeForKey(stFilter.key, stFilter.from, stFilter.to);
@@ -21539,107 +21497,103 @@ function ledgerData(type, id){
   return {...L, rows: f.rows, before: f.before, opening, closing, from, to, full: !r, last: to >= today,
     totDr: moneyRound(main.reduce((t, x) => t + x.dr, 0)), totCr: moneyRound(main.reduce((t, x) => t + x.cr, 0))};
 }
-/* ---------- صفحے بنانا: چوڑائی 1000 (A4 تناسب)، گول کونوں والے ڈبے ---------- */
-const LG_W = 1000, LG_H = 1414, LG_M = 34;
+/* ---------- صفحے بنانا (AIO#322، مالک کا حکم): پورا A4، بڑی لکھائی، ایک ہی گول کونوں والا جدول جس میں کالم، لکیریں اور قطاریں؛ الگ الگ کیپسول ڈبے دوبارہ نہیں ---------- */
+const LG_W = 720, LG_H = 1018, LG_M = 16;
 function ledgerPages(D, showItems){
-  const P = D.sup ? {a: '#312e81', b: '#4338ca', soft: '#eef2ff', line: '#c7d2fe'} : {a: '#134e4a', b: '#0f766e', soft: '#ecfdf5', line: '#a7f3d0'};
-  const T = {bill: {bar: '#dc2626', bg: '#ffffff', bd: '#e2e8f0'}, pay: {bar: '#16a34a', bg: '#f0fdf4', bd: '#bbf7d0'}, ret: {bar: '#ea580c', bg: '#fff7ed', bd: '#fed7aa'}, open: {bar: '#d97706', bg: '#fffbeb', bd: '#fde68a'}, wal: {bar: '#2563eb', bg: '#eff6ff', bd: '#bfdbfe'}};
-  const FF = `'Roboto Condensed','Arial Narrow',Arial,'Noto Nastaliq Urdu',sans-serif`;
+  const P = D.sup ? {a: '#312e81', soft: '#eef2ff', line: '#a5b4fc'} : {a: '#115e59', soft: '#f0fdfa', line: '#7fc4bb'};
+  const BG = {bill: '#ffffff', pay: '#ecfdf3', ret: '#fff4e6', open: '#fff9e0', wal: '#eaf3ff'};
+  const FF = `'Roboto Condensed','Arial Narrow',Arial,'Noto Nastaliq Urdu',sans-serif`, L = LG_M, R = LG_W - LG_M;
+  const CX = [L, 100, 402, 502, 602, R], DX = CX[1] + 9, DW = CX[2] - CX[1] - 18; // تاریخ | تفصیل | بل | وصول | بیلنس
   const m = document.createElement('canvas').getContext('2d');
   const font = (c, w, s) => { c.font = `${w} ${s}px ${FF}`; };
-  const num = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString();
-  const rs = v => 'Rs. ' + num(v);
+  const num = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString(), rs = v => 'Rs. ' + num(v);
+  const isUr = s => /[\u0600-\u06FF]/.test(String(s || '')); // نستعلیق کو زیادہ جگہ
   const cut = (c, t, w) => { t = String(t || ''); if(c.measureText(t).width <= w) return t; let a = 0, b = t.length; while(a < b){ const k = (a + b + 1) >> 1; if(c.measureText(t.slice(0, k) + '…').width <= w) a = k; else b = k - 1; } return t.slice(0, a) + '…'; };
-  const fit = (c, t, w, wt, s, min) => { do{ font(c, wt, s); if(c.measureText(t).width <= w) break; s -= 1; }while(s > min); return cut(c, t, w); };
-  const wrap = (c, t, w, max) => { const out = []; let l = ''; String(t || '').split(/\s+/).forEach(x => { const k = l ? l + ' ' + x : x; if(l && c.measureText(k).width > w){ out.push(l); l = x; } else l = k; }); if(l) out.push(l); return out.length > max ? out.slice(0, max - 1).concat(cut(c, out.slice(max - 1).join(' '), w)) : out.map(x => cut(c, x, w)); };
-  const box = (c, x, y, w, h, r, fill, stroke, lw) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = lw || 1.5; c.stroke(); } };
+  const fit = (c, t, w, wt, s, min) => { for(;;){ font(c, wt, s); if(s <= min || c.measureText(t).width <= w) break; s--; } return cut(c, t, w); };
+  const wrap = (c, t, w, max) => { const out = []; let l = ''; String(t || '').split(/[ \n\t]+/).forEach(x => { const k = l ? l + ' ' + x : x; if(l && c.measureText(k).width > w){ out.push(l); l = x; } else l = k; }); if(l) out.push(l); return out.length > max ? out.slice(0, max - 1).concat(cut(c, out.slice(max - 1).join(' '), w)) : out.map(x => cut(c, x, w)); };
+  const path = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const txt = (c, t, x, y, col, al) => { c.fillStyle = col; c.textAlign = al || 'left'; c.fillText(t, x, y); };
-  const X = {date: LG_M + 20, det: LG_M + 142, detR: 566, dr: 688, cr: 812, bal: LG_W - LG_M - 16};
-  const side = v => v < 0 ? (D.sup ? ' (receivable)' : ' (advance)') : '';
-  // ہر قطار کی اونچائی پہلے سے؛ بہت لمبا بل کئی ڈبوں میں
-  const isUr = s => /[\u0600-\u06FF]/.test(String(s || '')), ih = i => isUr(i.t) ? 38 : 26; // نستعلیق کو زیادہ جگہ
-  const blocks = [];
-  if(D.before) blocks.push({k: 'open', title: D.full ? 'Earlier balance' : `Balance before ${formatDateDMY(D.from)}`, lines: 1, items: [], bal: D.before, h: 58, noDate: 1});
-  D.rows.forEach(r => {
-    font(m, 700, 23); const tl = wrap(m, r.title, X.detR - X.det, 2);
-    const its = showItems ? (r.items || []) : [], N = 22;
-    let i = 0;
-    do{
-      const part = its.slice(i, i + N), cont = i > 0, last = i + N >= its.length;
-      const head = cont ? [r.title + ' (continued)'] : tl;
-      const note = last && r.note ? 1 : 0;
-      blocks.push({...r, tl: head, items: part, cont, noteOn: note, h: 22 + head.length * 28 + (part.length ? 6 + part.reduce((t, i) => t + ih(i), 0) : 0) + (note ? 26 : 0) + 8});
-      i += N;
-    }while(i < its.length);
-  });
-  const HEAD1 = 452, HEADN = 128, FOOT = LG_H - 62, END = 190 + (D.wallet > 0 && D.last ? 34 : 0), GAP = 8;
-  const pages = [[]]; let y = HEAD1;
-  blocks.forEach(b => { if(y + b.h > FOOT - 8 && pages[pages.length - 1].length){ pages.push([]); y = HEADN; } b.y = y; pages[pages.length - 1].push(b); y += b.h + GAP; });
-  if(!blocks.length) y += 90;
-  let endY = y + 6; if(endY + END > FOOT){ pages.push([]); endY = HEADN; }
-  const shop = String(AppState.settings.businessName || 'AIO POS').trim(), sPhone = String(AppState.settings.businessPhone || '').trim(), sAddr = String(AppState.settings.businessAddress || '').trim();
-  const colHead = (c, yy) => {
-    box(c, LG_M, yy, LG_W - LG_M * 2, 44, 14, P.a); font(c, 700, 21); const b = yy + 29;
-    txt(c, 'DATE', X.date, b, '#fff'); txt(c, 'DETAIL', X.det, b, '#fff');
-    txt(c, D.sup ? 'PURCHASED' : 'BILLED', X.dr, b, '#fecaca', 'right'); txt(c, D.sup ? 'PAID' : 'RECEIVED', X.cr, b, '#bbf7d0', 'right'); txt(c, 'BALANCE', X.bal, b, '#fff', 'right');
-  };
-  const draw = (c, pi) => {
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, LG_W, LG_H); c.textBaseline = 'alphabetic';
-    const W = LG_W - LG_M * 2;
-    if(pi === 0){
-      const g = c.createLinearGradient(LG_M, 0, LG_W - LG_M, 0); g.addColorStop(0, P.a); g.addColorStop(1, P.b);
-      box(c, LG_M, 30, W, 224, 28, g);
-      box(c, LG_M + 26, 50, 214, 34, 17, 'rgba(255,255,255,.18)'); font(c, 700, 20); txt(c, D.sup ? 'SUPPLIER LEDGER' : 'CUSTOMER LEDGER', LG_M + 133, 74, '#fff', 'center');
-      const ph = String(D.rec.phone || '').trim();
-      txt(c, fit(c, D.name || '', W - 52, 700, isUr(D.name) ? 32 : 48, 24), LG_M + 26, isUr(D.name) ? 134 : 138, '#fff');
-      if(ph){ font(c, 400, 24); txt(c, ph, LG_W - LG_M - 26, 75, '#fff', 'right'); }
-      box(c, LG_M + 16, 164, W - 32, 74, 18, '#ffffff');
-      const pw = 330; txt(c, fit(c, shop, W - 64 - pw, 700, 28, 18), LG_M + 34, 197, P.a);
-      font(c, 400, 20); txt(c, cut(c, [sPhone, sAddr].filter(Boolean).join('  •  '), W - 64 - pw), LG_M + 34, 225, '#475569');
-      font(c, 700, 22); txt(c, `${formatDateDMY(D.from)}  to  ${formatDateDMY(D.to)}`, LG_W - LG_M - 34, 196, '#0f172a', 'right');
-      font(c, 400, 19); txt(c, D.full ? 'Full record' : 'Selected dates', LG_W - LG_M - 34, 225, '#475569', 'right');
-      const bw = (W - 36) / 4, S = [
-        ['Opening balance', D.opening, '#fffbeb', '#fcd34d', '#92400e'], [D.sup ? 'Total purchased' : 'Total billed', D.totDr, '#fef2f2', '#fca5a5', '#b91c1c'],
-        [D.sup ? 'Total paid' : 'Total received', D.totCr, '#f0fdf4', '#86efac', '#15803d'], ['Balance', D.closing, P.soft, P.line, P.a]];
-      S.forEach((s, i) => { const x = LG_M + i * (bw + 12); box(c, x, 270, bw, 104, 20, s[2], s[3], 2); font(c, 700, 20); txt(c, s[0], x + bw / 2, 303, '#334155', 'center'); txt(c, fit(c, rs(Math.abs(s[1])), bw - 20, 700, 32, 16), x + bw / 2, 341, s[4], 'center'); if(s[1] < 0){ font(c, 400, 17); txt(c, D.sup ? 'receivable' : 'advance', x + bw / 2, 363, s[4], 'center'); } });
-      colHead(c, 394);
-    } else {
-      font(c, 700, 26); txt(c, cut(c, D.name, 560), LG_M + 6, 54, P.a); font(c, 400, 20); txt(c, cut(c, shop, 330), LG_W - LG_M - 6, 53, '#475569', 'right');
-      if(pages[pi].length) colHead(c, 72);
-    }
-    pages[pi].forEach(b => {
-      const t = T[b.k] || T.bill; box(c, LG_M, b.y, W, b.h, 16, t.bg, t.bd); box(c, LG_M + 7, b.y + 11, 6, b.h - 22, 3, t.bar);
-      const by = b.y + 32;
-      if(!b.noDate){ font(c, 400, 21); txt(c, formatDateDMY(b.date), X.date, by, '#334155'); }
-      font(c, 700, 23); (b.tl || [b.title]).forEach((l, i) => txt(c, l, b.noDate ? X.date : X.det, by + i * 28, '#0f172a'));
-      if(!b.cont){
-        const amt = (v, x, col, w) => { if(v && !b.ob) txt(c, fit(c, num(v), w, 700, 23, 13), x, by, col, 'right'); };
-        amt(b.dr, X.dr, '#b91c1c', 112); amt(b.cr, X.cr, '#15803d', 112);
-        const neg = b.bal < 0; txt(c, fit(c, num(Math.abs(b.bal)), 138, 700, 23, 13), X.bal, by, '#0f172a', 'right');
-        if(neg){ font(c, 400, 15); txt(c, D.sup ? 'receivable' : 'advance', X.bal, by + 17, '#64748b', 'right'); }
+  const vline = (c, x, a, b) => { c.beginPath(); c.moveTo(x, a); c.lineTo(x, b); c.stroke(); }, hline = (c, y) => { c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); };
+  // ہر قطار کی لائنیں؛ لمبا بل اگلے صفحے پر جاری رہتا ہے
+  const HEADH = 38, TOP1 = 252, TOPN = 54, BOT = LG_H - 38, PAD = 8, WAL = D.wallet > 0 && D.last ? 34 : 0, END = 42 + 66 + WAL;
+  const linesOf = r => {
+    font(m, 700, 21); const tu = isUr(r.title), out = wrap(m, r.title, DW, 2).map(t => ({h: tu ? 38 : 26, t, f: [700, tu ? 18 : 21], col: '#0f172a', up: tu ? 12 : 6}));
+    if(showItems) (r.items || []).forEach(i => {
+      const u = isUr(i.t), col = i.s ? '#9a3412' : '#334155', f = [400, u ? 16 : 19], a = (i.a < 0 ? '− ' : '') + num(Math.abs(i.a)), v = i.s ? (i.q ? `(${i.q})  ${a}` : a) : `${i.q} = ${a}`;
+      font(m, 700, 17); const vw = m.measureText(v).width; font(m, ...f);
+      if(m.measureText(i.t).width + 10 + vw <= DW) out.push({h: u ? 34 : 24, t: i.t, v, f, col, up: u ? 11 : 6});
+      else { // لمبا نام دو لائنوں میں، رقم آخری لائن پر؛ ایک چیز دو صفحوں میں نہ ٹوٹے (nb)
+        const w = wrap(m, i.t, DW, 2), fitLast = w.length > 1 && m.measureText(w[w.length - 1]).width + 10 + vw <= DW;
+        w.forEach((t, j) => out.push({h: u ? 34 : 24, t, v: fitLast && j === w.length - 1 ? v : '', f, col, up: u ? 11 : 6, nb: j > 0}));
+        if(!fitLast) out.push({h: 23, v, f, col, up: 6, nb: 1});
       }
-      let iy = by + ((b.tl || [1]).length - 1) * 28 + 32;
-      b.items.forEach(i => {
-        const col = i.s ? '#9a3412' : '#334155'; if(isUr(i.t)) iy += 8; font(c, 700, 20); const a = (i.a < 0 ? '− ' : '') + num(Math.abs(i.a)), aw = Math.max(74, c.measureText(a).width);
-        txt(c, a, X.detR, iy, col, 'right'); font(c, 400, 20); const q = i.q || '', qw = c.measureText(q).width;
-        if(q) txt(c, q, X.detR - aw - 14, iy, '#64748b', 'right');
-        if(isUr(i.t)) font(c, 400, 18); txt(c, cut(c, i.t, X.detR - X.det - aw - 14 - (q ? qw + 12 : 0)), X.det, iy, col); iy += isUr(i.t) ? 30 : 26;
-      });
-      if(b.noteOn){ font(c, 400, 19); txt(c, cut(c, b.note, X.detR - X.det), X.det, iy, '#9a3412'); }
     });
-    if(pi === 0 && !blocks.length){ box(c, LG_M, HEAD1, W, 80, 16, '#f8fafc', '#e2e8f0'); font(c, 400, 24); txt(c, 'No transactions in these dates', LG_W / 2, HEAD1 + 48, '#64748b', 'center'); }
-    if(pi === pages.length - 1){
-      box(c, LG_M, endY, W, 50, 16, '#f1f5f9', '#cbd5e1'); font(c, 700, 23); txt(c, 'TOTAL', X.date, endY + 33, '#0f172a');
-      txt(c, fit(c, num(D.totDr), 118, 700, 23, 13), X.dr, endY + 33, '#b91c1c', 'right'); txt(c, fit(c, num(D.totCr), 118, 700, 23, 13), X.cr, endY + 33, '#15803d', 'right'); 
-      const by = endY + 62, z = D.closing, g = c.createLinearGradient(LG_M, 0, LG_W - LG_M, 0); g.addColorStop(0, P.a); g.addColorStop(1, P.b);
-      box(c, LG_M, by, W, 100, 24, g);
-      const lbl = !z ? 'Account is clear' : D.sup ? (z > 0 ? `To be paid to ${D.name}` : `To be received from ${D.name}`) : (z > 0 ? `To be received from ${D.name}` : `Advance of ${D.name}`);
-      txt(c, fit(c, lbl, W - 400, 700, isUr(lbl) ? 24 : 28, 18), LG_M + 28, by + 45, '#fff'); font(c, 400, 20); txt(c, `Balance on ${formatDateDMY(D.to)}`, LG_M + 28, by + 76, '#e2e8f0');
-      txt(c, fit(c, rs(Math.abs(z)), 320, 700, 44, 22), LG_W - LG_M - 28, by + 65, '#fff', 'right');
-      if(D.wallet > 0 && D.last){ font(c, 700, 21); txt(c, `Wallet (advance kept with us): ${rs(D.wallet)}`, LG_W / 2, by + 132, '#1d4ed8', 'center'); }
+    if(r.note) out.push({h: 24, t: r.note, f: [400, 17], col: '#9a3412', up: 6, fit: 1});
+    return out;
+  };
+  const pages = [{y: TOP1 + HEADH, top: TOP1, rows: []}]; let pg = pages[0];
+  const next = () => { pages.push(pg = {y: TOPN + HEADH, top: TOPN, rows: []}); };
+  const put = (r, lines, cont) => { const h = Math.max(38, PAD * 2 + lines.reduce((t, l) => t + l.h, 0)); pg.rows.push({r, lines, cont, y: pg.y, h}); pg.y += h; };
+  const all = (D.before ? [{k: 'open', title: D.full ? 'Earlier balance' : `Balance before ${formatDateDMY(D.from)}`, bal: D.before, noDate: 1}] : []).concat(D.rows);
+  all.forEach(r => {
+    let ls = linesOf(r), cont = false;
+    while(ls.length){
+      const room = BOT - pg.y - PAD * 2; let k = 0, h = 0; while(k < ls.length && h + ls[k].h <= room){ h += ls[k].h; k++; }
+      while(k < ls.length && k > 1 && ls[k].nb) k--;
+      if(k < ls.length && k < 4 && pg.rows.length){ next(); continue; }
+      put(r, ls.slice(0, Math.max(1, k)), cont); ls = ls.slice(Math.max(1, k));
+      if(ls.length){ next(); cont = true; ls.unshift({h: 26, t: r.title + ' (continued)', f: [700, 19], col: '#475569', up: 6, fit: 1}); }
     }
-    c.fillStyle = '#cbd5e1'; c.fillRect(LG_M, FOOT + 8, W, 1.5); font(c, 700, 20); txt(c, cut(c, [shop, sPhone].filter(Boolean).join('  •  '), 700), LG_M + 4, FOOT + 38, P.a);
-    font(c, 400, 19); txt(c, `Page ${pi + 1} of ${pages.length}`, LG_W - LG_M - 4, FOOT + 38, '#475569', 'right');
+  });
+  if(pg.y + END > BOT) next();
+  const shop = String(AppState.settings.businessName || 'AIO POS').trim(), sPhone = String(AppState.settings.businessPhone || '').trim(), sAddr = String(AppState.settings.businessAddress || '').trim();
+  const draw = (c, pi) => {
+    const p = pages[pi], lastP = pi === pages.length - 1, W = R - L;
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, LG_W, LG_H); c.textBaseline = 'alphabetic';
+    if(pi === 0){
+      path(c, L, 14, W, 150, 16); c.fillStyle = P.a; c.fill();
+      font(c, 700, 17); txt(c, D.sup ? 'SUPPLIER LEDGER' : 'CUSTOMER LEDGER', L + 16, 39, '#d1fae5'); const ph = String(D.rec.phone || '').trim(); if(ph){ font(c, 700, 21); txt(c, ph, R - 16, 40, '#fff', 'right'); }
+      const u = isUr(D.name); txt(c, fit(c, D.name || '', W - 32, 700, u ? 25 : 42, 20), L + 16, u ? 83 : 84, '#fff');
+      c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L + 16, 101); c.lineTo(R - 16, 101); c.stroke();
+      txt(c, fit(c, shop, W - 272, 700, isUr(shop) ? 19 : 26, 15), L + 16, 129, '#fff'); font(c, 400, 18); txt(c, cut(c, [sPhone, sAddr].filter(Boolean).join('  •  '), W - 200), L + 16, 152, '#e2e8f0');
+      font(c, 700, 21); txt(c, `${formatDateDMY(D.from)} to ${formatDateDMY(D.to)}`, R - 16, 128, '#fff', 'right'); if(D.full){ font(c, 400, 18); txt(c, 'Full record', R - 16, 152, '#e2e8f0', 'right'); }
+      const cw = W / 4, S = [['Opening balance', D.opening, '#92400e'], [D.sup ? 'Total purchased' : 'Total billed', D.totDr, '#b91c1c'], [D.sup ? 'Total paid' : 'Total received', D.totCr, '#15803d'], ['Balance', D.closing, P.a]];
+      path(c, L, 172, W, 72, 14); c.fillStyle = P.soft; c.fill(); c.strokeStyle = P.line; c.lineWidth = 1.6; c.stroke();
+      S.forEach((s, i) => { const x = L + cw * i; if(i) vline(c, x, 172, 244); font(c, 700, 18); txt(c, s[0], x + cw / 2, 196, '#334155', 'center'); txt(c, fit(c, (s[1] < 0 ? '− ' : '') + rs(Math.abs(s[1])), cw - 14, 700, 27, 14), x + cw / 2, 229, s[2], 'center'); });
+    } else { font(c, 700, isUr(D.name) ? 17 : 24); txt(c, cut(c, D.name, 400), L + 4, isUr(D.name) ? 34 : 38, P.a); font(c, 400, 19); txt(c, cut(c, shop, 260), R - 4, 38, '#475569', 'right'); }
+    // جدول: پورے صفحے تک، باہر گول کونے
+    const y0 = p.top, endY = lastP ? BOT - END : BOT;
+    c.save(); path(c, L, y0, W, BOT - y0, 14); c.clip();
+    c.fillStyle = P.a; c.fillRect(L, y0, W, HEADH); font(c, 700, 19); const hb = y0 + 26;
+    txt(c, 'DATE', (CX[0] + CX[1]) / 2, hb, '#fff', 'center'); txt(c, 'DETAIL', DX, hb, '#fff');
+    [D.sup ? 'PURCHASED' : 'BILLED', D.sup ? 'PAID' : 'RECEIVED', 'BALANCE'].forEach((t, i) => txt(c, fit(c, t, 88, 700, 19, 14), (CX[i + 2] + CX[i + 3]) / 2, hb, '#fff', 'center'));
+    c.strokeStyle = P.line; c.lineWidth = 1.2;
+    p.rows.forEach(b => {
+      const r = b.r; c.fillStyle = BG[r.k] || '#fff'; c.fillRect(L, b.y, W, b.h); let y = b.y + PAD;
+      const by = b.y + PAD + 20;
+      if(!r.noDate && !b.cont){ font(c, 700, 19); txt(c, formatDateDMY(r.date).replace(/-20(\d\d)$/, '-$1'), (CX[0] + CX[1]) / 2, by, '#334155', 'center'); }
+      b.lines.forEach(l => { y += l.h; if(l.t) txt(c, l.fit ? fit(c, l.t, DW, l.f[0], l.f[1], 12) : (font(c, ...l.f), l.t), DX, y - l.up, l.col); if(l.v){ font(c, 700, 17); txt(c, l.v, CX[2] - 9, y - l.up, l.col, 'right'); } });
+      if(!b.cont){
+        const amt = (v, i, col) => txt(c, fit(c, num(v), CX[i + 1] - CX[i] - 14, 700, 22, 12), CX[i + 1] - 8, by, col, 'right');
+        if(r.dr && !r.ob) amt(r.dr, 2, '#b91c1c'); if(r.cr && !r.ob) amt(r.cr, 3, '#15803d');
+        txt(c, fit(c, (r.bal < 0 ? '− ' : '') + num(Math.abs(r.bal)), CX[5] - CX[4] - 14, 700, 22, 12), CX[5] - 8, by, '#0f172a', 'right');
+      }
+      hline(c, b.y + b.h);
+    });
+    if(lastP) for(let y = p.y + 38; y < endY - 12; y += 38) hline(c, y); // باقی صفحہ رجسٹر کی خالی لائنیں
+    if(!all.length){ font(c, 700, 20); txt(c, 'No transactions', DX, p.y + 26, '#64748b'); }
+    if(lastP){
+      const ty = BOT - END; c.fillStyle = P.soft; c.fillRect(L, ty, W, 42); c.lineWidth = 2; hline(c, ty); c.lineWidth = 1.2; font(c, 700, 22); txt(c, 'TOTAL', DX, ty + 29, '#0f172a');
+      txt(c, fit(c, num(D.totDr), 86, 700, 22, 12), CX[3] - 8, ty + 29, '#b91c1c', 'right'); txt(c, fit(c, num(D.totCr), 86, 700, 22, 12), CX[4] - 8, ty + 29, '#15803d', 'right'); txt(c, fit(c, (D.closing < 0 ? '− ' : '') + num(Math.abs(D.closing)), 86, 700, 22, 12), CX[5] - 8, ty + 29, '#0f172a', 'right');
+      if(WAL){ c.fillStyle = BG.wal; c.fillRect(L, ty + 42, W, WAL); font(c, 700, 20); txt(c, `Wallet (advance kept with us): ${rs(D.wallet)}`, LG_W / 2, ty + 66, '#1d4ed8', 'center'); }
+      const by = ty + 42 + WAL, z = D.closing; c.fillStyle = P.a; c.fillRect(L, by, W, 66);
+      const lbl = !z ? 'Account is clear' : D.sup ? (z > 0 ? `To be paid to ${D.name}` : `To be received from ${D.name}`) : (z > 0 ? `To be received from ${D.name}` : `Advance of ${D.name}`);
+      txt(c, fit(c, lbl, W - 270, 700, isUr(lbl) ? 17 : 25, 14), L + 16, by + (isUr(lbl) ? 28 : 30), '#fff'); font(c, 400, 18); txt(c, `Balance on ${formatDateDMY(D.to)}`, L + 16, by + 55, '#e2e8f0');
+      txt(c, fit(c, rs(Math.abs(z)), 230, 700, 38, 18), R - 16, by + 46, '#fff', 'right');
+    }
+    c.strokeStyle = P.line; c.lineWidth = 1.2; [1, 2, 3, 4].forEach(i => vline(c, CX[i], y0, lastP ? endY + 42 : BOT));
+    c.restore(); path(c, L, y0, W, BOT - y0, 14); c.strokeStyle = P.a; c.lineWidth = 2.2; c.stroke();
+    font(c, 700, 19); txt(c, cut(c, [shop, sPhone].filter(Boolean).join('  •  '), 500), L + 4, LG_H - 13, P.a); font(c, 400, 18); txt(c, `Page ${pi + 1} of ${pages.length}`, R - 4, LG_H - 13, '#475569', 'right');
   };
   return {count: pages.length, draw};
 }
@@ -21684,7 +21638,7 @@ async function ledgerBuild(){
     const D = ledgerData(currentProfileType, currentProfileId); if(!D) return;
     try{ await Promise.race([Promise.all([document.fonts.load("700 24px 'Roboto Condensed'"), document.fonts.load("400 24px 'Roboto Condensed'"), document.fonts.load("700 24px 'Noto Nastaliq Urdu'", 'ا')]), new Promise(r => setTimeout(r, 2500))]); }catch(e){}
     if(job !== ledgerJob) return;
-    const L = ledgerPages(D, document.getElementById('lgItems').checked), k = L.count > 40 ? 1.2 : 1.6;
+    const L = ledgerPages(D, document.getElementById('lgItems').checked), k = L.count > 40 ? 1.7 : 2.2;
     const cv = document.createElement('canvas'); cv.width = Math.round(LG_W * k); cv.height = Math.round(LG_H * k);
     const c = cv.getContext('2d'), jpgs = []; ledgerUrls.forEach(u => URL.revokeObjectURL(u)); ledgerUrls = []; prev.innerHTML = '';
     for(let i = 0; i < L.count; i++){
@@ -36608,9 +36562,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#321'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#322'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "📄 New Ledger PDF: open a customer or supplier, tap Transactions, then Ledger PDF. Choose 1 month, 1 year, 2 years or the full record and share it";
+  const UPDATE_NOTE = "📄 Ledger PDF is now a full A4 page with bigger text and a clean table. Transactions list: balance after returns and wallet payments is corrected";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
