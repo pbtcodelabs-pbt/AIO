@@ -493,13 +493,7 @@
   @media (max-width:860px){ html body #sidebar{min-width:0 !important; max-width:32vw !important;} html body #sidebar .sbBrand{font-size:12px;} html body #sidebar .sbHint{font-size:9px; line-height:1.2;} }
 
 
-  /* --- 💬 Chat with Developer بلبلہ — Login/Subscription دونوں جگہ (Home پر اب Business Card کے اندر ہے) --- */
-  .devChatBubble{
-    position:fixed; bottom:20px; left:20px; z-index:3500; width:56px; height:56px; border-radius:50%;
-    background:linear-gradient(155deg, var(--primary), var(--primary-dark)); color:#fff; font-size:26px;
-    display:flex; align-items:center; justify-content:center; cursor:pointer; border:none;
-    box-shadow:0 4px 16px rgba(0,0,0,.3);
-  }
+  /* --- 💬 رابطے کا پینل --- */
   .devChatPanel{
     position:fixed; bottom:86px; left:20px; z-index:3500; width:280px; max-width:80vw; background:#fff;
     border-radius:16px; box-shadow:0 8px 30px rgba(0,0,0,.28); padding:16px; display:none;
@@ -2987,8 +2981,6 @@ span.drPaidTag{margin:0 4px 0 0; font-size:11px;}
     #globalSearchBar .gsbHomeIcons{display:none; align-items:center; gap:5px;}
     body.home-active #globalSearchBar .gsbHomeIcons{display:flex;}
     #globalSearchBar .gsbBtn{width:30px; height:30px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.18); color:#fff; font-size:14px; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto;}
-    /* AIO0711SA174 (ہیلپ ڈیسک #82): پیلا Help Desk گول 30px خانے میں پھنس کر ساتھ والے بٹن کے نیچے کٹ رہا تھا — اپنی پوری چوڑائی */
-    #globalSearchBar .gsbBtn.gsbHelp{width:auto; min-width:0; height:30px; border:0; background:none; border-radius:999px; padding:0 2px; margin:0 2px; overflow:visible;}
     #globalSearchBar .gsbBtn.gsbGear{background:#fff; color:var(--primary-dark);}
     #globalSearchBar .gsbBtn:active{transform:scale(.9);}
     #globalSearchBar .uiZoomStepper{background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.35);}
@@ -3743,7 +3735,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#319</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#320</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3820,7 +3812,6 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <!-- ---------- 📦 پیکج دیکھنے کا چھوٹا سا لنک — سب سے آخر میں، جو دیکھنا چاہے وہ دیکھ لے ---------- -->
     <div class="loginHint" style="margin-top:6px;"><a href="javascript:void(0)" onclick="openPackagePlansModal()" style="color:var(--muted); font-weight:700; font-size:12px; text-decoration:underline;">📦 View Subscription Plans</a></div>
   </div>
-  <button class="devChatBubble" onclick="openHelpDesk()" title="Help Desk">💬</button>
 </div>
 
 <!-- 💬 Chat with Developer — مشترکہ پینل، دونوں جگہ (Login اور Home) سے کھلتا ہے -->
@@ -3957,7 +3948,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#319</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#320</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -3987,7 +3978,6 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
       <div class="gsbHomeIcons">
           <button class="gsbBtn gsbGear" id="hbcSettingsBtn" onclick="goTo('settings')" title="Settings"><span class="gsbCirc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10.2 3.1V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span><span class="gsbLbl">Settings</span></button>
           <button class="gsbBtn" onclick="shareAppLink()" title="Share This App"><span class="gsbCirc"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true" style="display:block;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg></span><span class="gsbLbl">Share</span></button>
-          <button class="gsbBtn gsbHelp" onclick="openHelpDesk()" title="PBT Help Desk — report a problem or suggestion"><span class="pbthd-sos"></span></button>
           <button class="gsbBtn gsbOut" onclick="logout();" title="Logout"><span class="gsbCirc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M12 3v8"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg></span><span class="gsbLbl">Logout</span></button>
           <button class="gsbBtn gsbLink admin-only muOnly" onclick="openConnectHub()" title="Connect / Join / Contact"><span class="gsbCirc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg></span><span class="gsbLbl">Support</span></button>
       </div>
@@ -10194,7 +10184,7 @@ const NAV_ITEMS = [
   {id:22, icon:'<span class="pbthd-sos"></span>', label:'PBT Help Desk',         action:'openHelpDesk', always:true}, // AIO0111SU142: مسئلہ / مشورہ — سب کے لیے (ملازم بھی)
   {id:23, icon:'📅', label:'Daily Recovery',        screen:'recovery'} /* AIO1411SA209 */
 ];
-const NAV_DEFAULT_HOME_ADMIN = [1,2,3,4,5,6,7,8,9,10,11,12,23,13,15,16,17,18,19,20,21,22];
+const NAV_DEFAULT_HOME_ADMIN = [1,2,3,4,5,6,7,8,9,10,11,12,23,13,15,16,17,18,19,20,21];
 // ---------- پرانے نمبر (AIO1210MO019–021) → نئے A–Z نمبر، تاکہ کسی کی بنائی ہوئی ترتیب ضائع نہ ہو ----------
 const NAV_OLD_TO_NEW = {1:4, 2:3, 3:1, 4:13, 5:5, 6:18, 7:6, 8:19, 9:12, 10:7, 11:20, 12:16, 13:9, 14:21, 15:17, 16:2, 17:15, 18:11, 19:10, 20:8, 21:14};
 function migrateNavNumbering(){
@@ -10226,17 +10216,10 @@ function getAllowedNavItems(){
   });
 }
 function homeTilesKey(){ return AppState.currentRole === 'admin' ? 'homeTilesAdmin' : 'homeTilesSalesman'; }
+/* AIO#320 (مالک کا حکم): «PBT Help Desk» (22) ہوم کی ٹائل نہیں — ہوم پر صرف کنارے کی پٹی میں؛ مینیو میں ویسا */
+const NAV_HELP = 22;
 function getHomeTileIds(){
   migrateNavNumbering();
-  // AIO0111SU142: پہلے سے بنی ہوم ترتیب میں بھی ایک بار «🆘 PBT Help Desk» جوڑ دیں
-  if(AppState.settings && !AppState.settings.helpDeskTile){
-    ['homeTilesAdmin','homeTilesSalesman'].forEach(k => {
-      const a = AppState.settings[k];
-      if(Array.isArray(a) && !a.map(Number).includes(22)) a.push(22);
-    });
-    AppState.settings.helpDeskTile = true;
-    try{ persistAllData(); }catch(e){}
-  }
   // AIO1411SA209: «📅 Daily Recovery» ٹائل پرانی ترتیب میں بھی ایک بار جڑ جائے (صرف ایڈمن)
   if(AppState.settings && !AppState.settings.recoveryTile){
     const a = AppState.settings.homeTilesAdmin;
@@ -10249,7 +10232,7 @@ function getHomeTileIds(){
   const base = Array.isArray(saved) ? saved
     : (AppState.currentRole === 'admin' ? NAV_DEFAULT_HOME_ADMIN : allowedIds);
   const seen = new Set();
-  return base.map(Number).filter(id => allowedIds.includes(id) && !seen.has(id) && seen.add(id));
+  return base.map(Number).filter(id => id !== NAV_HELP && allowedIds.includes(id) && !seen.has(id) && seen.add(id));
 }
 function saveHomeTileIds(ids){
   AppState.settings[homeTilesKey()] = ids.map(Number);
@@ -10385,7 +10368,7 @@ function renderSidebarNav(){
     mode === 'numdesc' ? b.id - a.id :
     mode === 'az' ? a.label.localeCompare(b.label) :
     mode === 'za' ? b.label.localeCompare(a.label) : a.id - b.id);
-  const onHome = new Set(AppState.currentRole ? getHomeTileIds() : []);
+  const onHome = new Set(AppState.currentRole ? [NAV_HELP, ...getHomeTileIds()] : []);
   const maxId = items.length ? Math.max(...items.map(x => x.id)) : 0;
   const a1 = document.getElementById('sbSortAsc'), a2 = document.getElementById('sbSortDesc');
   if(a1){ a1.classList.toggle('active', mode === 'num'); a1.textContent = `1 → ${maxId || ''}`; }
@@ -10416,7 +10399,7 @@ function renderSidebarNav(){
       if(!card) return;
       const id = Number(card.dataset.navId);
       if(homeEditMode){
-        if(getHomeTileIds().includes(id)){ showNavToast('Already on Home'); return; }
+        if(id === NAV_HELP || getHomeTileIds().includes(id)){ showNavToast('Already on Home'); return; }
         addHomeTile(id); renderHomeIconGrid(); renderSidebarNav(); showNavToast('Added to Home'); return;
       }
       runNavItem(navItemById(id));
@@ -10680,7 +10663,7 @@ function navOnDragEnd(){
     document.body.classList.remove('navDragging');
     if(dropped){
       const ids = [...grid.querySelectorAll('.navTile')].map(el => Number(el.dataset.navId));
-      const wasNew = NavDrag.kind === 'sidebar' && !getHomeTileIds().includes(NavDrag.id);
+      const wasNew = NavDrag.kind === 'sidebar' && NavDrag.id !== NAV_HELP && !getHomeTileIds().includes(NavDrag.id);
       saveHomeTileIds(ids);
       if(wasNew) showNavToast('Added to Home');
     }
@@ -36383,9 +36366,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#319'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#320'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "☁️ Auto backup now runs at 12 noon and 9 pm. If a backup is pending after 9 pm, the Google Drive button on Home turns red; once everything is saved it turns green";
+  const UPDATE_NOTE = "🎧 PBT HELP is now in the side strip, next to Share and Other Apps, all three the same size. The old separate help buttons are gone";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -38913,7 +38896,6 @@ html body #subStatusStrip{font-size:11.5px;}
   html body.home-active #globalSearchBar .gsbLink .gsbCirc{background:linear-gradient(150deg,#3b82f6,#1d4ed8); box-shadow:0 3px 6px rgba(29,78,216,.4), 0 1px 0 rgba(255,255,255,.3) inset;}
   html body.home-active #globalSearchBar .gsbLbl{display:block; font-size:10px; font-weight:600; line-height:1.1; color:var(--aioInk);}
   html body.home-active #globalSearchBar.expanded .gsbLbl{display:none;}
-  html body.home-active #globalSearchBar .gsbHelp{padding:0 4px; border-left:1px solid #e1ece3;}
 
   /* ---------- نچلی نیویگیشن بار (صرف ہوم) ---------- */
   html body.home-active #aioBottomNav{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:700; height:calc(62px + env(safe-area-inset-bottom,0px)); padding-bottom:env(safe-area-inset-bottom,0px);
