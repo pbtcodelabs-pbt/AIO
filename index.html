@@ -2008,6 +2008,14 @@ span.drPaidTag{margin:0 4px 0 0; font-size:11px;}
   .stBar{display:flex; gap:6px; align-items:center; margin:6px 0 8px;}
   .stBar select{flex:1; min-width:0; height:36px; padding:4px 8px; border:1.5px solid #c7d2fe; border-radius:10px; font-size:13px; font-weight:800; background:#fff; color:var(--primary-dark);}
   .stBar button{flex:0 0 auto; height:36px; padding:0 12px; border:none; border-radius:10px; font-size:13px; font-weight:800; cursor:pointer; background:#eef2ff; color:var(--primary-dark);}
+  .stBar .lgBtn{background:#0f766e; color:#fff;}
+  #ledgerPdfModal .lgBox{width:min(560px, calc(100vw - 20px)); height:92vh; height:92dvh; max-height:none; padding:14px; display:flex; flex-direction:column; gap:9px; overflow:hidden;}
+  #lgPeriod{height:42px; padding:4px 10px; border:1.5px solid #99f6e4; border-radius:12px; font-size:15px; font-weight:800; background:#f0fdfa; color:#134e4a; flex:0 0 auto;}
+  .lgChk{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:700; color:#334155;} .lgChk input{width:20px; height:20px;}
+  .lgInfo{font-size:13px; font-weight:700; color:#475569; min-height:18px;}
+  .lgPrev{flex:1; min-height:0; overflow-y:auto; background:#e2e8f0; border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:8px;}
+  .lgPrev img{width:100%; display:block; border-radius:8px; background:#fff;}
+  #ledgerPdfModal .modalBtns{margin:0; flex:0 0 auto;} #ledgerPdfModal .modalBtns button:disabled{opacity:.45;}
   .stRange{display:flex; gap:6px; align-items:center; margin:-2px 0 8px;}
   .stRange input{flex:1; min-width:0; height:34px; padding:2px 6px; border:1px solid #dbe1ea; border-radius:8px; font-size:12.5px;}
   .stSum{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px;}
@@ -3735,7 +3743,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#320</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#321</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3948,7 +3956,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#320</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#321</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -5084,6 +5092,22 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     </div>
 
     <!-- PARTY PROFILE MODAL (کسٹمر/سپلائر کی Completed 360° پروفائل — ایک ہی جگہ سب کچھ) -->
+    <!-- 📄 AIO#321: لیجر PDF — تاریخ کا فلٹر، صفحوں کی جھلک، شیئر / پرنٹ (profileModal سے پہلے تاکہ Back پہلے اسے بند کرے) -->
+    <div class="modalOverlay" id="ledgerPdfModal" style="z-index:860;" onclick="if(event.target===this) closeLedgerPdf()">
+      <div class="modalBox lgBox">
+        <div class="ilHead"><h3 id="ledgerPdfTitle" style="margin:0;">📄 Ledger PDF</h3><span class="closeBtn" onclick="closeLedgerPdf()">✖</span></div>
+        <select id="lgPeriod" aria-label="Period" onchange="ledgerPeriod(this.value)"></select>
+        <div class="stRange" id="lgRange" style="display:none; margin:0;"><input type="date" id="lgFrom" aria-label="From" onchange="ledgerDates()"><span style="font-size:12px; color:var(--muted);">to</span><input type="date" id="lgTo" aria-label="To" onchange="ledgerDates()"></div>
+        <label class="lgChk"><input type="checkbox" id="lgItems" checked onchange="ledgerBuild()"> Show items of every bill</label>
+        <div class="lgInfo" id="lgInfo"></div>
+        <div class="lgPrev" id="lgPrev"></div>
+        <div class="modalBtns">
+          <button class="cancelBtn" data-lg onclick="printPartyStatement()">🖨️ Print</button>
+          <button class="saveBtn" data-lg onclick="sharePartyStatement()">📤 Share PDF</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modalOverlay" id="profileModal" onclick="if(event.target===this) this.classList.remove('show')">
       <div class="profileBox" id="profileBoxEl">
         <div class="profileHead" id="profileHeadEl">
@@ -20998,6 +21022,11 @@ function getDateRangeForKey(key, customFrom, customTo){
       const from = new Date(today.getFullYear(), 0, 1);
       return {from, to: new Date(new Date(today.getFullYear()+1, 0, 1).getTime() - 1)};
     }
+    case 'm1': case 'm6': case 'y1': case 'y2': { // AIO#321: لیجر، آج سے پیچھے 1 / 6 / 12 / 24 مہینے
+      const n = {m1: 1, m6: 6, y1: 12, y2: 24}[key], from = new Date(today.getFullYear(), today.getMonth() - n, 1);
+      from.setDate(Math.min(today.getDate(), new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()));
+      return {from, to: new Date(today.getTime() + 86400000 - 1)};
+    }
     case 'custom': {
       if(!customFrom || !customTo) return null;
       const from = new Date(customFrom);
@@ -21275,7 +21304,7 @@ function renderCustomerBillsSection(customerId){
 // ===================== AIO2810WE116: 📜 لین دین (کھاتہ) — گاہک/سپلائر کی ہر حرکت تاریخ وار، چلتا بیلنس، ایک ڈراپ ڈاؤن فلٹر، پرنٹ =====================
 // بیلنس آخر سے پیچھے کی طرف: آخری بیلنس ہمیشہ موجودہ بقایہ کے برابر؛ شروع سے پہلے کا فرق «Earlier balance» قطار میں
 let stFilter = {key: 'all', from: '', to: ''};
-const ST_KEYS = [['all','📅 All time'],['today','Today'],['week','This week'],['lastweek','Last week'],['month','This month'],['lastmonth','Last month'],['year','This year'],['custom','📆 Dates…']];
+const ST_KEYS = [['all','📅 All time'],['today','Today'],['week','This week'],['lastweek','Last week'],['month','This month'],['lastmonth','Last month'],['m1','Last 1 month'],['m6','Last 6 months'],['year','This year'],['y1','Last 1 year'],['y2','Last 2 years'],['custom','📆 Dates…']];
 function stEsc(t){ return String(t ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
 function stMoney(n){ return 'Rs. ' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString(); }
 // منفی بیلنس کو الٹے نام سے (سپلائر -10,000 = ہم نے 10,000 لینے ہیں)
@@ -21290,12 +21319,12 @@ function buildPartyStatement(type, id){
       const d = invoiceReceivableDelta(inv);
       if(!d) return;
       const paid = (inv.cash_received_now || 0) + (inv.wallet_applied || 0);
-      rows.push({date: invLocalDate(inv), ts: inv.created_at || '', text: `🧾 ${/^bill/i.test(inv.invoice_no || '') ? '' : 'Bill '}${inv.invoice_no} — Rs. ${(inv.grand_total || 0).toLocaleString()}${paid ? ` (paid ${paid.toLocaleString()})` : ''}`,
+      rows.push({inv, date: invLocalDate(inv), ts: inv.created_at || '', text: `🧾 ${/^bill/i.test(inv.invoice_no || '') ? '' : 'Bill '}${inv.invoice_no} — Rs. ${(inv.grand_total || 0).toLocaleString()}${paid ? ` (paid ${paid.toLocaleString()})` : ''}`,
         dr: d > 0 ? d : 0, cr: d < 0 ? -d : 0, open: `closeProfileModal(); openInvoicePreview(${inv.invoice_id});`});
     });
     const firstObC = (c.walletHistory || []).map(h => h.type).lastIndexOf('opening_balance'); // سب سے پہلا = اوپننگ، باقی = ایڈجسٹمنٹ (اپنی تاریخ پر)
     (c.walletHistory || []).forEach((h, i) => {
-      if(h.type === 'receivable_collected') rows.push({date: h.date, ts: (h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0')), text: `📥 Payment received (${h.via === 'wallet' ? 'wallet' : h.via === 'bank' ? 'bank' : 'cash'})${h.by ? ' — 👤 ' + h.by : ''}`, dr: 0, cr: h.amount, del: i});
+      if(h.type === 'receivable_collected') rows.push({auto: h.via === 'wallet' && /^Auto-applied to/.test(h.note || ''), date: h.date, ts: (h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0')), text: `📥 Payment received (${h.via === 'wallet' ? 'wallet' : h.via === 'bank' ? 'bank' : 'cash'})${h.by ? ' — 👤 ' + h.by : ''}`, dr: 0, cr: h.amount, del: i});
       else if(h.type === 'opening_balance'){
         const first = i === firstObC, add = h.direction === 'add', cr = add ? 0 : (h.toReceivable != null ? h.toReceivable : h.amount);
         const legacyNote = /^(Opening balance( set)?|Balance corrected)$/.test(h.note || '');
@@ -21310,7 +21339,7 @@ function buildPartyStatement(type, id){
     (s.purchaseHistory || []).forEach((po, idx) => {
       if(po.payableAdded === false) return; // ابھی وصول نہیں ہوا — کھاتے میں نہیں
       const d = po.payableAdded === true && po.receivedDate ? po.receivedDate : po.date;
-      rows.push({date: d, ts: (d || '') + 'T09:00', text: `📦 ${po.status === 'received' ? 'Shipment received' : 'Purchase order (not received yet)'} — ${po.items.length} item(s)`,
+      rows.push({po, date: d, ts: (d || '') + 'T09:00', text: `📦 ${po.status === 'received' ? 'Shipment received' : 'Purchase order (not received yet)'} — ${po.items.length} item(s)`,
         dr: po.total || 0, cr: 0, open: `closeProfileModal(); openPoPreview(${s.supplier_id}, ${idx});`});
     });
     const firstObS = (s.ledgerHistory || []).map(h => h.type).lastIndexOf('opening_balance');
@@ -21318,7 +21347,7 @@ function buildPartyStatement(type, id){
       const ts = h.at && String(h.at).slice(0,10) === String(h.date || '').slice(0,10) ? h.at : (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0'); /* AIO0811SU176 (#125): بغیر وقت کی ادائیگی اسی دن کے بل کے بعد */
       if(h.type === 'payment') rows.push({date: h.date, ts, text: `💵 Payment sent${h.note ? ' — ' + h.note : ''}${h.by ? ' — 👤 ' + h.by : ''}`, dr: 0, cr: h.amount, del: i});
       else if(h.type === 'return') rows.push({date: h.date, ts, text: `↩️ ${h.note || 'Item return'}`, dr: 0, cr: h.amount});
-      else if(h.type === 'adjust') rows.push({date: h.date, ts, text: `✏️ Shipment edited${h.note ? ' — ' + h.note : ''}`, dr: h.amount > 0 ? h.amount : 0, cr: h.amount < 0 ? -h.amount : 0});
+      else if(h.type === 'adjust') rows.push({adj: 1, date: h.date, ts, text: `✏️ Shipment edited${h.note ? ' — ' + h.note : ''}`, dr: h.amount > 0 ? h.amount : 0, cr: h.amount < 0 ? -h.amount : 0});
       else if(h.type === 'opening_balance'){
         const first = i === firstObS, add = h.direction === 'add';
         const legacyNote = /^(Opening balance|Balance corrected)$/.test(h.note || '');
@@ -21367,8 +21396,7 @@ function renderPartyStatementInto(type, id){
   el.innerHTML = `
     <div class="stBar">
       <select onchange="setStatementFilter(this.value)" aria-label="Filter">${ST_KEYS.map(([k, l]) => `<option value="${k}" ${stFilter.key === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <button type="button" onclick="printPartyStatement()" title="Print">🖨️ Print</button>
-      <button type="button" onclick="sharePartyStatement()" title="Share on WhatsApp">📤</button>
+      <button type="button" class="lgBtn" onclick="openLedgerPdf()" title="Ledger PDF: share / print">📄 Ledger PDF</button>
     </div>
     ${stFilter.key === 'custom' ? `<div class="stRange"><input type="date" id="stFrom" value="${stFilter.from}" onchange="setStatementRange()"><span style="font-size:12px; color:var(--muted);">to</span><input type="date" id="stTo" value="${stFilter.to}" onchange="setStatementRange()"></div>` : ''}
     <div class="stSum"><div class="dr"><small>${drLbl}</small><b>${stMoney(totDr)}</b></div><div class="cr"><small>${crLbl}</small><b>${stMoney(totCr)}</b></div><div class="bal"><small>${balLbl}</small><b>${stMoney(Math.abs(closing))}</b></div></div>
@@ -21432,44 +21460,258 @@ async function deletePartyTxn(type, id, idx){
   try{ if(document.getElementById('screen-payments')?.classList.contains('active')) renderPaymentsScreen(); }catch(e){}
   showNavToast('🗑️ Entry deleted — balance corrected');
 }
-function partyStatementLines(){
-  const st = buildPartyStatement(currentProfileType, currentProfileId); if(!st) return null;
-  return {st, f: stFiltered(st), sup: currentProfileType === 'suppliers'};
+/* ===================== 📄 AIO#321 (مالک کا حکم، 28 دسمبر 2026): گاہک / سپلائر کا پورا لیجر خوبصورت PDF میں — تاریخ کا فلٹر، ہر بل کا سامان، چلتا بیلنس =====================
+   • ledgerRows(): کھاتے (buildPartyStatement) کی وصولی / ادائیگی / اوپننگ + ہر بل اور شپمنٹ اپنی پوری رقم اور ادا شدہ رقم کے ساتھ (نقد بل بھی)۔
+   • گاہک کو جانے والی چیز: خرید قیمت، ملازم کا نام اور نجی نوٹ کبھی نہیں۔
+   • PDF خود بنتی ہے (JPEG صفحے، کوئی لائبریری / انٹرنیٹ نہیں)، اس لیے اردو نام بھی درست۔ */
+function ledgerBillPaid(inv){
+  const G = Number(inv.grand_total) || 0;
+  const counter = inv.payment_method === 'cash' && !(inv.cash_received_now > 0) && !(inv.wallet_applied > 0);
+  if(counter) return {cr: G, refund: 0};
+  const paid = moneyRound(G - invoiceReceivableDelta(inv));
+  const returned = moneyRound((inv.items || []).reduce((t, i) => t + (i.returned ? Number(i.returnAmount) || 0 : 0), 0));
+  if(!returned) return {cr: paid, refund: 0};
+  // واپسی: جتنا بقایا سے کٹا وہ بقایا میں، باقی گاہک کو واپس ملا (نقد / والٹ) — وہ «ادا شدہ» میں سے کم
+  const cash = Number(inv.cash_received_now) || 0, wal = Number(inv.wallet_applied) || 0;
+  const full = moneyRound((inv.items || []).reduce((t, i) => t + (Number(i.qty) || 0) * (Number(i.unitPrice) || 0), 0) - (Number(inv.discount) || 0) + (Number(inv.tax_amount) || 0)); // واپسی سے پہلے کا بل
+  const due0 = Math.max(0, moneyRound(full - wal - Math.max(0, cash - (Number(inv.previous_balance) || 0))));
+  const off = Math.max(0, moneyRound(due0 - (Number(inv.amount_due) || 0)));
+  return {cr: moneyRound(G - (full - paid - off)), refund: Math.max(0, moneyRound(returned - off))};
+}
+function ledgerQty(i){ const q = Number(i.qty) || 0; return isLooseWeightItem(i) ? fmtLooseWeight(q, i.unit) : String(Math.round(q * 1000) / 1000); }
+function ledgerRows(type, id){
+  const st = buildPartyStatement(type, id); if(!st) return null;
+  const sup = type === 'suppliers', rec = sup ? suppliersData.find(x => x.supplier_id === id) : customersData.find(x => x.customer_id === id);
+  const n = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString();
+  const rows = [];
+  st.rows.forEach(r => {
+    if(r.inv || r.adj || r.auto) return;   // بل نیچے پوری شکل میں؛ شپمنٹ کی ترمیم PO کی رقم میں پہلے سے؛ والٹ کی خودکار کٹوتی بل میں پہلے سے
+    if(r.po){
+      const items = (r.po.items || []).map(i => ({t: itemDisplayName(i.name), q: `${ledgerQty(i)} × ${n(i.cost)}`, a: moneyRound((Number(i.qty) || 0) * (Number(i.cost) || 0))}));
+      rows.push({k: 'bill', date: r.date, ts: r.ts, title: 'Goods received', items, dr: r.dr, cr: 0});
+      return;
+    }
+    if(!r.dr && !r.cr) return;
+    const ob = /^⚖️/.test(r.text), ret = /^↩️/.test(r.text);
+    let t = String(r.text).replace(/^[^\w(]+/, '').replace(/ — 👤 .*$/, '');
+    if(ob) t = t.replace(/ — to be (received|paid)/, '');
+    rows.push({k: ob ? 'open' : ret ? 'ret' : 'pay', ob: r.ob, date: r.date, ts: r.ts, title: t, dr: r.dr, cr: r.cr});
+  });
+  if(!sup){
+    invoicesData.filter(v => v.customer_id === id && v.status !== 'voided').forEach(v => {
+      const p = ledgerBillPaid(v), G = Number(v.grand_total) || 0, cr = p.cr;
+      const items = (v.items || []).map(i => ({t: itemDisplayName(i.name), q: `${ledgerQty(i)} × ${n(i.unitPrice)}`, a: moneyRound((Number(i.qty) || 0) * (Number(i.unitPrice) || 0))}));
+      if(Number(v.discount) > 0) items.push({t: 'Discount', a: -v.discount, s: 1});
+      if(Number(v.tax_amount) > 0) items.push({t: 'Tax', a: v.tax_amount, s: 1});
+      (v.items || []).filter(i => i.returned && Number(i.returnAmount) > 0).forEach(i => items.push({t: 'Returned: ' + itemDisplayName(i.name), q: ledgerQty({...i, qty: i.returnQty}), a: -i.returnAmount, s: 1}));
+      rows.push({k: 'bill', date: invLocalDate(v), ts: v.created_at || '', title: `${/^bill/i.test(v.invoice_no || '') ? '' : 'Bill '}${v.invoice_no || ''}`, items,
+        note: p.refund > 0 ? `Rs. ${n(p.refund)} given back for returned items` : '', dr: moneyRound(G + Math.max(0, -cr)), cr: Math.max(0, cr)});
+    });
+    // واپسی کے بعد حذف ہوا بل: بل ہٹ گیا مگر اس پر دی ہوئی رقم گاہک کی رہی (executeVoidBill)
+    invoicesData.filter(v => v.customer_id === id && v.status === 'voided' && (v.items || []).some(i => i.returned) && !(v.payment_method === 'cash' && !(v.cash_received_now > 0) && !(v.wallet_applied > 0))).forEach(v => {
+      const cr = ledgerBillPaid(v).cr; if(!cr) return;
+      rows.push({k: 'pay', date: invLocalDate(v), ts: v.created_at || '', title: `Paid on ${v.invoice_no || 'bill'} (bill cancelled)`, dr: Math.max(0, -cr), cr: Math.max(0, cr)});
+    });
+    (rec.walletHistory || []).forEach((h, i) => {
+      if(h.type !== 'deposit' && h.type !== 'redeem') return;
+      const note = String(h.note || ''), kept = /kept as advance$/.test(note);
+      if(/^(Returned — |Change taken back|To be paid \(opening)/.test(note)) return;
+      rows.push({k: 'wal', date: h.date, ts: h.at || (h.date || '') + 'T23:59:' + String(59 - Math.min(59, i)).padStart(2, '0'),
+        title: kept ? 'Extra payment moved to wallet (advance)' : `${h.type === 'deposit' ? 'Added to wallet (advance)' : 'Used from wallet'}: Rs. ${n(h.amount)}`, dr: kept ? Number(h.amount) || 0 : 0, cr: 0});
+    });
+  }
+  const first = rows.filter(x => !x.ob && x.date).map(x => x.date).sort()[0];
+  rows.forEach(x => { if(x.ob && first && first < x.date){ x.date = first; x.ts = ''; } });
+  const ts = t => { if(!t) return 0; const v = Date.parse(/Z$|[+-]\d\d:\d\d$/.test(t) ? t : String(t).replace(' ', 'T')); return isNaN(v) ? 0 : v; };
+  rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (ts(a.ts) - ts(b.ts)));
+  let run = st.current;
+  for(let i = rows.length - 1; i >= 0; i--){ rows[i].bal = run; run = moneyRound(run - rows[i].dr + rows[i].cr); }
+  return {rows, earlier: run, current: st.current, sup, rec, name: st.name, wallet: sup ? 0 : Number(rec.wallet_balance) || 0};
+}
+function ledgerData(type, id){
+  const L = ledgerRows(type, id); if(!L) return null;
+  const f = stFiltered(L), today = localDateStr(new Date());
+  const main = f.rows.filter(x => !x.ob), opening = moneyRound(f.before + f.rows.filter(x => x.ob).reduce((t, x) => t + x.dr - x.cr, 0)); // شروع + کل بل − کل وصولی = بیلنس، ہمیشہ
+  const r = getDateRangeForKey(stFilter.key, stFilter.from, stFilter.to);
+  const from = r ? localDateStr(r.from) : (f.rows[0] ? f.rows[0].date : today);
+  let to = r ? localDateStr(r.to) : today; if(to > today) to = today;
+  const closing = f.rows.length ? f.rows[f.rows.length - 1].bal : f.before;
+  return {...L, rows: f.rows, before: f.before, opening, closing, from, to, full: !r, last: to >= today,
+    totDr: moneyRound(main.reduce((t, x) => t + x.dr, 0)), totCr: moneyRound(main.reduce((t, x) => t + x.cr, 0))};
+}
+/* ---------- صفحے بنانا: چوڑائی 1000 (A4 تناسب)، گول کونوں والے ڈبے ---------- */
+const LG_W = 1000, LG_H = 1414, LG_M = 34;
+function ledgerPages(D, showItems){
+  const P = D.sup ? {a: '#312e81', b: '#4338ca', soft: '#eef2ff', line: '#c7d2fe'} : {a: '#134e4a', b: '#0f766e', soft: '#ecfdf5', line: '#a7f3d0'};
+  const T = {bill: {bar: '#dc2626', bg: '#ffffff', bd: '#e2e8f0'}, pay: {bar: '#16a34a', bg: '#f0fdf4', bd: '#bbf7d0'}, ret: {bar: '#ea580c', bg: '#fff7ed', bd: '#fed7aa'}, open: {bar: '#d97706', bg: '#fffbeb', bd: '#fde68a'}, wal: {bar: '#2563eb', bg: '#eff6ff', bd: '#bfdbfe'}};
+  const FF = `'Roboto Condensed','Arial Narrow',Arial,'Noto Nastaliq Urdu',sans-serif`;
+  const m = document.createElement('canvas').getContext('2d');
+  const font = (c, w, s) => { c.font = `${w} ${s}px ${FF}`; };
+  const num = v => (Math.round((Number(v) || 0) * 100) / 100).toLocaleString();
+  const rs = v => 'Rs. ' + num(v);
+  const cut = (c, t, w) => { t = String(t || ''); if(c.measureText(t).width <= w) return t; let a = 0, b = t.length; while(a < b){ const k = (a + b + 1) >> 1; if(c.measureText(t.slice(0, k) + '…').width <= w) a = k; else b = k - 1; } return t.slice(0, a) + '…'; };
+  const fit = (c, t, w, wt, s, min) => { do{ font(c, wt, s); if(c.measureText(t).width <= w) break; s -= 1; }while(s > min); return cut(c, t, w); };
+  const wrap = (c, t, w, max) => { const out = []; let l = ''; String(t || '').split(/\s+/).forEach(x => { const k = l ? l + ' ' + x : x; if(l && c.measureText(k).width > w){ out.push(l); l = x; } else l = k; }); if(l) out.push(l); return out.length > max ? out.slice(0, max - 1).concat(cut(c, out.slice(max - 1).join(' '), w)) : out.map(x => cut(c, x, w)); };
+  const box = (c, x, y, w, h, r, fill, stroke, lw) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = lw || 1.5; c.stroke(); } };
+  const txt = (c, t, x, y, col, al) => { c.fillStyle = col; c.textAlign = al || 'left'; c.fillText(t, x, y); };
+  const X = {date: LG_M + 20, det: LG_M + 142, detR: 566, dr: 688, cr: 812, bal: LG_W - LG_M - 16};
+  const side = v => v < 0 ? (D.sup ? ' (receivable)' : ' (advance)') : '';
+  // ہر قطار کی اونچائی پہلے سے؛ بہت لمبا بل کئی ڈبوں میں
+  const isUr = s => /[\u0600-\u06FF]/.test(String(s || '')), ih = i => isUr(i.t) ? 38 : 26; // نستعلیق کو زیادہ جگہ
+  const blocks = [];
+  if(D.before) blocks.push({k: 'open', title: D.full ? 'Earlier balance' : `Balance before ${formatDateDMY(D.from)}`, lines: 1, items: [], bal: D.before, h: 58, noDate: 1});
+  D.rows.forEach(r => {
+    font(m, 700, 23); const tl = wrap(m, r.title, X.detR - X.det, 2);
+    const its = showItems ? (r.items || []) : [], N = 22;
+    let i = 0;
+    do{
+      const part = its.slice(i, i + N), cont = i > 0, last = i + N >= its.length;
+      const head = cont ? [r.title + ' (continued)'] : tl;
+      const note = last && r.note ? 1 : 0;
+      blocks.push({...r, tl: head, items: part, cont, noteOn: note, h: 22 + head.length * 28 + (part.length ? 6 + part.reduce((t, i) => t + ih(i), 0) : 0) + (note ? 26 : 0) + 8});
+      i += N;
+    }while(i < its.length);
+  });
+  const HEAD1 = 452, HEADN = 128, FOOT = LG_H - 62, END = 190 + (D.wallet > 0 && D.last ? 34 : 0), GAP = 8;
+  const pages = [[]]; let y = HEAD1;
+  blocks.forEach(b => { if(y + b.h > FOOT - 8 && pages[pages.length - 1].length){ pages.push([]); y = HEADN; } b.y = y; pages[pages.length - 1].push(b); y += b.h + GAP; });
+  if(!blocks.length) y += 90;
+  let endY = y + 6; if(endY + END > FOOT){ pages.push([]); endY = HEADN; }
+  const shop = String(AppState.settings.businessName || 'AIO POS').trim(), sPhone = String(AppState.settings.businessPhone || '').trim(), sAddr = String(AppState.settings.businessAddress || '').trim();
+  const colHead = (c, yy) => {
+    box(c, LG_M, yy, LG_W - LG_M * 2, 44, 14, P.a); font(c, 700, 21); const b = yy + 29;
+    txt(c, 'DATE', X.date, b, '#fff'); txt(c, 'DETAIL', X.det, b, '#fff');
+    txt(c, D.sup ? 'PURCHASED' : 'BILLED', X.dr, b, '#fecaca', 'right'); txt(c, D.sup ? 'PAID' : 'RECEIVED', X.cr, b, '#bbf7d0', 'right'); txt(c, 'BALANCE', X.bal, b, '#fff', 'right');
+  };
+  const draw = (c, pi) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, LG_W, LG_H); c.textBaseline = 'alphabetic';
+    const W = LG_W - LG_M * 2;
+    if(pi === 0){
+      const g = c.createLinearGradient(LG_M, 0, LG_W - LG_M, 0); g.addColorStop(0, P.a); g.addColorStop(1, P.b);
+      box(c, LG_M, 30, W, 224, 28, g);
+      box(c, LG_M + 26, 50, 214, 34, 17, 'rgba(255,255,255,.18)'); font(c, 700, 20); txt(c, D.sup ? 'SUPPLIER LEDGER' : 'CUSTOMER LEDGER', LG_M + 133, 74, '#fff', 'center');
+      const ph = String(D.rec.phone || '').trim();
+      txt(c, fit(c, D.name || '', W - 52, 700, isUr(D.name) ? 32 : 48, 24), LG_M + 26, isUr(D.name) ? 134 : 138, '#fff');
+      if(ph){ font(c, 400, 24); txt(c, ph, LG_W - LG_M - 26, 75, '#fff', 'right'); }
+      box(c, LG_M + 16, 164, W - 32, 74, 18, '#ffffff');
+      const pw = 330; txt(c, fit(c, shop, W - 64 - pw, 700, 28, 18), LG_M + 34, 197, P.a);
+      font(c, 400, 20); txt(c, cut(c, [sPhone, sAddr].filter(Boolean).join('  •  '), W - 64 - pw), LG_M + 34, 225, '#475569');
+      font(c, 700, 22); txt(c, `${formatDateDMY(D.from)}  to  ${formatDateDMY(D.to)}`, LG_W - LG_M - 34, 196, '#0f172a', 'right');
+      font(c, 400, 19); txt(c, D.full ? 'Full record' : 'Selected dates', LG_W - LG_M - 34, 225, '#475569', 'right');
+      const bw = (W - 36) / 4, S = [
+        ['Opening balance', D.opening, '#fffbeb', '#fcd34d', '#92400e'], [D.sup ? 'Total purchased' : 'Total billed', D.totDr, '#fef2f2', '#fca5a5', '#b91c1c'],
+        [D.sup ? 'Total paid' : 'Total received', D.totCr, '#f0fdf4', '#86efac', '#15803d'], ['Balance', D.closing, P.soft, P.line, P.a]];
+      S.forEach((s, i) => { const x = LG_M + i * (bw + 12); box(c, x, 270, bw, 104, 20, s[2], s[3], 2); font(c, 700, 20); txt(c, s[0], x + bw / 2, 303, '#334155', 'center'); txt(c, fit(c, rs(Math.abs(s[1])), bw - 20, 700, 32, 16), x + bw / 2, 341, s[4], 'center'); if(s[1] < 0){ font(c, 400, 17); txt(c, D.sup ? 'receivable' : 'advance', x + bw / 2, 363, s[4], 'center'); } });
+      colHead(c, 394);
+    } else {
+      font(c, 700, 26); txt(c, cut(c, D.name, 560), LG_M + 6, 54, P.a); font(c, 400, 20); txt(c, cut(c, shop, 330), LG_W - LG_M - 6, 53, '#475569', 'right');
+      if(pages[pi].length) colHead(c, 72);
+    }
+    pages[pi].forEach(b => {
+      const t = T[b.k] || T.bill; box(c, LG_M, b.y, W, b.h, 16, t.bg, t.bd); box(c, LG_M + 7, b.y + 11, 6, b.h - 22, 3, t.bar);
+      const by = b.y + 32;
+      if(!b.noDate){ font(c, 400, 21); txt(c, formatDateDMY(b.date), X.date, by, '#334155'); }
+      font(c, 700, 23); (b.tl || [b.title]).forEach((l, i) => txt(c, l, b.noDate ? X.date : X.det, by + i * 28, '#0f172a'));
+      if(!b.cont){
+        const amt = (v, x, col, w) => { if(v && !b.ob) txt(c, fit(c, num(v), w, 700, 23, 13), x, by, col, 'right'); };
+        amt(b.dr, X.dr, '#b91c1c', 112); amt(b.cr, X.cr, '#15803d', 112);
+        const neg = b.bal < 0; txt(c, fit(c, num(Math.abs(b.bal)), 138, 700, 23, 13), X.bal, by, '#0f172a', 'right');
+        if(neg){ font(c, 400, 15); txt(c, D.sup ? 'receivable' : 'advance', X.bal, by + 17, '#64748b', 'right'); }
+      }
+      let iy = by + ((b.tl || [1]).length - 1) * 28 + 32;
+      b.items.forEach(i => {
+        const col = i.s ? '#9a3412' : '#334155'; if(isUr(i.t)) iy += 8; font(c, 700, 20); const a = (i.a < 0 ? '− ' : '') + num(Math.abs(i.a)), aw = Math.max(74, c.measureText(a).width);
+        txt(c, a, X.detR, iy, col, 'right'); font(c, 400, 20); const q = i.q || '', qw = c.measureText(q).width;
+        if(q) txt(c, q, X.detR - aw - 14, iy, '#64748b', 'right');
+        if(isUr(i.t)) font(c, 400, 18); txt(c, cut(c, i.t, X.detR - X.det - aw - 14 - (q ? qw + 12 : 0)), X.det, iy, col); iy += isUr(i.t) ? 30 : 26;
+      });
+      if(b.noteOn){ font(c, 400, 19); txt(c, cut(c, b.note, X.detR - X.det), X.det, iy, '#9a3412'); }
+    });
+    if(pi === 0 && !blocks.length){ box(c, LG_M, HEAD1, W, 80, 16, '#f8fafc', '#e2e8f0'); font(c, 400, 24); txt(c, 'No transactions in these dates', LG_W / 2, HEAD1 + 48, '#64748b', 'center'); }
+    if(pi === pages.length - 1){
+      box(c, LG_M, endY, W, 50, 16, '#f1f5f9', '#cbd5e1'); font(c, 700, 23); txt(c, 'TOTAL', X.date, endY + 33, '#0f172a');
+      txt(c, fit(c, num(D.totDr), 118, 700, 23, 13), X.dr, endY + 33, '#b91c1c', 'right'); txt(c, fit(c, num(D.totCr), 118, 700, 23, 13), X.cr, endY + 33, '#15803d', 'right'); 
+      const by = endY + 62, z = D.closing, g = c.createLinearGradient(LG_M, 0, LG_W - LG_M, 0); g.addColorStop(0, P.a); g.addColorStop(1, P.b);
+      box(c, LG_M, by, W, 100, 24, g);
+      const lbl = !z ? 'Account is clear' : D.sup ? (z > 0 ? `To be paid to ${D.name}` : `To be received from ${D.name}`) : (z > 0 ? `To be received from ${D.name}` : `Advance of ${D.name}`);
+      txt(c, fit(c, lbl, W - 400, 700, isUr(lbl) ? 24 : 28, 18), LG_M + 28, by + 45, '#fff'); font(c, 400, 20); txt(c, `Balance on ${formatDateDMY(D.to)}`, LG_M + 28, by + 76, '#e2e8f0');
+      txt(c, fit(c, rs(Math.abs(z)), 320, 700, 44, 22), LG_W - LG_M - 28, by + 65, '#fff', 'right');
+      if(D.wallet > 0 && D.last){ font(c, 700, 21); txt(c, `Wallet (advance kept with us): ${rs(D.wallet)}`, LG_W / 2, by + 132, '#1d4ed8', 'center'); }
+    }
+    c.fillStyle = '#cbd5e1'; c.fillRect(LG_M, FOOT + 8, W, 1.5); font(c, 700, 20); txt(c, cut(c, [shop, sPhone].filter(Boolean).join('  •  '), 700), LG_M + 4, FOOT + 38, P.a);
+    font(c, 400, 19); txt(c, `Page ${pi + 1} of ${pages.length}`, LG_W - LG_M - 4, FOOT + 38, '#475569', 'right');
+  };
+  return {count: pages.length, draw};
+}
+/* JPEG صفحوں سے سادہ PDF (A4) */
+function ledgerPdfBlob(jpgs, w, h){
+  const enc = new TextEncoder(), parts = [], off = []; let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, f) => { off[n] = len; add(`${n} 0 obj\n`); f(); add('\nendobj\n'); };
+  add('%PDF-1.4\n'); const N = jpgs.length;
+  obj(1, () => add('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => add(`<</Type/Pages/Count ${N}/Kids[${jpgs.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}]>>`));
+  jpgs.forEach((j, i) => {
+    const k = 3 + i * 3, s = `q 595.28 0 0 841.89 0 0 cm /I Do Q`;
+    obj(k, () => add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${k + 2} 0 R>>>>/Contents ${k + 1} 0 R>>`));
+    obj(k + 1, () => add(`<</Length ${s.length}>>stream\n${s}\nendstream`));
+    obj(k + 2, () => { add(`<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`); add(j); add('\nendstream'); });
+  });
+  const x = len, T = 3 + N * 3; let t = `xref\n0 ${T}\n0000000000 65535 f \n`; for(let i = 1; i < T; i++) t += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+  add(t + `trailer<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+let ledgerFile = null, ledgerJob = 0, ledgerUrls = [];
+function openLedgerPdf(){
+  document.getElementById('ledgerPdfTitle').textContent = `📄 ${currentProfileType === 'suppliers' ? 'Supplier' : 'Customer'} Ledger PDF`;
+  document.getElementById('lgPeriod').innerHTML = ST_KEYS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  document.getElementById('ledgerPdfModal').classList.add('show');
+  ledgerSync(); ledgerBuild();
+}
+function closeLedgerPdf(){ document.getElementById('ledgerPdfModal').classList.remove('show'); ledgerJob++; ledgerFile = null; ledgerUrls.forEach(u => URL.revokeObjectURL(u)); ledgerUrls = []; document.getElementById('lgPrev').innerHTML = ''; }
+function ledgerSync(){
+  document.getElementById('lgPeriod').value = stFilter.key;
+  document.getElementById('lgRange').style.display = stFilter.key === 'custom' ? 'flex' : 'none';
+  document.getElementById('lgFrom').value = stFilter.from; document.getElementById('lgTo').value = stFilter.to;
+}
+function ledgerPeriod(k){ setStatementFilter(k); ledgerSync(); ledgerBuild(); }
+function ledgerDates(){ stFilter.from = document.getElementById('lgFrom').value; stFilter.to = document.getElementById('lgTo').value; renderPartyStatementInto(currentProfileType, currentProfileId); ledgerBuild(); }
+async function ledgerBuild(){
+  const job = ++ledgerJob, info = document.getElementById('lgInfo'), prev = document.getElementById('lgPrev'), btns = document.querySelectorAll('#ledgerPdfModal [data-lg]');
+  ledgerFile = null; btns.forEach(b => b.disabled = true); info.textContent = '⏳ Preparing…';
+  if(stFilter.key === 'custom' && (!stFilter.from || !stFilter.to || stFilter.from > stFilter.to)){ info.textContent = 'Please choose both dates (From first, then To).'; prev.innerHTML = ''; return; }
+  try{
+    const D = ledgerData(currentProfileType, currentProfileId); if(!D) return;
+    try{ await Promise.race([Promise.all([document.fonts.load("700 24px 'Roboto Condensed'"), document.fonts.load("400 24px 'Roboto Condensed'"), document.fonts.load("700 24px 'Noto Nastaliq Urdu'", 'ا')]), new Promise(r => setTimeout(r, 2500))]); }catch(e){}
+    if(job !== ledgerJob) return;
+    const L = ledgerPages(D, document.getElementById('lgItems').checked), k = L.count > 40 ? 1.2 : 1.6;
+    const cv = document.createElement('canvas'); cv.width = Math.round(LG_W * k); cv.height = Math.round(LG_H * k);
+    const c = cv.getContext('2d'), jpgs = []; ledgerUrls.forEach(u => URL.revokeObjectURL(u)); ledgerUrls = []; prev.innerHTML = '';
+    for(let i = 0; i < L.count; i++){
+      c.setTransform(k, 0, 0, k, 0, 0); L.draw(c, i);
+      const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)); if(!b) throw new Error('page');
+      const u8 = new Uint8Array(await b.arrayBuffer()); if(job !== ledgerJob) return;
+      jpgs.push(u8);
+      if(i < 5){ const u = URL.createObjectURL(b), im = new Image(); ledgerUrls.push(u); im.src = u; im.alt = 'Page ' + (i + 1); prev.appendChild(im); }
+      if(L.count > 3) info.textContent = `⏳ Page ${i + 1} of ${L.count}…`;
+    }
+    const nm = `Ledger_${(D.name || 'party')}_${D.full ? 'Full' : D.from + '_to_' + D.to}`.replace(/[\\/?%*:|"<>#\s]+/g, '_');
+    ledgerFile = new File([ledgerPdfBlob(jpgs, cv.width, cv.height)], nm + '.pdf', {type: 'application/pdf'});
+    info.textContent = `✅ Ready: ${L.count} page${L.count > 1 ? 's' : ''}${L.count > 5 ? ' (first 5 shown)' : ''}`;
+    btns.forEach(b => b.disabled = false);
+  }catch(e){ if(job === ledgerJob){ info.textContent = '⚠️ The PDF could not be made. Please try a shorter period.'; try{ console.warn('ledger', e); }catch(_){} } }
+}
+function ledgerSave(){ const u = URL.createObjectURL(ledgerFile), a = document.createElement('a'); a.href = u; a.download = ledgerFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); showNavToast('💾 PDF saved in Downloads'); }
+async function sharePartyStatement(){
+  if(!ledgerFile) return;
+  if(navigator.canShare && navigator.canShare({files: [ledgerFile]})){
+    try{ await navigator.share({files: [ledgerFile], title: 'Ledger'}); }
+    catch(e){ if(e && e.name !== 'AbortError') ledgerSave(); }
+  } else ledgerSave();
 }
 function printPartyStatement(){
-  const o = partyStatementLines(); if(!o) return;
-  const {st, f, sup} = o;
-  const shop = stEsc(AppState.settings.businessName || 'AIO POS');
-  const closing = f.rows.length ? f.rows[f.rows.length - 1].bal : f.before;
-  const rowsHtml = (f.before ? `<tr class="o"><td></td><td>Earlier balance</td><td></td><td></td><td>${stBalTxt(sup, f.before)}</td></tr>` : '') +
-    f.rows.map(x => `<tr><td>${formatDateDMY(x.date)}</td><td>${stEsc(x.text)}</td><td class="r">${x.dr ? stMoney(x.dr) : ''}</td><td class="g">${x.cr ? stMoney(x.cr) : ''}</td><td>${stBalTxt(sup, x.bal)}</td></tr>`).join('');
-  const w = window.open('', '_blank');
-  if(!w){ alert('Please allow pop-ups to print.'); return; }
-  w.document.write(`<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${stEsc(st.name)} — Statement</title><style>
-    body{font-family:Arial,sans-serif; padding:16px; color:#111;} h2{margin:0;} .m{color:#555; font-size:13px; margin:4px 0 12px;}
-    table{border-collapse:collapse; width:100%; font-size:13px;} th,td{border:1px solid #cbd5e1; padding:6px 8px; text-align:left;} th{background:#f1f5f9;}
-    td:nth-child(n+3), th:nth-child(n+3){text-align:right; white-space:nowrap;} .r{color:#b91c1c;} .g{color:#15803d;} tr.o td{background:#fffbeb; font-weight:bold;}
-    .t{margin-top:10px; font-size:15px; font-weight:bold; text-align:right;}</style></head><body>
-    <h2>${shop}</h2><div class="m">📜 ${sup ? 'Supplier' : 'Customer'}: <b>${stEsc(st.name)}</b> &nbsp;•&nbsp; ${f.label} &nbsp;•&nbsp; Printed ${formatDateDMY(localDateStr(new Date()))}</div>
-    <table><tr><th>Date</th><th>Detail</th><th>${sup ? 'Purchased (+)' : 'Billed (+)'}</th><th>${sup ? 'Paid (−)' : 'Received (−)'}</th><th>Balance</th></tr>${rowsHtml || '<tr><td colspan="5">No transactions</td></tr>'}</table>
-    <div class="t">${(sup ? closing >= 0 : closing < 0) ? 'To be paid' : 'To be received'}: ${stMoney(Math.abs(closing))}</div>
-    <script>setTimeout(function(){window.print();},300)<\/script>
-
-
-</body></html>`);
-  w.document.close();
-}
-function sharePartyStatement(){
-  const o = partyStatementLines(); if(!o) return;
-  const {st, f, sup} = o;
-  const closing = f.rows.length ? f.rows[f.rows.length - 1].bal : f.before;
-  const lines = [`📜 ${st.name} — ${f.label}`, ''];
-  if(f.before) lines.push(`Earlier balance: ${stBalTxt(sup, f.before)}`);
-  f.rows.forEach(x => lines.push(`${formatDateDMY(x.date)} | ${x.text} | ${x.dr ? '+' + stMoney(x.dr) : '−' + stMoney(x.cr)} | Bal ${stBalTxt(sup, x.bal)}`));
-  lines.push('', `${(sup ? closing >= 0 : closing < 0) ? 'To be paid' : 'To be received'}: ${stMoney(Math.abs(closing))}`);
-  const text = brandMsg(lines.join('\n'));
-  if(navigator.share) navigator.share({title: st.name, text}).catch(() => {});
-  else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  if(!ledgerFile) return;
+  const u = URL.createObjectURL(ledgerFile); if(!window.open(u, '_blank')) ledgerSave(); setTimeout(() => URL.revokeObjectURL(u), 300000);
 }
 
 function renderCustomerTransactionsSection(customerId){
@@ -36366,9 +36608,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#320'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#321'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "🎧 PBT HELP is now in the side strip, next to Share and Other Apps, all three the same size. The old separate help buttons are gone";
+  const UPDATE_NOTE = "📄 New Ledger PDF: open a customer or supplier, tap Transactions, then Ledger PDF. Choose 1 month, 1 year, 2 years or the full record and share it";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
