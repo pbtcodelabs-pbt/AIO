@@ -2784,6 +2784,14 @@ export class McsStats {
         if (b.act === "q_list") { this.sql.exec("DELETE FROM mcsq WHERE done = 1 AND ts < ?", now - 30 * 864e5); return Response.json({ ok: true, list: this.sql.exec("SELECT id, ts, body FROM mcsq WHERE done = 0 ORDER BY id ASC LIMIT 200").toArray().map((r) => { let x = {}; try { x = JSON.parse(r.body); } catch (e) {} return Object.assign(x, { qid: r.id, ts: r.ts }); }) }); }
         (b.ids || []).slice(0, 200).forEach((i) => this.sql.exec("UPDATE mcsq SET done = 1 WHERE id = ?", Number(i) || 0)); return Response.json({ ok: true });
       }
+      if (b.act === "plimg") {   /* MCS#862 (مالک کا حکم، 28 دسمبر 2026): Public Place کی ایک صاف تصویر — کارڈ سے الگ، صرف جگہ کھولنے پر اترتی ہے (/pimg?id=pl_<id>)؛ یہ act صرف handleMcsEdit بلاتا ہے */
+        const id = "pl_" + b.id, rec = "pl:" + (b.mobile || b.role), old = this.sql.exec("SELECT rec FROM pimg WHERE id = ?", id).toArray()[0];
+        if (!b.may && old && old.rec !== rec) return Response.json({ ok: false, reason: "not_owner" });
+        if (!b.img) { this.sql.exec("DELETE FROM pimg WHERE id = ?", id); return Response.json({ ok: true }); }
+        if (!b.priv && Number(this.sql.exec("SELECT COUNT(*) AS n FROM pimg WHERE rec = ? AND ts > ?", rec, now - 864e5).toArray()[0].n) >= 40) return Response.json({ ok: false, reason: "limit" });
+        this.sql.exec("INSERT INTO pimg (id, rec, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data, ts = excluded.ts", id, rec, b.img, now);
+        return Response.json({ ok: true, ts: now });
+      }
       const S = bySess();
       if (!S) return Response.json({ ok: false, reason: "session" });
       if (b.act === "me") return Response.json({ ok: true, user: out(S.u) });
@@ -4468,8 +4476,9 @@ async function handleMcsEdit(request, env) {
     const st = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
     return reply(await (await st.fetch("https://s/ua", { method: "POST", body: JSON.stringify(op === "q" ? { act: "q_list" } : { act: "q_done", ids: Array.isArray(b.ids) ? b.ids : [] }) })).json());
   }
-  if (!["upd", "create", "del"].includes(op) || !["services", "doctors"].includes(col)) return reply({ ok: false, reason: "bad" }, 400);
+  if (!["upd", "create", "del", "plimg"].includes(op) || !["services", "doctors"].includes(col)) return reply({ ok: false, reason: "bad" }, 400);
   const id = String(b.id || "");
+  if (op === "plimg" && (col !== "services" || !/^[A-Za-z0-9_]{4,36}$/.test(id))) return reply({ ok: false, reason: "bad_id" }, 400);   /* MCS#862 */
   if (op !== "create" && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
   if (op === "create" && id && !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return reply({ ok: false, reason: "bad_id" }, 400);
   let role = "", mobile = "", name = "", sid = "";
@@ -4500,6 +4509,13 @@ async function handleMcsEdit(request, env) {
       if (cat === "govOffices" && me && (nz(cb) === me || nz(ps) === me)) own = true;
     }
     return { ok: true, own }; };
+  if (op === "plimg") {   /* MCS#862: Admin سب کی؛ باقی صرف نئی (ابھی Firestore میں نہیں) یا اپنی ڈالی ہوئی جگہ کی */
+    const img = String(b.img || ""); if (img && (img.length > 170000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img))) return reply({ ok: false, reason: "bad_img" });
+    if (!priv && !mobile) return reply({ ok: false, reason: "mobile" });
+    let may = priv; if (!priv) { const o = await ownOf(); if (o.ok) { if (!o.own) return reply({ ok: false, reason: "not_owner" }, 403); may = true; } }
+    const st = env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs"));
+    return reply(await (await st.fetch("https://s/ua", { method: "POST", body: JSON.stringify({ act: "plimg", id, img, role, mobile, priv, may }) })).json());
+  }
   const by = { role, mobile, name, at: Date.now() };
   const LOCK = ["approved", "activeUntil", "planKind", "planDays", "registered", "mcsId", "mcsSubId", "mcsLive", "stage", "fsId"];
   const f2 = {}; Object.keys(fields).forEach((k) => { if (!/^[A-Za-z0-9_]{1,64}$/.test(k)) return; if (!priv && op !== "create" && LOCK.includes(k)) return; if (fields[k] !== undefined) f2[k] = fields[k]; });
