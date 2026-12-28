@@ -46,6 +46,12 @@ async function master(S) {
   }
   return (S._vk = await aes(raw));
 }
+/* 🛟 appbk.js: ہر گاہک کی نقل کی الگ چابی، اسی اصل چابی سے نکلتی ہے (کہیں لکھی نہیں جاتی) */
+export async function vaultSub(S, label) {
+  vaultInit(S); await master(S);
+  const k = await crypto.subtle.importKey("raw", unb64(S.sql.exec("SELECT k FROM mcsvk WHERE id = 1").toArray()[0].k), "HKDF", false, ["deriveBits"]);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: te.encode("app-backup"), info: te.encode(label) }, k, 256)));
+}
 const enc = async (S, own, n, s) => seal(await master(S), await pipe(te.encode(s), new CompressionStream("gzip")), own + "|" + n);
 const dec = async (S, own, n, e) => td.decode(await pipe(await open(await master(S), e, own + "|" + n), new DecompressionStream("gzip")));
 

@@ -33,3 +33,12 @@ class_name = "AioDiag"
 [[migrations]]
 tag = "v2-aio-diag"
 new_sqlite_classes = ["AioDiag"]
+
+# 🛟 MD#287: گاہکوں کی محفوظ نقل (راستہ /appbk) — ہر ID کا اپنا الگ Durable Object، SQLite
+[[durable_objects.bindings]]
+name = "APP_BK"
+class_name = "AppBk"
+
+[[migrations]]
+tag = "v3-app-bk"
+new_sqlite_classes = ["AppBk"]
