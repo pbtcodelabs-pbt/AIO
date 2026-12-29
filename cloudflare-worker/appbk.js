@@ -64,15 +64,19 @@ const liveG = (a, now) => !!(a.bkg && now - a.bkg.at < GRANT);
 export const bkPub = (a) => { const now = Date.now(); return a.bk || a.bkr ? { bk: a.bk || null, ask: a.bkr && now - a.bkr.at < ASK ? { c: a.bkr.c, at: a.bkr.at } : null, open: liveG(a, now) ? a.bkg.at : 0, done: a.bkd || null } : null; };
 /* نئے فون کی منظوری (aiomove): 4 ہندسے ملے ہوں تو نقل کی اجازت بھی ساتھ — mvDo سے پہلے چلائیں (وہی محفوظ کرتا ہے) */
 export function bkMove(a, now) { delete a.bkr; delete a.bkg; if (a.bk && a.mv && a.mv.c && a.mv.dev) a.bkg = { dev: a.mv.dev, at: now }; }
+/* مالک کی منظوری = ہٹائی ہوئی ID دوبارہ فہرست میں (بننے کا وقت وہی، نیا ٹرائل نہیں) */
+export function unDead(a) { delete a.dead; delete a.deadAt; delete a.mergedInto; }
+export const bkAsk = (a) => !!(a.bkr && Date.now() - a.bkr.at < ASK);
 export async function appbkOp(S, b) {
   const now = Date.now(), r = S.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.id).toArray()[0]; let a = {}; try { a = JSON.parse((r && r.data) || "{}"); } catch (e) {}
-  if (!r || a.dead || !APPS.includes(a.app) || a.app !== b.app || a.app !== b.id.slice(0, 2)) return J({ ok: false, reason: "none" });
+  /* MD#288: ہیلپ ڈیسک سے ہٹائی ہوئی ID (`dead`) کا فون چلتا رہے تو اس کی نقل بھی بنتی رہے — پہلے چپ چاپ رک جاتی تھی */
+  if (!r || !APPS.includes(a.app) || a.app !== b.app || a.app !== b.id.slice(0, 2)) return J({ ok: false, reason: "none" });
   const save = () => S.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.id);
   if (b.op === "bkok" || b.op === "bkno") {   /* صرف /entadmin سے (ایڈمن کی جانچ وہاں) */
     if (b.op === "bkno") { delete a.bkr; delete a.bkg; save(); return J({ ok: true }); }
     if (!a.bk) return J({ ok: false, reason: "no_copy" });
     if (a.bkr && now - a.bkr.at < ASK && b.c !== a.bkr.c) return J({ ok: false, reason: "mv_changed" });
-    a.bkg = { dev: r.dev, at: now }; delete a.bkr; delete a.bkd; save(); try { S.finLog("bkok", { aio: b.id }); } catch (e) {}
+    a.bkg = { dev: r.dev, at: now }; delete a.bkr; delete a.bkd; unDead(a); save(); try { S.finLog("bkok", { aio: b.id }); } catch (e) {}
     return J({ ok: true });
   }
   if (r.dev !== b.dev || a.joined) return J({ ok: false, reason: "none" });

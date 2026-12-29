@@ -1,5 +1,5 @@
 import { vaultInit, vaultOp, vaultLock, vaultGmail, vaultTrusted, vaultDrop, vaultMiss } from "./vault.js";   /* 🔐 MCS ذاتی خانہ */
-import { AppBk, appbkOp, bkMove, bkPub, handleAppBk } from "./appbk.js";   /* 🛟 گاہکوں کی محفوظ نقل (MD#287) */
+import { AppBk, appbkOp, bkAsk, bkMove, bkPub, handleAppBk, unDead } from "./appbk.js";   /* 🛟 گاہکوں کی محفوظ نقل (MD#287) */
 export { AppBk };
 import { handlePlayNews, pnTick, pnStore } from "./playnews.js";   /* 📢 HD#505 */
 // AIO / FFPOS / GG Khatabook — Google Play purchase verify (subscriptions + one-time lifetime)
@@ -2112,10 +2112,10 @@ export class McsStats {
         this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 3600000 THEN mcsfail.n + 1 ELSE 1 END, ts = CASE WHEN ? - mcsfail.ts < 3600000 THEN mcsfail.ts ELSE excluded.ts END", fk, now, now, now);
         let best = null, idBad = false;
         for (const r of this.sql.exec("SELECT id, dev, data, ts FROM aioid").toArray()) { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {}
-          if (a.dead || a.app !== ap || m10(a.mobile) !== b.mobile || (ap === "MD" && r.dev === b.dev)) continue;
+          if ((a.dead && ap !== "MD") || a.app !== ap || m10(a.mobile) !== b.mobile || (ap === "MD" && r.dev === b.dev)) continue;   /* MD#288: ہٹائی ہوئی ID بھی ملے، مگر صرف جب اس نمبر پر چلتی ID نہ ہو (نیچے `sc`) */
           if (b.aio && r.id !== b.aio) { idBad = true; continue; }   /* ID بھی لکھی ہو تو وہی ہونی چاہیے */
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", ap + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null, act = e && !e.revoked && (!!e.life || (e.exp || 0) > now) ? 1 : 0;
-          const sc = act * 1e13 + (a.upd || a.at || r.ts || 0); if (!best || sc > best.sc) best = { id: r.id, dev: r.dev, a, sc }; }
+          const sc = (a.dead ? -1e15 : 0) + act * 1e13 + (a.upd || a.at || r.ts || 0); if (!best || sc > best.sc) best = { id: r.id, dev: r.dev, a, sc }; }
         if (!best) return Response.json({ ok: false, reason: idBad ? "bad_id" : "no_match" });
         /* MA / SM: وہی پرانا فون (ایپ دوبارہ لگائی) — `reg` والی ہی پہچان، منظوری کی ضرورت نہیں */
         if (ap !== "MD" && (best.dev === b.dev || (best.a.fp && best.a.fp === b.fp))) { this.mvDo(best.id, best.dev, best.a, b.dev, b.fp, now); return Response.json({ ok: true, same: true }); }
@@ -3389,11 +3389,12 @@ export class McsStats {
       }
       /* AIO1811WE224 (مالک کا حکم — کوڈ کا نظام ختم): ہیلپ ڈیسک سے AIO ID پر سیدھا پیکج — چابی "a:AIO12345"، اسی ID والا فون خود جڑتا ہے */
       if (b.op === "aionew") {   /* AIO1811WE225 (مالک کا حکم — ID بھیجنے / منگوانے کا نظام نہیں): سرور پر بنی ہر AIO ID خود ہیلپ ڈیسک کی فہرست میں (نام + حالت) */
-        const ap3 = (v) => (v === "DR" ? "DR" : v === "SM" ? "SM" : v === "MD" ? "MD" : v === "FM" ? "FM" : v === "MA" ? "MA" : v === "FF" ? "FF" : v === "DG" ? "DG" : v === "DK" ? "DK" : "AIO"), want = ap3(b.app), out = [], stf = {};
+        const ap3 = (v) => (v === "DR" ? "DR" : v === "SM" ? "SM" : v === "MD" ? "MD" : v === "FM" ? "FM" : v === "MA" ? "MA" : v === "FF" ? "FF" : v === "DG" ? "DG" : v === "DK" ? "DK" : "AIO"), want = ap3(b.app), out = [], stf = {}, gone = [];
         /* HD2111SA144: ہر مالک کی ID کے ساتھ اس کے جڑے ملازم (invBy) — پیکج والی فہرست میں دکھانے کے لیے */
         for (const r of this.sql.exec("SELECT id, data, ts FROM aioid").toArray()) { let x = {}; try { x = JSON.parse(r.data || "{}"); } catch (er) {} if (x.dead || !x.invBy) continue; (stf[x.invBy] = stf[x.invBy] || []).push({ aio: r.id, name: x.name || "", mobile: x.mobile || "", at: x.invAt || x.at || r.ts || 0 }); }
         for (const r of this.sql.exec("SELECT id, data, ts FROM aioid").toArray()) {
           let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {}
+          if (a.dead && a.app === "MD" && want === "MD") { gone.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", made: a.at || r.ts || 0, deadAt: a.deadAt || 0, mergedInto: a.mergedInto || "", bk: a.bk ? { at: a.bk.at, n: a.bk.n } : null }); if (a.mv || bkAsk(a)) a.dead = false; }   /* MD#288: ہٹائی ہوئی ID واپسی مانگے تو درخواست مالک کو نظر آئے */
           if (a.dead || ap3(a.app) !== want || !idAppOk(r.id, want)) continue;   /* MD2311MO028: دوسری ایپ کی ID کبھی نہیں */
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null;
           if (a.app === "MD" && a.joined) continue;   /* MD#276: جڑا موبائل — صرف مین ID کی تفصیل میں */
@@ -3403,7 +3404,7 @@ export class McsStats {
             paid: (e.hist || []).reduce((s, h) => s + (parseFloat(String(h.price || "").replace(/,/g, "")) || 0), 0), lastAt: ((e.hist || [])[(e.hist || []).length - 1] || {}).at || e.at || 0, lastPrice: ((e.hist || [])[(e.hist || []).length - 1] || {}).price || "" } : null, staff: (stf[r.id] || []).sort((p, q) => p.at - q.at) });
         }
         out.sort((p, q) => (q.made || 0) - (p.made || 0));
-        return Response.json({ ok: true, pay: McsStats.PAY[want] || null, list: out.slice(0, 2000) });
+        return Response.json({ ok: true, pay: McsStats.PAY[want] || null, list: out.slice(0, 2000), gone });
       }
       if (b.op === "aiodisc") {   /* HD0212WE276 (مالک کا حکم): اسی ID کی رعایتی قیمتیں (پیکج → رقم) — ایپ کے «پیکج منگوائیں» اور ہیلپ ڈیسک کی ادائیگی میں یہی */
         const ar = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
@@ -3421,6 +3422,11 @@ export class McsStats {
         if (!a.mv || !a.mv.dev) return Response.json({ ok: false, reason: "no_move" });
         if (b.op === "aiomovedel") { a.mvCleared = Object.assign({}, a.mv, { cleared: now }); delete a.mv; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); return Response.json({ ok: true }); }
         if (a.mv.c && b.mvc !== a.mv.c) return Response.json({ ok: false, reason: "mv_changed" });   /* فہرست دیکھنے کے بعد درخواست کسی اور فون کی ہو گئی */
+        if (a.dead) {   /* MD#288: ہٹائی ہوئی ID منظوری پر واپس فہرست میں؛ اس دوران اسی نمبر پر نئی ID بن گئی ہو تو نہیں (ایک نمبر = ایک ID) */
+          const mm = (v) => String(v || "").replace(/\D/g, "").slice(-10);
+          if (this.sql.exec("SELECT id, data FROM aioid WHERE id != ?", b.aio).toArray().some((r) => { let x = {}; try { x = JSON.parse(r.data || "{}"); } catch (er) {} return !x.dead && x.app === a.app && mm(x.mobile) === mm(a.mobile); })) return Response.json({ ok: false, reason: "mv_changed" });
+          unDead(a);
+        }
         bkMove(a, now);   /* 🛟 MD#287 */
         this.mvDo(b.aio, ar.dev, a, a.mv.dev, a.mv.fp, now);
         try { this.finLog("aiomove", { aio: b.aio }); } catch (er) {}
