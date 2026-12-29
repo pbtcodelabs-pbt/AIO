@@ -698,7 +698,8 @@ export class McsStats {
     const uid = this.remUidOfMob(mob), row = uid ? this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", uid).toArray()[0] : null;
     let ok = false; try { ok = !!row && !JSON.parse(row.data).del; } catch (e) {}
     const ag = ok || slot ? false : this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().some((x) => { try { const d = JSON.parse(x.data); return d.status === "approved" && !d.off; } catch (e) { return false; } });   /* ایجنٹ جس کا الگ اکاؤنٹ نہیں */
-    return ok || slot || ag ? { sid, mob, uid: ok ? uid : "" } : null;
+    let name = ""; try { name = ok ? String(JSON.parse(row.data).name || "") : ""; } catch (e) {}
+    return ok || slot || ag ? { sid, mob, uid: ok ? uid : "", name } : null;   /* MCS#870: نام — ریفرل صفحے پر «Referred by» */
   }
   /* MCS#848 (#918): روز کے سائن اپ / کاروبار / سبسکرپشن — اصل تاریخوں سے (پاکستان کا دن)، کوئی فرضی نمبر نہیں۔
      سائن اپ = زندہ اکاؤنٹ (mcsuser.ts)؛ کاروبار = Firestore کے services + doctors کارڈ (createdAt، 10 منٹ محفوظ)؛ سبسکرپشن = ہر کاروبار کی پہلی چالو فروخت (تجدید نئی نہیں) */
@@ -2453,10 +2454,10 @@ export class McsStats {
       const fails = failR && now - failR.ts < 15 * 60e3 ? failR.n : 0;
       const fail = () => { this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 900000 THEN mcsfail.n + 1 ELSE 1 END, ts = excluded.ts", failK, now, now); };
       const bySess = () => { if (!b.th) return null; const r = this.sql.exec("SELECT id, via, ts FROM mcssess WHERE tok = ?", b.th).toArray()[0]; if (!r) return null; const u = get(r.id); if (!u || u.del) return null; if (now - (r.last || 0) > 864e5) this.sql.exec("UPDATE mcssess SET last = ? WHERE tok = ?", now, b.th); return { u, via: r.via, at: r.ts }; };
-      if (b.act === "refcheck") {   /* MCS#829: پیغام درآمد کرتے ہی بلانے والے کی ID کی جانچ — نام / موبائل کبھی واپس نہیں */
+      if (b.act === "refcheck") {   /* MCS#829: بلانے والے کی ID کی جانچ؛ MCS#870 (#1030، مالک کی منظوری): صرف نام بھی — موبائل کبھی واپس نہیں */
         if (fails >= 12) return Response.json({ ok: false, reason: "wait" });
         const rf = this.referOf(b.ref); if (!rf) { fail(); return Response.json({ ok: false, reason: "bad_ref" }); }
-        return Response.json({ ok: true, sid: rf.sid });
+        return Response.json({ ok: true, sid: rf.sid, name: String(rf.name || "").slice(0, 60) });
       }
       if (b.act === "signup") {
         let rfr = null;
@@ -2721,7 +2722,7 @@ export class McsStats {
         if (b.all) {   /* MCS#769 (مالک کا حکم): «Accounts & PIN» — سب سائن اپ اکاؤنٹس کی فہرست (MCS ID، نام، موبائل) تاکہ ایڈمن ٹچ کر کے چنے */
           const list = [];
           for (const r0 of this.sql.exec("SELECT id, data, pwh FROM mcsuser").toArray()) { let d = {}; try { d = JSON.parse(r0.data); } catch (e) {} if (d.del) continue;
-            list.push({ uid: r0.id, name: d.name || "", mobile: d.mobile || "", sid: this.sidGet(d.mobile) || "", hasPw: !!r0.pwh, yob: mcsYobOf(d) || "", ts: d.ts || 0 }); }
+            list.push({ uid: r0.id, name: d.name || "", mobile: d.mobile || "", sid: this.sidGet(d.mobile) || "", hasPw: !!r0.pwh, yob: mcsYobOf(d) || "", ts: d.ts || 0, ph: d.photo ? 1 : 0 }); }
           /* MCS#770 (مالک کا حکم — «غوثیہ نان فہرست میں ہی نہیں»): MCS ID والا کاروبار جس کا لاگ اِن اکاؤنٹ ہی نہیں بنا — وہ بھی فہرست میں (noAcc)، تاکہ ایڈمن اس کا لاگ اِن + PIN بنا دے */
           try {
             const have = new Set(list.map((x) => String(x.mobile)));
@@ -2759,6 +2760,13 @@ export class McsStats {
           const sid = this.sidGet(mob); if (sid) this.sql.exec("INSERT OR REPLACE INTO mcsukey (k, id) VALUES (?, ?)", "a:" + sid, u.id);
           try { this.finLog("adminacc", { uid: u.id, sid }); } catch (e) {}
           return Response.json({ ok: true, uid: u.id, made: true, sid });
+        }
+        if (b.photo !== undefined && b.uid) {   /* MCS#870 (مالک کا حکم — «سائن اپ کے بعد تصویر لگانے کی جگہ نہیں ملی»): اکاؤنٹ کی تصویر دیکھنا / لگانا؛ لاگ اِن اور PIN ویسے ہی */
+          const u = get(String(b.uid)); if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
+          if (b.photo === "?") return Response.json({ ok: true, uid: u.id, photo: u.photo || "" });
+          const d = JSON.parse(this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", u.id).toArray()[0].data); d.photo = b.photo; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), u.id);
+          try { this.finLog("adminphoto", { uid: u.id, by: b.admin ? "admin" : "admin2" }); } catch (e) {}
+          return Response.json({ ok: true, uid: u.id });
         }
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
@@ -3333,6 +3341,14 @@ export class McsStats {
         const x = mcsLook(b.sid); if (!x) return Response.json({ ok: false, reason: "no_sid" });
         const mob = x.mob, m10 = String(mob).slice(2), g = regOf(mob), want = g && g.reg && g.reg.rec;
         const recs = this.sql.exec("SELECT rec, until FROM prof WHERE rec LIKE ?", "p" + m10 + "_%").toArray();
+        /* MCS#870 (مالک کا حکم — «پہلے سبسکرپشن، پھر فارم»): ابھی کوئی کاروبار نہیں، یا «ایک اور کاروبار» (fresh) = خالی حق `z…`؛ ایپ میں اسی پر فارم کھلتا ہے (جیسے Play کی خریداری پر) */
+        if (b.fresh || (!recs.length && !want)) {
+          const z = "z" + [...crypto.getRandomValues(new Uint8Array(8))].map((n) => "abcdefghijklmnopqrstuvwxyz0123456789"[n % 36]).join(""), nr = "p" + m10 + "_" + z, until = now + 365 * 864e5;
+          this.sql.exec("INSERT INTO prof (rec, data, key, since, until, ts, pend, paid) VALUES (?, '{}', '', ?, ?, ?, 0, 1)", nr, now, until, now);
+          try { this.saleAdd(nr, "code", 1); } catch (er) { this.finLog("mcsact_sale_err", { e: String(er) }); }
+          this.finLog("mcsact", { rec: nr, sid: x.sid, by: "helpdesk", fresh: 1 });
+          return Response.json({ ok: true, rec: nr, sid: x.sid, sub: String(this.subOf(nr) || "").replace(/-/g, ""), since: now, until, name: x.name, fresh: true });
+        }
         let rec = want && recs.some((r) => r.rec === want) ? want : (recs.slice().sort((p, q) => (q.until || 0) - (p.until || 0))[0] || {}).rec || "";
         if (!rec && want && want.indexOf("p" + m10 + "_") === 0) { this.sql.exec("INSERT INTO prof (rec, data, key, since, until, ts, pend) VALUES (?, '{}', '', ?, ?, ?, 0)", want, now, now, now); rec = want; }
         if (!rec) return Response.json({ ok: false, reason: "no_biz" });
@@ -4610,7 +4626,8 @@ async function handleMcsAuth(request, env) {
     /* MCS#771 (مالک کا حکم — نیا سائن اپ): اختیاری واٹس ایپ + پروفائل تصویر (چھوٹی jpeg، ≤ 60KB)؛ تاریخ پیدائش اب ایپ نہیں بھیجتی */
     const wa = b.wa ? entPhone(b.wa) : "", ph0 = String(b.photo || ""), photo = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph0) && ph0.length <= 60000 ? ph0 : "";
     if (b.wa && !wa) return reply({ ok: false, reason: "wa" });
-    r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV, wa, photo });
+    const refS = b.ref ? mcsRefSid(b.ref) : ""; if (b.ref && !refS) return reply({ ok: false, reason: "bad_ref" });   /* MCS#870 (#1030): ریفرل سائن اپ — وہی خانے + بلانے والے کا MCS نمبر؛ کاروبار سائن اپ میں نہیں */
+    r = await call({ act: "signup", name, mobile, district, locality, dob: dobV, email: email || "", gmail, pwh: pw ? await uaHash(pw) : "", dev, yob: yobV, wa, photo, fk: ip + "|ref", refer: refS ? { sid: refS, mid: "", biz: {} } : undefined });
   } else if (op === "refcheck") {   /* MCS#829 (#857) */
     r = await call({ act: "refcheck", ref: S(b.ref, 12), fk: ip + "|ref" });
   } else if (op === "refsignup") {   /* MCS#829 (#857): ریفرل پیغام سے اکاؤنٹ — ایپ پر بھروسہ نہیں، ہر خانہ یہاں دوبارہ جانچا جاتا ہے */
@@ -4705,7 +4722,8 @@ async function handleMcsAuth(request, env) {
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
     if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{4,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
-    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, mkmob: entPhone(b.mkmob) || "", mkname: S(b.mkname, 80), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh });
+    r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, mkmob: entPhone(b.mkmob) || "", mkname: S(b.mkname, 80), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh,
+      photo: b.photo === "?" || (typeof b.photo === "string" && b.photo.length <= 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo)) ? b.photo : undefined });   /* MCS#870 */
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
@@ -5067,7 +5085,7 @@ async function handleEnt(request, env, path) {
     if (app === "MCS" && (op === "mcsact" || op === "mcsdel")) {   /* MCS1811WE537: کوڈ کے بغیر ایک سال ایکٹیو (صرف ایڈمن) · MCS0412FR766: mcsdel = حساب / رجسٹریشن سے ختم، نمبر خالی */
       const sid = String(b.sid || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
       if (!/^MCS\d{1,5}$/.test(sid)) return reply({ ok: false, reason: "no_sid" });
-      return fwd("/ent_admin", { op, app, sid });
+      return fwd("/ent_admin", { op, app, sid, fresh: b.fresh === true });
     }
     if (app === "MCS" && (op === "gencode" || op === "mcslook")) {   /* MCS1711TU500: MCS نمبر سے بندے کا کوڈ */
       const sid = String(b.sid || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
