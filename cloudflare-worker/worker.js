@@ -1170,6 +1170,7 @@ export class McsStats {
   static MD_TRIAL = 7;   /* MD#262: مفت ٹرائل کے دن — ایپ کا TRIAL_DAYS اور ہیلپ ڈیسک کا TD بھی یہی رکھیں */
   /* MD#277 (مالک کا حکم، 25 دسمبر 2026): دعوت کا انعام صرف ممبر کو — جس نے کم از کم ایک پیکج لیا ہو؛ پھر ہمیشہ پکا، پیکج چل رہا ہو یا ختم ہو چکا ہو۔ صرف سائن اپ والے کو نہیں۔
      REF_SUB = جن ایپس میں یہ شرط لگ چکی؛ REF_SUB_AT سے پہلے لگے کوڈ پرانے وعدے پر (شرط کے بغیر) */
+  static BK_APPS = ["MD", "MA"];   /* 🛟 محفوظ نقل والی ایپس (appbk.js کا APPS بھی): ہٹائی ہوئی ID بھی بحالی میں ملے */
   static MV_APPS = ["MD", "MA", "SM"];   /* نیا موبائل: ایک نمبر = ایک ID، پرانی ID + باقی دن نئے فون پر (MD#227 / MD#275، MA#195، SM#386) */
   /* ID نئے فون (nd) پر؛ پیکج ID سے بندھا ہے اس لیے باقی دن خود ساتھ */
   mvDo(id, od, a, nd, fp, now) {
@@ -2112,13 +2113,13 @@ export class McsStats {
         this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 3600000 THEN mcsfail.n + 1 ELSE 1 END, ts = CASE WHEN ? - mcsfail.ts < 3600000 THEN mcsfail.ts ELSE excluded.ts END", fk, now, now, now);
         let best = null, idBad = false;
         for (const r of this.sql.exec("SELECT id, dev, data, ts FROM aioid").toArray()) { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {}
-          if ((a.dead && ap !== "MD") || a.app !== ap || m10(a.mobile) !== b.mobile || (ap === "MD" && r.dev === b.dev)) continue;   /* MD#288: ہٹائی ہوئی ID بھی ملے، مگر صرف جب اس نمبر پر چلتی ID نہ ہو (نیچے `sc`) */
+          if ((a.dead && !McsStats.BK_APPS.includes(ap)) || a.app !== ap || m10(a.mobile) !== b.mobile || (ap === "MD" && r.dev === b.dev)) continue;   /* MD#288: ہٹائی ہوئی ID بھی ملے، مگر صرف جب اس نمبر پر چلتی ID نہ ہو (نیچے `sc`) */
           if (b.aio && r.id !== b.aio) { idBad = true; continue; }   /* ID بھی لکھی ہو تو وہی ہونی چاہیے */
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", ap + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null, act = e && !e.revoked && (!!e.life || (e.exp || 0) > now) ? 1 : 0;
           const sc = (a.dead ? -1e15 : 0) + act * 1e13 + (a.upd || a.at || r.ts || 0); if (!best || sc > best.sc) best = { id: r.id, dev: r.dev, a, sc }; }
         if (!best) return Response.json({ ok: false, reason: idBad ? "bad_id" : "no_match" });
-        /* MA / SM: وہی پرانا فون (ایپ دوبارہ لگائی) — `reg` والی ہی پہچان، منظوری کی ضرورت نہیں */
-        if (ap !== "MD" && (best.dev === b.dev || (best.a.fp && best.a.fp === b.fp))) { this.mvDo(best.id, best.dev, best.a, b.dev, b.fp, now); return Response.json({ ok: true, same: true }); }
+        /* MA / SM: وہی پرانا فون (ایپ دوبارہ لگائی) — `reg` والی ہی پہچان، منظوری کی ضرورت نہیں؛ ہٹائی ہوئی ID (MA#200) ہمیشہ مالک کی منظوری سے */
+        if (ap !== "MD" && !best.a.dead && (best.dev === b.dev || (best.a.fp && best.a.fp === b.fp))) { this.mvDo(best.id, best.dev, best.a, b.dev, b.fp, now); return Response.json({ ok: true, same: true }); }
         /* تصدیقی نمبر: نئے فون پر دکھتا ہے، مالک کال پر پوچھ کر ملاتا ہے — کسی اور کی درخواست غلطی سے منظور نہ ہو */
         const code = ap === "MD" && !b.vc ? "" : (best.a.mv && best.a.mv.dev === b.dev && best.a.mv.c) || String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
         best.a.mv = { dev: b.dev, fp: b.fp || "", name: b.name || "", at: now }; if (code) { best.a.mv.c = code; if (b.aio) best.a.mv.idok = 1; } this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(best.a), best.id);
@@ -3394,7 +3395,7 @@ export class McsStats {
         for (const r of this.sql.exec("SELECT id, data, ts FROM aioid").toArray()) { let x = {}; try { x = JSON.parse(r.data || "{}"); } catch (er) {} if (x.dead || !x.invBy) continue; (stf[x.invBy] = stf[x.invBy] || []).push({ aio: r.id, name: x.name || "", mobile: x.mobile || "", at: x.invAt || x.at || r.ts || 0 }); }
         for (const r of this.sql.exec("SELECT id, data, ts FROM aioid").toArray()) {
           let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {}
-          if (a.dead && a.app === "MD" && want === "MD") { gone.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", made: a.at || r.ts || 0, deadAt: a.deadAt || 0, mergedInto: a.mergedInto || "", bk: a.bk ? { at: a.bk.at, n: a.bk.n } : null }); if (a.mv || bkAsk(a)) a.dead = false; }   /* MD#288: ہٹائی ہوئی ID واپسی مانگے تو درخواست مالک کو نظر آئے */
+          if (a.dead && a.app === want && McsStats.BK_APPS.includes(want)) { gone.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", made: a.at || r.ts || 0, deadAt: a.deadAt || 0, mergedInto: a.mergedInto || "", bk: a.bk ? { at: a.bk.at, n: a.bk.n } : null }); if (a.mv || bkAsk(a)) a.dead = false; }   /* MD#288: ہٹائی ہوئی ID واپسی مانگے تو درخواست مالک کو نظر آئے */
           if (a.dead || ap3(a.app) !== want || !idAppOk(r.id, want)) continue;   /* MD2311MO028: دوسری ایپ کی ID کبھی نہیں */
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null;
           if (a.app === "MD" && a.joined) continue;   /* MD#276: جڑا موبائل — صرف مین ID کی تفصیل میں */
