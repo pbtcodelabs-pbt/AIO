@@ -2,11 +2,11 @@
    • ہر ID کا اپنا بالکل الگ Durable Object (`AppBk`، نام `<ایپ>|<ID>`) — کسی ایپ / گاہک کا ڈیٹا دوسرے سے نہیں مل سکتا۔
    • ڈیٹا gzip + AES-GCM؛ چابی اس خانے میں نہیں رہتی — ہر بار McsStats کی `mcsvk` سے اسی ID کے لیے نکلتی ہے (`vaultSub`)۔ `mcsvk` / `vkwrap` کبھی نہ مٹائیں۔
    • ہیلپ ڈیسک کو صرف وقت، گنتی اور سائز (`aioid.data.bk`)؛ متن کسی ایڈمن راستے سے نہیں جاتا۔
-   • واپسی صرف اسی فون کو جس کی `dev` اس ID پر ہے، اور صرف مالک کی اجازت (`bkg`) کے 3 دن کے اندر۔
+   • واپسی صرف اسی فون کو جس کی `dev` اس ID پر ہے، اور صرف مالک کی اجازت (`bkg`) کے 30 دن کے اندر (MD#289: پیکج ختم ہو تو پہلے پیکج لینے کا وقت ملے)۔
    • رہتی نقلیں: تازہ ترین، اس سے پہلے والے دن کی، ہفتہ وار، اور سب سے بھری (گنتی / سائز) — خالی فون کی نقل لی ہی نہیں جاتی۔
    نئی ایپ جوڑیں تو APPS میں، اور MV_APPS میں بھی (نئے فون کی منظوری وہیں سے)۔ */
 import { vaultSub } from "./vault.js";
-const APPS = ["MD"], MAX = 9000000, PART = 900000, GRANT = 3 * 864e5, ASK = 3 * 864e5;
+const APPS = ["MD"], MAX = 9000000, PART = 900000, GRANT = 30 * 864e5, ASK = 3 * 864e5;
 const te = new TextEncoder();
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
