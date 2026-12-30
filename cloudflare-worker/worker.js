@@ -1656,6 +1656,31 @@ export class McsStats {
       this.sql.exec("INSERT INTO useday (day, k, n) VALUES (?, 'req', 1) ON CONFLICT (day, k) DO UPDATE SET n = n + 1", uday); } catch (e) {}
     if (op === "/mcs_use") {
       const b = await request.json();
+      /* MCS#875 (مالک کا حکم): Business Tools کا استعمال — ہر فون گھنٹہ وار «کتنی بار کھولا، کتنے سیکنڈ چلا» بھیجتا ہے۔ mcstool = گھنٹہ وار (62 دن)، mcstoolall = شروع سے اب تک؛ نام / نمبر محفوظ نہیں، صرف فون کی گمنام شناخت۔ پڑھنا صرف Super Admin / Admin */
+      if (b.op === "tool" || b.op === "toolrep") {
+        this.sql.exec("CREATE TABLE IF NOT EXISTS mcstool (h INTEGER, t TEXT, dev TEXT, n INTEGER, s INTEGER, k INTEGER, PRIMARY KEY (h, t, dev))");
+        this.sql.exec("CREATE TABLE IF NOT EXISTS mcstoolall (t TEXT, dev TEXT, n INTEGER, s INTEGER, k INTEGER, a INTEGER, z INTEGER, PRIMARY KEY (t, dev))");
+        const nh = Math.floor(Date.now() / 36e5), int = (x, m) => Math.max(0, Math.min(m, parseInt(x, 10) || 0));
+        if (b.op === "tool") {
+          const dev = String(b.dev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40); if (!dev) return Response.json({ ok: false, reason: "dev" });
+          const k = int(b.k, 2);
+          for (const x of (Array.isArray(b.l) ? b.l : []).slice(0, 120)) {
+            if (!Array.isArray(x)) continue; const h = int(x[0], 1e9), t = String(x[1] || ""), n = int(x[2], 500); let s = int(x[3], 3600);
+            if (h > nh || h < nh - 24 * 14 || !/^[a-z]{2,12}$/.test(t) || !(n || s)) continue;
+            const o = this.sql.exec("SELECT s FROM mcstool WHERE h = ? AND t = ? AND dev = ?", h, t, dev).toArray()[0]; s = Math.min(s, 3600 - (o ? o.s : 0));   /* ایک گھنٹے میں ایک گھنٹے سے زیادہ نہیں */
+            this.sql.exec("INSERT INTO mcstool (h, t, dev, n, s, k) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (h, t, dev) DO UPDATE SET n = n + excluded.n, s = s + excluded.s, k = excluded.k", h, t, dev, n, s, k);
+            this.sql.exec("INSERT INTO mcstoolall (t, dev, n, s, k, a, z) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (t, dev) DO UPDATE SET n = n + excluded.n, s = s + excluded.s, k = excluded.k, a = MIN(a, excluded.a), z = MAX(z, excluded.z)", t, dev, n, s, k, h, h);
+          }
+          return Response.json({ ok: true });
+        }
+        if (!b.admin && !(b.cdphone && this.cdAuth(b.cdphone, b.cdpin))) return Response.json({ ok: false, reason: "admin_only" });
+        this.sql.exec("DELETE FROM mcstool WHERE h < ?", nh - 24 * 62);
+        const D = { day: 24, week: 168, month: 720 }[b.r] || 0, src = D ? "mcstool WHERE h > ?" : "mcstoolall", arg = D ? [nh - D] : [];
+        const g = this.sql.exec("SELECT t, SUM(n) AS n, SUM(s) AS s, COUNT(DISTINCT dev) AS u FROM " + src + " GROUP BY t", ...arg).toArray();
+        const pp = this.sql.exec("SELECT k, COUNT(*) AS u, SUM(s) AS s FROM (SELECT dev, MAX(k) AS k, SUM(s) AS s FROM " + src + " GROUP BY dev) GROUP BY k", ...arg).toArray(), kk = [0, 1, 2].map((i) => { const x = pp.find((y) => y.k === i); return { u: x ? x.u : 0, s: x ? x.s : 0 }; });
+        const f = this.sql.exec("SELECT MIN(a) AS a FROM mcstoolall").toArray()[0];
+        return Response.json({ ok: true, r: D ? b.r : "all", list: g, people: kk, since: f && f.a ? f.a * 36e5 : 0, now: Date.now() });
+      }
       if (b.op === "add") {
         const qd = "Q" + fsQuotaDay(Date.now());   /* AGP1311FR035: فائربیس کا کوٹہ امریکی (Pacific) دن پر — الگ گنتی */
         for (const k of ["r", "w", "d"]) { const n = Math.max(0, Math.min(200000, parseInt(b[k], 10) || 0)); if (n) { this.sql.exec("INSERT INTO useday (day, k, n) VALUES (?, ?, ?) ON CONFLICT (day, k) DO UPDATE SET n = n + excluded.n", uday, "fs_" + k, n); this.sql.exec("INSERT INTO useday (day, k, n) VALUES (?, ?, ?) ON CONFLICT (day, k) DO UPDATE SET n = n + excluded.n", qd, "fs_" + k, n); } }
@@ -5019,6 +5044,9 @@ async function handleAgent(request, env, path) {
   }
   if (path === "/mcsuse") {   /* MCS0911MO254: 📊 استعمال — ایپ گنتی بھیجے (add)؛ پڑھنا صرف ایڈمن */
     if (b.op === "add") return fwd("/mcs_use", { op: "add", r: b.r, w: b.w, d: b.d, dev });
+    if (b.op === "tool") return fwd("/mcs_use", { op: "tool", dev: b.dev, k: b.k, l: b.l });   /* MCS#875 */
+    if (b.op === "toolrep") { const adm = !!(await verifyFirebaseAdmin(request)); if (!adm && !(b.cdphone && b.cdpin)) return reply({ ok: false, reason: "admin_only" }, 403);
+      return fwd("/mcs_use", { op: "toolrep", r: String(b.r || "all"), admin: adm, cdphone: adm ? "" : String(b.cdphone).slice(0, 20), cdpin: adm ? "" : String(b.cdpin).slice(0, 12) }); }
     if (!(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
     return fwd("/mcs_use", { op: "get", fresh: !!b.fresh });
   }
