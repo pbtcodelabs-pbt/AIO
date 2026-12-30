@@ -20666,12 +20666,15 @@ const AIO_DW = (() => {
     return box;
   }
   function set(inp, val){ if(!inp) return; enhance(inp); inp.value = ok(val) ? val : (inp.dataset.optional ? '' : today()); }
-  function scan(root){ (root || document).querySelectorAll('input[type="date"].dwWheel').forEach(enhance); }
+  /* AIO#325: ویل صرف تب جب خانہ نظر آئے — 1,500 پراڈکٹ والی دکان میں ایپ کھلتے ہی ہر چھپے خانے کا ویل بنتا تھا (83,000 ٹکڑے) اور صفحہ کئی سیکنڈ جام رہتا تھا */
+  const seen = 'IntersectionObserver' in window ? new IntersectionObserver(en => en.forEach(x => { if(x.isIntersecting){ seen.unobserve(x.target); enhance(x.target); } }), {rootMargin: '300px'}) : null;
+  function later(inp){ if(inp.__dwBox) return; if(seen) seen.observe(inp); else enhance(inp); }
+  function scan(root){ (root || document).querySelectorAll('input[type="date"].dwWheel').forEach(later); }
   function start(){
     scan();
     new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
       if(n.nodeType !== 1) return;
-      if(n.matches && n.matches('input[type="date"].dwWheel')) enhance(n); else if(n.querySelector && n.querySelector('input.dwWheel')) scan(n);
+      if(n.matches && n.matches('input[type="date"].dwWheel')) later(n); else if(n.querySelector && n.querySelector('input.dwWheel')) scan(n);
     }))).observe(document.body, {childList: true, subtree: true});
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);

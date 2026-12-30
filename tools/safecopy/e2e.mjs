@@ -26,6 +26,8 @@ const copyOf = async id => { const D = env.APP_BK.m.get('AIO|' + id); return D ?
 const row = async id => (await adm(env, '/ent_admin', { op: 'aionew', app: 'AIO' })).list.find(x => x.aio === id);
 const shot = (pg, n) => pg.screenshot({ path: SP + 'p_' + n + '.png' });
 
+const PART = process.env.PART || '';
+if (!PART || PART === 'A') {
 // ① پرانا فون: سائن اپ، کام، نقل خود
 const A = await phone(390, 844); await A.goto(URL0); await A.waitForSelector('.rs325'); await A.waitForTimeout(700); await shot(A, '1first');
 await signup(A, '03001234567'); await enter(A); await fill(A); const want = await sum(A), id = await A.evaluate(() => aioIdApi.me().id);
@@ -55,7 +57,8 @@ if (R.mv) { await adm(env, '/ent_admin', { op: 'aiomove', app: 'AIO', aio: id, m
 await N.waitForSelector('#aioBk325 .r'); await N.click('#aioBk325 .g'); await N.waitForSelector('#aioBk325 .n'); await N.click('#aioBk325 .g'); await N.waitForTimeout(3500); ok(await sum(N) === want2, 'دوبارہ انسٹال پر بھی پورا ریکارڈ');
 // ⑤ جگہ کم پڑے: پہلے والا ریکارڈ ویسا ہی
 await adm(env, '/appbk', { op: 'bkok', app: 'AIO', id, c: '' }); const bf = await sum(N); const er = await N.evaluate(async () => { const d = aioBk325.collect(); d.invoices = d.invoices.slice(0, 3); const o = storedLen0(); return o; function storedLen0() { const _s = saveToStorage; saveToStorage = function (k, v) { if (k === 'invoices' && v.length === 3) return false; return _s.apply(this, arguments); }; return aioBk325.apply(d).then(() => 'none', e => e.message).finally(() => { saveToStorage = _s; persistAllData(); }); } }); ok(/unchanged/.test(er) && await sum(N) === bf, 'جگہ کم ہو تو سب پہلے جیسا', [er]);
-if (process.argv[2] === 'multi' || true) {   // ⑥ کئی فونوں والی دکان
+}
+if (!PART || PART === 'B') {   // ⑥ کئی فونوں والی دکان
   const O = await phone(390, 800, true); await signup(O, '03007654321'); await enter(O); await fill(O);
   await O.evaluate(async () => { Object.assign(AppState.settings, { syncOn: true, businessId: 'BIZ-TEST-0000-0001', syncSlot: 0, syncRole: 'owner', syncJoined: false }); usersData[0].pin = await hashPin('7788'); refreshMultiFlag(); persistAllData(); syncTouchMyDevice(true); for (let i = 0; i < 4; i++) { await syncNow(); await new Promise(r => setTimeout(r, 900)); } });
   const oid = await O.evaluate(() => aioIdApi.me().id); ok(await O.evaluate(() => aioBk325.push(true)), 'مالک کی نقل');
@@ -68,7 +71,7 @@ if (process.argv[2] === 'multi' || true) {   // ⑥ کئی فونوں والی �
   ok(await P.evaluate(async () => usersData[0].pin === await hashPin('7788') && usersData.find(u => u.name === 'Hamid').pin === 'STAFFPINHASH' && devicesData.filter(d => d.role === 'owner').length === 1 && AppState.settings.syncRole === 'owner'), 'سب کے PIN دکان سے واپس، ایک ہی مالک فون', await P.evaluate(() => [usersData, devicesData]));
 }
 // ⑦ بڑی دکان
-{ const G = await phone(390, 800); await signup(G, '03005555555'); await enter(G); const t = await G.evaluate(async () => { let s = 7; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+if (!PART || PART === 'C') { const G = await phone(390, 800); await signup(G, '03005555555'); await enter(G); const t = await G.evaluate(async () => { let s = 7; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, ri = (a, b) => a + Math.floor(r() * (b - a + 1));
   for (let i = 1; i <= 1500; i++) productsData.push({ product_id: nextProductId++, name: 'Product ' + ri(1000, 99999), category: 'C' + ri(1, 20), variants: [{ variant_id: nextVariantId++, label: ri(1, 900) + ' g', barcode: '89' + ri(1e9, 9e9), purchase: ri(10, 900), retail: ri(10, 900), wholesale: ri(10, 900), stock: ri(0, 500), batches: [] }] }); for (let i = 1; i <= 800; i++) customersData.push({ customer_id: nextCustomerId++, name: 'Cust ' + ri(1, 99999), phone: '03' + ri(1e8, 9e8), total_receivable: ri(0, 90000), wallet_balance: 0, walletHistory: Array.from({ length: 10 }, () => ({ date: '2026-11-' + ri(10, 28), amount: ri(10, 9000), type: 'in', note: '' })) });
   for (let i = 1; i <= 8000; i++) invoicesData.push({ invoice_id: 1790000000000 + i * 61234 + ri(0, 999), invoice_no: 'Bill#' + i, date: '2026-0' + ri(1, 9) + '-' + ri(10, 28), customer_id: ri(1, 800), customer_name: 'Cust ' + ri(1, 99999), grand_total: ri(50, 9000), amount_paid: ri(0, 9000), payment_method: 'cash', salesman: 'Admin User', items: Array.from({ length: ri(1, 7) }, () => ({ variant_id: ri(1, 1500), name: 'Product ' + ri(1000, 99999), qty: ri(1, 9), unitPrice: ri(10, 900), purchase: ri(10, 900), total: ri(10, 9000) })) }); persistAllData(); await storeFlush(); const t0 = performance.now(), c = aioBk325.collect(), j = JSON.stringify(c); const t1 = performance.now(); const y = await aioBk325.push(true); return { mb: j.length / 1e6, collect: t1 - t0, push: performance.now() - t1, y, z: aioBk325.state().z / 1e6, st: aioBk325.state() }; }); console.log('بڑی دکان:', JSON.stringify(t)); ok(t.y, 'بڑی دکان کی نقل');
   const gid = await G.evaluate(() => aioIdApi.me().id), all = await sum(G); await adm(env, '/appbk', { op: 'bkok', app: 'AIO', id: gid, c: '' }); await G.evaluate(() => { performMasterReset(); }); await G.reload(); await G.waitForSelector('#aioBk325 .r'); await G.click('#aioBk325 .g'); await G.waitForSelector('#aioBk325 .n', { timeout: 60000 }); await G.click('#aioBk325 .g'); await G.waitForTimeout(6000); ok(await sum(G) === all, 'بڑی دکان واپس، ایک ایک چیز برابر'); }
