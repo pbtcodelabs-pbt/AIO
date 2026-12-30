@@ -3743,7 +3743,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#322</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#323</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3956,7 +3956,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#322</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#323</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -10205,7 +10205,7 @@ const NAV_ITEMS = [
   {id:19, icon:'🚚', label:'Suppliers',             screen:'suppliers'},
   {id:20, icon:'📈', label:'Trend Analysis',        screen:'trends'},
   {id:21, icon:'🔑', label:'Users',                 screen:'users', mu:true},
-  {id:22, icon:'<span class="pbthd-sos"></span>', label:'PBT Help Desk',         action:'openHelpDesk', always:true}, // AIO0111SU142: مسئلہ / مشورہ — سب کے لیے (ملازم بھی)
+  {id:22, icon:'<span class="pbthd-sos"></span>', label:'HELP',         action:'openHelpDesk', always:true}, // AIO0111SU142: مسئلہ / مشورہ — سب کے لیے (ملازم بھی)
   {id:23, icon:'📅', label:'Daily Recovery',        screen:'recovery'} /* AIO1411SA209 */
 ];
 const NAV_DEFAULT_HOME_ADMIN = [1,2,3,4,5,6,7,8,9,10,11,12,23,13,15,16,17,18,19,20,21];
@@ -36562,9 +36562,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#322'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#323'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "📄 Ledger PDF is now a full A4 page with bigger text and a clean table. Transactions list: balance after returns and wallet payments is corrected";
+  const UPDATE_NOTE = "🎧 One simple name everywhere: «HELP» on buttons, messages and shared posters.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -38840,12 +38840,12 @@ body:has(#pbtCg) #qupdOk{visibility:hidden}  /* AIO#316: اپڈیٹ کی پرچ�
     const T = ur ? {
       t: 'مبارک ہو' + (o.name ? '، ' + o.name : '') + '!', s: 'آپ کا پیکج کامیابی سے چالو ہو گیا ہے',
       u: o.life ? '♾️ تاحیات — کبھی ختم نہیں ہو گا' : ('📅 ' + fmt(o.until, 1) + ' تک'),
-      ty: o.app + ' پر بھروسہ کرنے کا دل سے شکریہ۔ ہم ہر قدم پر آپ کے ساتھ ہیں — کوئی بھی مسئلہ یا مشورہ ہو تو نیچے Help Desk پر لکھیں، ہماری ٹیم جواب دے گی۔',
+      ty: o.app + ' پر بھروسہ کرنے کا دل سے شکریہ۔ ہم ہر قدم پر آپ کے ساتھ ہیں — کوئی بھی مسئلہ یا مشورہ ہو تو نیچے HELP پر لکھیں، ہماری ٹیم جواب دے گی۔',
       sg: '— ٹیم ' + o.app, go: '✅ شروع کریں', hd: 'مدد / مشورہ'
     } : {
       t: 'Congratulations' + (o.name ? ', ' + o.name : '') + '!', s: 'Your subscription is now active',
       u: o.life ? '♾️ Lifetime — it never expires' : ('📅 Valid until ' + fmt(o.until)),
-      ty: 'Thank you for choosing ' + o.app + '. We are with you at every step — for any question or suggestion, just write to us on the Help Desk and our team will reply.',
+      ty: 'Thank you for choosing ' + o.app + '. We are with you at every step — for any question or suggestion, just write to us in the HELP section and our team will reply.',
       sg: '— Team ' + o.app, go: '✅ Let\'s start', hd: 'Support'
     };
     /* AIO#316 (مالک کا حکم): نیا اکاؤنٹ = خوش آمدید کا کارڈ (وہی ڈیزائن) */
@@ -40318,10 +40318,10 @@ html body #screen-dashboard .dashHeader .dashDate{border-bottom-width:1px !impor
       + '<div style="font-size:19px;font-weight:900;color:#b91c1c;margin-bottom:6px">⚠️ Some records look missing</div>'
       + '<div style="font-size:14px;line-height:1.6;margin-bottom:8px">This phone now shows fewer records than before:</div>'
       + '<div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:8px 10px;font-weight:800;font-size:14px;line-height:1.8;direction:ltr">' + drops.join('<br>') + '</div>'
-      + '<div style="font-size:13px;color:#475569;line-height:1.6;margin:8px 0 12px">Nothing has been changed. Do not delete the app. Tap <b>Sync now</b> (if you use more phones) or report it to Help Desk.</div>'
+      + '<div style="font-size:13px;color:#475569;line-height:1.6;margin:8px 0 12px">Nothing has been changed. Do not delete the app. Tap <b>Sync now</b> (if you use more phones) or report it to HELP.</div>'
       + '<div style="display:flex;flex-direction:column;gap:8px">'
       + '<button type="button" data-a="sync" style="border:0;border-radius:12px;padding:11px;font-weight:800;background:#0e7a2c;color:#fff;margin:0">🔄 Sync now</button>'
-      + '<button type="button" data-a="help" style="border:0;border-radius:12px;padding:11px;font-weight:800;background:#facc15;color:#1f2937;margin:0">❓ Report to Help Desk</button>'
+      + '<button type="button" data-a="help" style="border:0;border-radius:12px;padding:11px;font-weight:800;background:#facc15;color:#1f2937;margin:0">❓ Report to HELP</button>'
       + '<button type="button" data-a="ok" style="border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;font-weight:700;background:#fff;color:#334155;margin:0">I deleted them myself — OK</button>'
       + '<button type="button" data-a="x" style="border:0;background:none;color:#64748b;font-weight:700;padding:6px;margin:0">Close</button></div></div>';
     d.addEventListener('click', e => {
