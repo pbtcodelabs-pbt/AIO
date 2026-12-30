@@ -1,4 +1,4 @@
-/* 🛟 گاہکوں کی محفوظ نقل (مالک کا حکم، 28 دسمبر 2026 — «گاہک بیک اپ نہیں لیتے، نقل ہمارے سرور پر ہو»): مدرسہ (MD) اور میرا مکتبہ (MA، MA#200)۔
+/* 🛟 گاہکوں کی محفوظ نقل (مالک کا حکم، 28 دسمبر 2026 — «گاہک بیک اپ نہیں لیتے، نقل ہمارے سرور پر ہو»): مدرسہ (MD)، میرا مکتبہ (MA، MA#200) اور AIO POS (AIO، AIO#325)۔
    • ہر ID کا اپنا بالکل الگ Durable Object (`AppBk`، نام `<ایپ>|<ID>`) — کسی ایپ / گاہک کا ڈیٹا دوسرے سے نہیں مل سکتا۔
    • ڈیٹا gzip + AES-GCM؛ چابی اس خانے میں نہیں رہتی — ہر بار McsStats کی `mcsvk` سے اسی ID کے لیے نکلتی ہے (`vaultSub`)۔ `mcsvk` / `vkwrap` کبھی نہ مٹائیں۔
    • ہیلپ ڈیسک کو صرف وقت، گنتی اور سائز (`aioid.data.bk`)؛ متن کسی ایڈمن راستے سے نہیں جاتا۔
@@ -6,7 +6,9 @@
    • رہتی نقلیں: تازہ ترین، اس سے پہلے والے دن کی، ہفتہ وار، اور سب سے بھری (گنتی / سائز) — خالی فون کی نقل لی ہی نہیں جاتی۔
    نئی ایپ جوڑیں تو APPS میں، اور MV_APPS میں بھی (نئے فون کی منظوری وہیں سے)۔ */
 import { vaultSub } from "./vault.js";
-const APPS = ["MD", "MA"], MAX = 9000000, PART = 900000, GRANT = 30 * 864e5, ASK = 3 * 864e5;
+const APPS = ["MD", "MA", "AIO"], MAX = 9000000, PART = 900000, GRANT = 30 * 864e5, ASK = 3 * 864e5;
+/* AIO ID تین حرفوں کی ہے؛ AIODR والی ID یہاں کبھی نہیں */
+const ID_RX = /^(AIO|[A-Z]{2})\d{5}$/, appOf = (id) => (ID_RX.test(id) ? id.slice(0, -5) : "");
 const te = new TextEncoder();
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -47,6 +49,7 @@ export class AppBk {
       this.sql.exec("INSERT INTO copy (at, day, n, size, len, wk) VALUES (?, ?, ?, ?, ?, ?)", now, dayOf(now), b.n, b.size, all.length, wk);
       this.prune(); return J({ ok: true, at: now, list: this.out() });
     }
+    if (b.op === "wipe") { this.sql.exec("DELETE FROM part"); this.sql.exec("DELETE FROM copy"); return J({ ok: true }); }   /* AIO#325: گاہک نے اپنی AIO ID خود مٹائی */
     if (b.op === "list") return J({ ok: true, list: this.out() });
     if (b.op === "get") {
       const w = b.at ? this.list().find((x) => x.at === b.at) : this.best(); if (!w) return J({ ok: false, reason: "no_copy" });
@@ -70,7 +73,8 @@ export const bkAsk = (a) => !!(a.bkr && Date.now() - a.bkr.at < ASK);
 export async function appbkOp(S, b) {
   const now = Date.now(), r = S.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.id).toArray()[0]; let a = {}; try { a = JSON.parse((r && r.data) || "{}"); } catch (e) {}
   /* MD#288: ہیلپ ڈیسک سے ہٹائی ہوئی ID (`dead`) کا فون چلتا رہے تو اس کی نقل بھی بنتی رہے — پہلے چپ چاپ رک جاتی تھی */
-  if (!r || !APPS.includes(a.app) || a.app !== b.app || a.app !== b.id.slice(0, 2)) return J({ ok: false, reason: "none" });
+  if (r && !a.app && appOf(b.id) === "AIO") a.app = "AIO";   /* بہت پرانی AIO ID پر ایپ کا نام نہیں لکھا تھا */
+  if (!r || !APPS.includes(a.app) || a.app !== b.app || a.app !== appOf(b.id)) return J({ ok: false, reason: "none" });
   const save = () => S.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.id);
   if (b.op === "bkok" || b.op === "bkno") {   /* صرف /entadmin سے (ایڈمن کی جانچ وہاں) */
     if (b.op === "bkno") { delete a.bkr; delete a.bkg; save(); return J({ ok: true }); }
@@ -96,6 +100,12 @@ export async function appbkOp(S, b) {
   return J({ ok: false, reason: "op" });
 }
 
+/* 🗑️ AIO#325: گاہک اپنی ID مٹائے تو اس کی سب محفوظ نقلیں بھی (پلے اسٹور کی شرط) */
+export async function wipeAppBk(env, app, id) {
+  if (!env.APP_BK || !APPS.includes(app) || appOf(id) !== app) return;
+  await env.APP_BK.get(env.APP_BK.idFromName(app + "|" + id)).fetch("https://s/", { method: "POST", body: JSON.stringify({ op: "wipe" }) });
+}
+
 /* ———— ایپ کا راستہ: /appbk ———— */
 export async function handleAppBk(request, env, reply) {
   if (!env.MCS_STATS || !env.APP_BK) return reply({ ok: false, reason: "not_ready" }, 503);
@@ -104,7 +114,7 @@ export async function handleAppBk(request, env, reply) {
   let b = {}; try { b = JSON.parse(txt); } catch (e) { return reply({ error: "bad_json" }, 400); }
   const op = String(b.op || ""), id = String(b.id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), app = String(b.app || ""), dev = String(b.dev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64), num = (v, m) => Math.max(0, Math.min(m, parseInt(v, 10) || 0));
   if (!["put", "st", "ask", "unask", "list", "get", "done"].includes(op)) return reply({ ok: false, reason: "op" }, 400);
-  if (!APPS.includes(app) || !/^[A-Z]{2}\d{5}$/.test(id) || dev.length < 6) return reply({ ok: false, reason: "none" });
+  if (!APPS.includes(app) || appOf(id) !== app || dev.length < 6) return reply({ ok: false, reason: "none" });
   const mcs = async (x) => (await env.MCS_STATS.get(env.MCS_STATS.idFromName("mcs")).fetch("https://s/appbk", { method: "POST", body: JSON.stringify(Object.assign({ id, app, dev }, x)) })).json();
   const box = async (x) => (await env.APP_BK.get(env.APP_BK.idFromName(app + "|" + id)).fetch("https://s/", { method: "POST", body: JSON.stringify(Object.assign({ box: app + "|" + id }, x)) })).json();
   if (op === "put") {
