@@ -1786,6 +1786,20 @@ export class McsStats {
       M.v = Math.max(Date.now(), M.v + 1); const js = JSON.stringify(M); this.sql.exec("INSERT INTO mcscname (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data", js);
       return Response.json({ ok: true, v: M.v, a: M.a, d: M.d });
     }
+    if (op === "/mcs_cats") {   /* MCS#874 (مالک کا حکم): ڈراپ ڈاؤن (کیٹگری، قسم، ذیلی قسم، جگہ کی قسمیں) میں نیا نام جوڑنا / نام بدلنا؛ پڑھنا سب، بدلنا صرف Super Admin / Admin۔ گاہک کا ریکارڈ نہیں بدلتا، ہر فون نیا نام لگا کر دکھاتا ہے */
+      const b = await request.json();
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mcscats (id INTEGER PRIMARY KEY, data TEXT)");
+      const r0 = this.sql.exec("SELECT data FROM mcscats WHERE id = 1").toArray()[0]; let M = { v: 0, a: [], r: {} }; try { if (r0) M = Object.assign(M, JSON.parse(r0.data)); } catch (e) {}
+      if (b.op === "get") return Response.json(+b.v === M.v ? { ok: true, v: M.v } : { ok: true, v: M.v, a: M.a, r: M.r });
+      let by = "Super Admin"; if (!b.admin) { const c = b.cdphone ? this.cdAuth(b.cdphone, b.cdpin) : null; if (!c) return Response.json({ ok: false, reason: "admin_only" }); by = String(c.name || (c.p && c.p.name) || "Admin").slice(0, 40); }
+      const T = (x) => String(x == null ? "" : x).replace(/[<>"|\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 60), l = String(b.l || ""), c = T(b.c), n = T(b.n), u = T(b.u), lc = (x) => String(x).toLowerCase();
+      if (!["pt", "cat", "sub", "pl", "pls"].includes(l) || n.length < 2 || ((l === "sub" || l === "pls") && !c)) return Response.json({ ok: false, reason: "bad" });
+      if (b.op === "add") { if (!M.a.some((x) => x.l === l && lc(x.c) === lc(c) && lc(x.n) === lc(n))) M.a.push({ l, c, n, u, by, at: Date.now() }); if (M.a.length > 1500) return Response.json({ ok: false, reason: "full" }); }
+      else if (b.op === "ren") { const f = T(b.f); if (!f) return Response.json({ ok: false, reason: "bad" }); const id = l + "|" + lc(c) + "|" + lc(f), o = M.r[id], old = (o ? o.o : []).concat((Array.isArray(b.o) ? b.o : []).map(T)).filter(Boolean); M.r[id] = { n, u, o: Array.from(new Set(old)).slice(-12), by, at: Date.now() }; if (Object.keys(M.r).length > 1500) return Response.json({ ok: false, reason: "full" }); }
+      else return Response.json({ ok: false, reason: "op" });
+      M.v = Math.max(Date.now(), M.v + 1); this.sql.exec("INSERT INTO mcscats (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data", JSON.stringify(M));
+      return Response.json({ ok: true, v: M.v, a: M.a, r: M.r });
+    }
     if (op === "/mcs_city") {   /* MCS1711TU494 (مالک کا حکم): ہر مقامی شہر کی ایک بڑی تصویر (لاگ اِن / سائن اپ کے اوپر) — پڑھنا سب، لگانا صرف ایڈمن؛ نام = شہر کا نام (ضلع کے ساتھ) */
       const b = await request.json();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mcscity (city TEXT PRIMARY KEY, img TEXT, v INTEGER)");
@@ -4980,6 +4994,11 @@ async function handleAgent(request, env, path) {
       if (b.op === "names") return fwd("/mcs_cname", { op: "get", v: b.v });
       const adm = !!(await verifyFirebaseAdmin(request)); if (!adm && !(b.cdphone && b.cdpin)) return reply({ ok: false, reason: "admin_only" }, 403);
       return fwd("/mcs_cname", { op: b.op.slice(1), admin: adm, cdphone: adm ? "" : String(b.cdphone).slice(0, 20), cdpin: adm ? "" : String(b.cdpin).slice(0, 12), dist: b.dist, to: b.to, tk: b.tk, list: b.list });
+    }
+    if (["cats", "catadd", "catren"].includes(b.op)) {   /* MCS#874: ڈراپ ڈاؤن کی فہرستیں */
+      if (b.op === "cats") return fwd("/mcs_cats", { op: "get", v: b.v });
+      const adm = !!(await verifyFirebaseAdmin(request)); if (!adm && !(b.cdphone && b.cdpin)) return reply({ ok: false, reason: "admin_only" }, 403);
+      return fwd("/mcs_cats", { op: b.op.slice(3), admin: adm, cdphone: adm ? "" : String(b.cdphone).slice(0, 20), cdpin: adm ? "" : String(b.cdpin).slice(0, 12), l: b.l, c: b.c, f: b.f, n: b.n, u: b.u, o: b.o });
     }
     const op = ["put", "del", "list", "ver"].includes(b.op) ? b.op : "get";
     if ((op === "put" || op === "del") && !(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
