@@ -1161,6 +1161,27 @@ export class McsStats {
      ٹیبل mdref: id = نئی MD ID، ref = ریفر کرنے والی MD ID، data = { st: wait|ok|block|undo, at, okAt, days, nd, refExp, seen, why, … } */
   mdRefT() { this.sql.exec("CREATE TABLE IF NOT EXISTS mdref (id TEXT PRIMARY KEY, ref TEXT, data TEXT, ts INTEGER)"); }
   mdAio(id) { const r = this.sql.exec("SELECT dev, data, ts FROM aioid WHERE id = ?", id).toArray()[0]; if (!r) return null; let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (e) {} a.dev = r.dev; a.ts0 = r.ts; return a; }
+  /* 🆔 FM#690 (مالک کا حکم، 30 دسمبر 2026 — «یہ ایپ صرف صدام کی ہے؛ پیکج دینا میرے ہاتھ میں ہو، موبائل بدلے یا نہ بدلے»): فروٹ منڈی = ایک دکان، ایک پکی ID؛ پیکج دکان کا، فون کا نہیں۔
+     مالک لاگ اِن والا ہر فون (نیا، پرانا، یا جس کی ID ہیلپ ڈیسک سے ہٹی ہو) اسی ID پر — `devs`۔ اصل ID = جس پر پیکج ہو (سب سے آگے کی تاریخ)، ورنہ تازہ ترین؛ بغیر پیکج والی فالتو IDs چھپ جاتی ہیں (ریکارڈ رہتا ہے، mergedInto)،
+     ان کی رکی ہوئی درخواست (want) ایک بار اصل ID پر۔ mob صرف reg پر (نیا فون)؛ باقی ہر کام صرف جانے پہچانے فون سے */
+  fmShop(dev, id, mob, now) {
+    const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10);
+    const all = this.sql.exec("SELECT id, dev, data FROM aioid WHERE id LIKE 'FM%'").toArray().map((r) => { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (e) {} return { id: r.id, dev: r.dev, a }; }).filter((r) => r.a.app === "FM");
+    const has = (r) => r.dev === dev || (Array.isArray(r.a.devs) && r.a.devs.includes(dev)), my = all.find(has), M10 = my ? m10(my.a.mobile) : m10(mob); if (M10.length !== 10) return null;
+    const S = all.filter((r) => m10(r.a.mobile) === M10); if (!S.length || (id && !S.some((r) => r.id === id))) return null;
+    const ent = (r) => { const k = this.sql.exec("SELECT id FROM entkey WHERE k = ?", "FM|a:" + r.id).toArray()[0]; return k ? this.entGet(k.id) : null; }, end = (r) => { const e = ent(r); return !e || e.revoked ? 0 : e.life ? 9e15 : e.exp || 1; };
+    const live = S.filter((r) => !r.a.dead), M = (live.length ? live : S).map((r) => ({ r, x: end(r) })).sort((p, q) => q.x - p.x || (q.r.a.upd || 0) - (p.r.a.upd || 0))[0].r, was = JSON.stringify(M.a);
+    const put = (r) => this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(r.a), r.id);
+    if (M.a.dead) { delete M.a.dead; delete M.a.deadAt; delete M.a.mergedInto; }
+    if (M.dev !== dev && !(M.a.devs || []).includes(dev)) M.a.devs = (M.a.devs || []).concat(dev).slice(-12);
+    const e = ent(M), lastAt = e ? ((e.hist || []).slice(-1)[0] || {}).at || 0 : 0;
+    for (const r of S) { if (r === M) continue; const w = r.a.want; let ch = false;
+      if (w) { delete r.a.want; r.a.wantMoved = { to: M.id, at: now }; ch = true; if (!M.a.want && (w.at || 0) > Math.max(lastAt, now - 30 * 864e5)) M.a.want = w; }
+      if (!r.a.dead && end(r) <= now) { r.a.dead = true; r.a.deadAt = now; r.a.mergedInto = M.id; ch = true; }
+      if (ch) put(r); }
+    if (JSON.stringify(M.a) !== was) put(M);
+    return { id: M.id, dev: M.dev, at: M.a.at || now };
+  }
   static refApp(id) { return /^MA\d{5}$/.test(id) ? "MA" : /^SM\d{5}$/.test(id) ? "SM" : "MD"; }   /* SM#384 (مالک کا حکم، 24 دسمبر 2026): سبزی منڈی بھی */   /* MA#191 (مالک کا حکم): یہی دعوت کا نظام میرا مکتبہ میں بھی — ایپ ID کے حرف سے؛ دونوں ایک دوسرے میں نہیں ملتے */
   mdEnt(id) { const k = this.sql.exec("SELECT id FROM entkey WHERE k = ?", McsStats.refApp(id) + "|a:" + id).toArray()[0]; return k ? this.entGet(k.id) : null; }
   mdEnt0(id) { const k = this.sql.exec("SELECT id FROM entkey WHERE k = ?", "AIO|a:" + id).toArray()[0]; return k ? this.entGet(k.id) : null; }   /* AIO#325 */
@@ -2128,6 +2149,8 @@ export class McsStats {
     if (op === "/aio_id") {   /* AIO0911MO190 (ہیلپ ڈیسک #193، مالک کا حکم): ملازم کا فون جوڑنا سادہ — AIO ID → مالک شامل کرے → ملازم کا فون خود جڑے */
       const b = await request.json(), now = Date.now();
       const get = (id) => { const r = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", id).toArray()[0]; return r ? Object.assign(JSON.parse(r.data), { dev: r.dev }) : null; };
+      if (/^FM\d{5}$/.test(b.id || "") && ["want", "wantst", "paid", "disc", "me"].includes(b.op)) { const al = this.fmShop(b.dev, b.id, "", now); if (al) { b.id = al.id; b.dev = al.dev; } }   /* FM#690 */
+      if (b.op === "reg" && b.app === "FM") { const al = this.fmShop(b.dev, "", b.mobile, now); if (al && al.dev !== b.dev) return Response.json({ ok: true, id: al.id, reused: true, at: al.at }); }   /* پہلا (اصل) فون نیچے والے عام راستے سے نام / تاریخ تازہ کرتا ہے */
       if (b.op === "reg") {
         /* AIO1811WE226 (مالک کا حکم): AIO ID فون سے بندھی — (1) اسی فون پر دوبارہ انسٹال: فون کی پہچان (fp، سبزی منڈی جیسی) + وہی موبائل = وہی ID اور اس کے دن؛
            (2) نیا فون = نئی ID — اسی موبائل + Gmail والی پرانی ID کا پیکج خود بند (باقی دن `leftDays` میں لکھے، مالک ہیلپ ڈیسک سے نئی ID میں جوڑے) */
@@ -2138,12 +2161,6 @@ export class McsStats {
         const rows = this.sql.exec("SELECT id, data FROM aioid").toArray().map((r) => { let a = {}; try { a = JSON.parse(r.data || "{}"); } catch (er) {} return { id: r.id, a }; });
         if (!id && b.fp && bm) { const hit = rows.find((r) => r.a.fp && r.a.fp === b.fp && m10(r.a.mobile) === bm && app0(r.a.app) === bapp && !(bapp === "AIO" && Array.isArray(r.a.oldDevs) && r.a.oldDevs.some((x) => x.dev === b.dev))); if (hit) { id = hit.id; reused = true; } }
         const isNew = !id;
-        /* FM#652+ (مالک کا حکم، 24 دسمبر 2026 — «ملازم / دوسرے فون کی الگ ID نہیں»): فروٹ منڈی — دکان کے نمبر پر ID ہو تو دوسرے فون پر نئی نہیں (وہ دکان کے پیکج سے خود چلتا ہے)۔
-           پہلا فون 3 دن سے بند ہو (نیا فون لیا) تو ہیلپ ڈیسک میں «📲 نیا موبائل» — مالک منظور کریں تو ID نئے فون پر */
-        if (bapp === "FM" && isNew && bm.length === 10) {
-          const h = rows.filter((r) => !r.a.dead && r.a.app === "FM" && m10(r.a.mobile) === bm).sort((p, q) => (q.a.upd || 0) - (p.a.upd || 0))[0];
-          if (h) { if (now - (h.a.upd || 0) > 3 * 864e5 && !(h.a.mv && h.a.mv.dev === b.dev)) { h.a.mv = { dev: b.dev, fp: b.fp || "", name: b.name || "", at: now }; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(h.a), h.id); } return Response.json({ ok: false, reason: "mobile_used" }); }
-        }
         /* MD#275 (مالک کا حکم، 24 دسمبر 2026 — «ایک موبائل نمبر پر دوسری ID نہیں»): مدرسہ — نمبر پر پہلے سے چلتی ID ہو تو نئی ID / نیا ٹرائل نہیں؛ ایپ «پرانی ID یہاں لائیں» (mvreq) یا «دوسرا موبائل جوڑیں» دکھاتی ہے۔
            پہلے سے بنی ID کا نمبر بدلتے وقت بھی یہی روک؛ نمبر وہی ہو تو (پرانی ڈبل IDs) کچھ نہیں بدلتا */
         if (McsStats.MV_APPS.includes(bapp) && bm.length === 10) {   /* MA#195 / SM#386 (مالک کا حکم، 25 دسمبر 2026): مکتبہ اور سبزی منڈی بھی */
@@ -2247,7 +2264,7 @@ export class McsStats {
           if (rr) { let dd = {}; try { dd = JSON.parse(rr.data || "{}"); } catch (er) {} dd.jn = b.jn; dd.jnAt = now; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(dd), b.id); }
         }
         const iv = this.sql.exec("SELECT data FROM aioinv WHERE id = ?", b.id).toArray()[0];
-        return Response.json({ ok: true, name: a.name, inv: iv ? JSON.parse(iv.data) : null });
+        return Response.json(Object.assign({ ok: true, name: a.name, inv: iv ? JSON.parse(iv.data) : null }, a.app === "FM" ? { id: b.id } : {}));
       }
       if (b.op === "look" || b.op === "invite") {
         const fk = "aiol:" + b.by, fr = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", fk).toArray()[0];
@@ -5162,7 +5179,7 @@ async function handleEnt(request, env, path) {
       if (!idAppOk(aio, app)) return reply({ ok: false, reason: "wrong_app" });
       const adev = String(b.adev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);   /* AIO ID بنانے والے فون کی اپنی چابی (ایپ میں محفوظ) */
       const chk = adev.length >= 6 ? await (await fwd("/aio_id", { op: "me", id: aio, dev: adev })).json() : null; if (!chk || !chk.ok) return reply({ ok: false, reason: chk && chk.reason === "moved" ? "moved" : "none" });
-      key = "a:" + aio;
+      key = "a:" + (app === "FM" && /^FM\d{5}$/.test(chk.id || "") ? chk.id : aio);   /* FM#690: دکان کا ہر مالک فون اصل ID کے پیکج پر */
     }
     if (!/^[gpca]:/.test(key)) return reply({ error: "bad_key" }, 400);
     const pin = b.kind === "p" ? String(b.pin || "").replace(/[^0-9]/g, "").slice(0, 8) : "";
