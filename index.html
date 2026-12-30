@@ -3743,7 +3743,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#324</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#325</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3954,7 +3954,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#324</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#325</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -9508,6 +9508,48 @@ function cancelImportConfirm(){
   document.getElementById('importConfirmModal').classList.remove('show');
 }
 
+// ---------- بیک اپ کا ڈیٹا میموری میں لگانا — فائل، Google Drive اور محفوظ نقل (AIO#325) تینوں یہی چلاتے ہیں ----------
+function applyBackupData(backup){
+  productsData.length = 0; productsData.push(...backup.products);
+  customersData.length = 0; customersData.push(...backup.customers);
+  suppliersData.length = 0; suppliersData.push(...(backup.suppliers || []));
+  invoicesData.length = 0; invoicesData.push(...(backup.invoices || []));
+  usersData.length = 0; usersData.push(...(backup.users || []));
+  usersData.forEach(u => { if(!Array.isArray(u.screens)) u.screens = []; }); // پرانی بیک اپ فائل میں screens[] نہیں ہوتا تھا
+  approvalRequests.length = 0; approvalRequests.push(...(backup.approvalRequests || []));
+  nextProductId = backup.nextProductId || nextProductId;
+  nextVariantId = backup.nextVariantId || nextVariantId;
+  nextCustomerId = backup.nextCustomerId || nextCustomerId;
+  nextSupplierId = backup.nextSupplierId || nextSupplierId;
+  nextUserId = backup.nextUserId || nextUserId;
+  nextRequestId = backup.nextRequestId || nextRequestId;
+  nextBatchId = backup.nextBatchId || nextBatchId;
+  if(backup.settings) restoreSettingsKeepingLicense(backup.settings); // سبسکرپشن/ایکٹیویشن اسی فون کی رہے
+  if(typeof expenseData !== 'undefined'){ expenseData.length = 0; expenseData.push(...(backup.expenses || [])); }
+  nextExpenseId = backup.nextExpenseId || nextExpenseId;
+  // ---------- اہم فکس: My Diary، Payments، اور Advance Orders بحال کریں — پہلے یہ بیک اپ میں شامل ہی نہیں تھے ----------
+  if(typeof diaryData !== 'undefined'){ diaryData.length = 0; diaryData.push(...(backup.diary || [])); }
+  nextDiaryId = backup.nextDiaryId || nextDiaryId;
+  if(typeof paymentsData !== 'undefined'){ paymentsData.length = 0; paymentsData.push(...(backup.payments || [])); }
+  nextPaymentId = backup.nextPaymentId || nextPaymentId;
+  if(typeof advanceOrdersData !== 'undefined'){ advanceOrdersData.length = 0; advanceOrdersData.push(...(backup.advanceOrders || [])); }
+  nextAdvOrderId = backup.nextAdvOrderId || nextAdvOrderId;
+  if(typeof pendingBillsData !== 'undefined'){ pendingBillsData.length = 0; pendingBillsData.push(...(backup.pendingBills || [])); }
+  nextPendingId = backup.nextPendingId || nextPendingId;
+  // ---------- مکمل آڈٹ کے بعد ملیں: یہ دو بھی بحال کریں ----------
+  if(typeof customCategories !== 'undefined' && backup.customCategories){ customCategories.length = 0; customCategories.push(...backup.customCategories); }
+  if(typeof customUnits !== 'undefined' && Array.isArray(backup.customUnits)){ customUnits.length = 0; customUnits.push(...backup.customUnits); saveToStorage('customUnits', customUnits); }
+  if(backup.expiryAlertDays != null) expiryAlertDays = backup.expiryAlertDays;
+  if(typeof quickDockItems !== 'undefined' && backup.quickDockItems){ quickDockItems.length = 0; quickDockItems.push(...backup.quickDockItems); }
+
+  /* AIO#317: گلہ، ہولڈ بل، بل کا آخری نمبر، ادھورے آرڈر — پرانی فائل میں یہ نہ ہوں تو فون والے ویسے ہی رہیں */
+  if(typeof backup.cashInHand === 'number' && isFinite(backup.cashInHand)) financeDummy.cashInHand = backup.cashInHand;
+  if(Array.isArray(backup.heldBills)){ heldBills = backup.heldBills; saveHeldBills(); }
+  if(backup.lastBillSerial > (parseInt(loadFromStorage('lastBillSerial', 0)) || 0)) saveToStorage('lastBillSerial', backup.lastBillSerial);
+  ['poDrafts', 'shipDrafts', 'advOrderDrafts'].forEach(k => { const d = backup[k]; if(d && typeof d === 'object' && !Array.isArray(d)) saveToStorage(k, d); });
+  try{ renderKpiCards(); }catch(e){}
+}
+
 // ---------- "Yes, Restore" دبانے پر ہی اصل بحالی — پہلے موجود native confirm() کی جگہ خوبصورت، برانڈڈ پاپ اپ ----------
 function proceedWithImport(){
   const backup = pendingImportBackup;
@@ -9516,44 +9558,7 @@ function proceedWithImport(){
   if(!backup) return;
 
   try{
-      productsData.length = 0; productsData.push(...backup.products);
-      customersData.length = 0; customersData.push(...backup.customers);
-      suppliersData.length = 0; suppliersData.push(...(backup.suppliers || []));
-      invoicesData.length = 0; invoicesData.push(...(backup.invoices || []));
-      usersData.length = 0; usersData.push(...(backup.users || []));
-      usersData.forEach(u => { if(!Array.isArray(u.screens)) u.screens = []; }); // پرانی بیک اپ فائل میں screens[] نہیں ہوتا تھا
-      approvalRequests.length = 0; approvalRequests.push(...(backup.approvalRequests || []));
-      nextProductId = backup.nextProductId || nextProductId;
-      nextVariantId = backup.nextVariantId || nextVariantId;
-      nextCustomerId = backup.nextCustomerId || nextCustomerId;
-      nextSupplierId = backup.nextSupplierId || nextSupplierId;
-      nextUserId = backup.nextUserId || nextUserId;
-      nextRequestId = backup.nextRequestId || nextRequestId;
-      nextBatchId = backup.nextBatchId || nextBatchId;
-      if(backup.settings) restoreSettingsKeepingLicense(backup.settings); // سبسکرپشن/ایکٹیویشن اسی فون کی رہے
-      if(typeof expenseData !== 'undefined'){ expenseData.length = 0; expenseData.push(...(backup.expenses || [])); }
-      nextExpenseId = backup.nextExpenseId || nextExpenseId;
-      // ---------- اہم فکس: My Diary، Payments، اور Advance Orders بحال کریں — پہلے یہ بیک اپ میں شامل ہی نہیں تھے ----------
-      if(typeof diaryData !== 'undefined'){ diaryData.length = 0; diaryData.push(...(backup.diary || [])); }
-      nextDiaryId = backup.nextDiaryId || nextDiaryId;
-      if(typeof paymentsData !== 'undefined'){ paymentsData.length = 0; paymentsData.push(...(backup.payments || [])); }
-      nextPaymentId = backup.nextPaymentId || nextPaymentId;
-      if(typeof advanceOrdersData !== 'undefined'){ advanceOrdersData.length = 0; advanceOrdersData.push(...(backup.advanceOrders || [])); }
-      nextAdvOrderId = backup.nextAdvOrderId || nextAdvOrderId;
-      if(typeof pendingBillsData !== 'undefined'){ pendingBillsData.length = 0; pendingBillsData.push(...(backup.pendingBills || [])); }
-      nextPendingId = backup.nextPendingId || nextPendingId;
-      // ---------- مکمل آڈٹ کے بعد ملیں: یہ دو بھی بحال کریں ----------
-      if(typeof customCategories !== 'undefined' && backup.customCategories){ customCategories.length = 0; customCategories.push(...backup.customCategories); }
-      if(typeof customUnits !== 'undefined' && Array.isArray(backup.customUnits)){ customUnits.length = 0; customUnits.push(...backup.customUnits); saveToStorage('customUnits', customUnits); }
-      if(backup.expiryAlertDays != null) expiryAlertDays = backup.expiryAlertDays;
-      if(typeof quickDockItems !== 'undefined' && backup.quickDockItems){ quickDockItems.length = 0; quickDockItems.push(...backup.quickDockItems); }
-
-      /* AIO#317: گلہ، ہولڈ بل، بل کا آخری نمبر، ادھورے آرڈر — پرانی فائل میں یہ نہ ہوں تو فون والے ویسے ہی رہیں */
-      if(typeof backup.cashInHand === 'number' && isFinite(backup.cashInHand)) financeDummy.cashInHand = backup.cashInHand;
-      if(Array.isArray(backup.heldBills)){ heldBills = backup.heldBills; saveHeldBills(); }
-      if(backup.lastBillSerial > (parseInt(loadFromStorage('lastBillSerial', 0)) || 0)) saveToStorage('lastBillSerial', backup.lastBillSerial);
-      ['poDrafts', 'shipDrafts', 'advOrderDrafts'].forEach(k => { const d = backup[k]; if(d && typeof d === 'object' && !Array.isArray(d)) saveToStorage(k, d); });
-      try{ renderKpiCards(); }catch(e){}
+      applyBackupData(backup);
 
       persistAllData(); // localStorage میں بھی محفوظ کر دیں (اگر یہاں کام کر رہا ہو تو فائدہ ہوگا)
 
@@ -36555,9 +36560,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#324'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#325'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "🧹 Share and HELP now live in one place only: the right edge of Home. The extra buttons in Settings, menus and other pages are gone.";
+  const UPDATE_NOTE = "🛟 Your records are now safe with us too: a locked copy is saved by itself on our server (no photos, no PINs). New phone? Tap Restore my old account. See Settings → Backup.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -37086,8 +37091,19 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     try{ if(navigator.share){ navigator.share({text: t}).catch(() => {}); return; } }catch(e){} window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
 
   /* ---- 1) اکاؤنٹ بنائیں: نام، موبائل، Gmail → AIO ID ---- */
-  window.aioIdRegOpen = function(){
+  window.aioIdRegOpen = function(fresh){
     const m = me(), s = (typeof AppState !== 'undefined' && AppState.settings) || {}, off = navigator.onLine === false;
+    if(m.mv && window.aioBk325){ shut(); aioBk325.moveWait(); return; }
+    if(fresh !== 'new' && window.aioBk325){   /* 🛟 AIO#325: پہلا صفحہ — سب سے اوپر پرانا اکاؤنٹ اور ریکارڈ، نیچے نیا سائن اپ */
+      box(`<h3 style="text-align:center">👋 Welcome to AIO POS</h3>
+        <div class="aiH" style="text-align:center">Changed your phone, or installed the app again?</div>
+        <button type="button" class="rs325" onclick="aioBk325.moveForm()"><i>🛟</i><span>Restore my old account<small>Your AIO ID and all your records</small></span></button>
+        <div class="or325">or</div>
+        <button type="button" class="nw325" onclick="aioIdRegOpen('new')">🆕 I am new, sign me up</button>
+        ${off ? `<button type="button" class="mdBigBtn ghost" style="background:#fff;color:#64748b;box-shadow:none;border:1.5px solid #cbd5e1" onclick="aioIdLater()">📶 No internet — continue for now</button>` : ''}
+        <div class="pv325">Your records stay on this phone, and a locked safe copy is kept on our server so you never lose them. <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>`, false);
+      return;
+    }
     box(`<h3>🆔 Create your AIO ID</h3>
       <div class="aiH">One time only — needed to use AIO POS. Choose your Gmail, write your name and mobile.</div>
       <label class="mdLbl">✉️ Gmail</label>
@@ -37097,7 +37113,7 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       <label class="mdLbl">📱 Mobile number</label><input id="aiMob" class="mdInput" inputmode="tel" maxlength="16" value="${E(m.mobile || s.businessPhone || '')}" placeholder="03XXXXXXXXX">
       <div class="aiErr" id="aiErr"></div>
       <button type="button" class="mdBigBtn" id="aiGo" onclick="aioIdRegGo()">✅ Create my AIO ID</button>
-      ${off ? `<button type="button" class="mdBigBtn ghost" style="background:#fff;color:#64748b;box-shadow:none;border:1.5px solid #cbd5e1" onclick="aioIdLater()">📶 No internet — continue for now</button>` : ''}`, false);
+      ${off ? `<button type="button" class="mdBigBtn ghost" style="background:#fff;color:#64748b;box-shadow:none;border:1.5px solid #cbd5e1" onclick="aioIdLater()">📶 No internet — continue for now</button>` : ''}${window.aioBk325 ? '<div style="text-align:center;margin-top:10px"><a href="#" style="font-size:13px;color:#64748b" onclick="event.preventDefault();aioIdRegOpen()">← Back</a></div>' : ''}`, false);
     aioGsiBtn();
   };
   /* Gmail خود: گوگل کی فہرست (فون کے سب Gmail) سے چنیں — نام بھی ساتھ */
@@ -37123,6 +37139,11 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       el.innerHTML = ''; google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 280 });
     }catch(e){ el.innerHTML = '<span style="font-size:12px;color:#64748b">Google list not available — type your Gmail below</span>'; }
   }
+  /* فون کی پہچان (fp) اور اسی سے بننے والی چابی — اسی فون پر دوبارہ انسٹال ہو تو وہی چابی، اس لیے وہی ID */
+  const fpv325 = function(){ try{ const f = [String(navigator.userAgent || '').replace(/\d+/g, ''), Math.min(screen.width, screen.height), Math.max(screen.width, screen.height), navigator.hardwareConcurrency || 2, new Date().getTimezoneOffset(), navigator.language || '', navigator.deviceMemory || 4, Math.round((window.devicePixelRatio || 1) * 100), navigator.platform || ''].join('|');
+        let h1 = 5381, h2 = 52711; for(let i = 0; i < f.length; i++){ const c = f.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 31 + c) | 0; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); }catch(e){ return ''; } };
+  function phoneDev(mobile){ const f = fpv325(); if(!f) return; const k = f + '|' + String(mobile).slice(-10); let h = 0; for(let i = 0; i < k.length; i++){ h = ((h << 5) - h + k.charCodeAt(i)) | 0; } const m0 = me(); m0.dev = 'F' + f + (h >>> 0).toString(36); save(m0); }
+  window.aioIdApi = {E, me, save, dev, call, shut, fpv: fpv325, phoneDev, paint: () => paintCard()};
   window.aioIdLater = function(){ try{ sessionStorage.setItem('aioIdLater', '1'); }catch(e){} shut(); paintCard(); };
   window.aioIdRegGo = async function(){
     const v = id => (document.getElementById(id).value || '').trim(), err = t => { document.getElementById('aiErr').textContent = t; };
@@ -37133,15 +37154,14 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
     const b = document.getElementById('aiGo'); b.disabled = true; err('⏳ …');
     try{
       /* AIO1811WE226 (مالک کا حکم): نئی ID فون کی پہچان (سبزی منڈی جیسی fingerprint) + موبائل سے — اسی فون پر دوبارہ انسٹال پر وہی ID اور دن */
-      const fpv = (function(){ try{ const f = [String(navigator.userAgent || '').replace(/\d+/g, ''), Math.min(screen.width, screen.height), Math.max(screen.width, screen.height), navigator.hardwareConcurrency || 2, new Date().getTimezoneOffset(), navigator.language || '', navigator.deviceMemory || 4, Math.round((window.devicePixelRatio || 1) * 100), navigator.platform || ''].join('|');
-        let h1 = 5381, h2 = 52711; for(let i = 0; i < f.length; i++){ const c = f.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 31 + c) | 0; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); }catch(e){ return ''; } })();
-      { const m0 = me(); if(!m0.id && fpv){ let h = 0; const k = fpv + '|' + mobile.slice(-10); for(let i = 0; i < k.length; i++){ h = ((h << 5) - h + k.charCodeAt(i)) | 0; } m0.dev = 'F' + fpv + (h >>> 0).toString(36); save(m0); } }
+      const fpv = fpv325(); if(me().out) save({}); if(!me().id) phoneDev(mobile);
       const r = await call({op:'reg', app: APP, dev: dev(), fp: fpv, name, mobile: '0' + mobile.slice(-10), gmail});
       if(!r || !r.ok || !r.id){ b.disabled = false; return err(r && r.reason === 'missing' ? 'Please check name, mobile and Gmail' : 'Could not create — try again'); }
       const m = me(); Object.assign(m, {id: r.id, name, mobile: '0' + mobile.slice(-10), gmail}); save(m);
       aioIdChoose(); paintCard(); poll();
       /* AIO#316: ID بنتے ہی خوش آمدید — بند کریں تو نیچے «How will you use» تیار */
-      try{ window.pbtCongrats({ welcome: true, back: !!r.reused, app: 'AIO POS', name, plan: r.id, perks: ['🧾 Fast bills with print and share', '📦 Stock, purchases and customer accounts', '📊 Clear sales and profit reports'] }); }catch(e){}
+      try{ window.pbtCongrats({ welcome: true, back: !!r.reused, app: 'AIO POS', name, plan: r.id, perks: ['🧾 Fast bills with print and share', '📦 Stock, purchases and customer accounts', '🛟 A safe copy of your records, saved by itself'] }); }catch(e){}
+      try{ aioBk325.start(); }catch(e){}
     }catch(e){ b.disabled = false; err(navigator.onLine === false ? '📶 No internet — turn on data / Wi-Fi and press again' : '⚠️ Could not reach the server — press «Create my AIO ID» again'); }
   };
   window.aioIdChoose = function(){
@@ -37162,9 +37182,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   };
   window.aioIdDelete = async function(){
     const m = me(); if(!m.id) return;
-    if(!confirm('Delete your AIO ID ' + m.id + ' and its name / mobile / Gmail from our server?\n\nYour shop data on this phone is NOT deleted.')) return;
+    if(!confirm('Delete your AIO ID ' + m.id + ' and its name, mobile, Gmail and all safe copies of your records from our server?\n\nYour shop data on this phone is NOT deleted.')) return;
     try{ const r = await call({op:'del', id: m.id, dev: dev()}); if(!r || !r.ok){ alert('Could not delete — check internet and try again'); return; } }catch(e){ alert('📶 No internet'); return; }
-    save({dev: m.dev}); shut(); paintCard(); toast('🗑️ AIO ID deleted');
+    save({dev: m.dev}); shut(); paintCard(); try{ aioBk325.forget(); }catch(e){} toast('🗑️ AIO ID deleted');
   };
 
   /* ---- 2) لاگ اِن صفحے پر اپنی ID + خودکار جڑنا ---- */
@@ -37182,6 +37202,8 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
       }
       c.className = '';
       if(c.previousElementSibling !== en) en.insertAdjacentElement('afterend', c);
+      if(m.mv && !m.id){ c.innerHTML = `<div class="row" style="margin:0"><button type="button" onclick="aioBk325.moveWait()">🛟 Restore request sent. Open</button></div>`; return; }
+      if(m.out){ c.className = 'mini'; c.innerHTML = `📲 ID <b class="id">${E(m.id)}</b> is now on your new phone <a href="#" onclick="event.preventDefault();aioIdRegOpen()">Use another ID here</a>`; return; }
       if(!m.id){ c.innerHTML = `<div class="row" style="margin:0"><button type="button" onclick="aioIdRegOpen()">🆔 Create my AIO ID</button></div>`; return; }
       if(m.mode !== 'staff'){ c.className = 'mini'; c.innerHTML = `🆔 Your ID: <b class="id">${E(m.id)}</b> <a href="#" onclick="event.preventDefault();aioIdMode('staff')">🏪 Work in a shop?</a>`; return; }
       c.innerHTML = `🆔 Your AIO ID: <b class="id">${E(m.id)}</b>
@@ -37232,10 +37254,14 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   window.aioLoginTiles = tiles;
   let shownFor = '';
   async function poll(){
-    const m = me(); if(!m.id || !navigator.onLine) return;
+    const m = me(); if(!m.id || m.out || !navigator.onLine) return;
     try{
       const r = await call({op:'me', id: m.id, dev: dev(), jn: (function(){ try{ return !!isLinkedDevice(); }catch(e){ return false; } })()});   /* AIO2111SA236: سرور کو بتائیں کہ یہ دکان سے جڑا ملازم فون ہے — ہیلپ ڈیسک میں ملازم کی ID نہیں آتی */
       if(r && r.ok === false && r.reason === 'none'){ save({dev: m.dev}); paintCard(); return; }
+      if(r && r.ok === false && r.reason === 'moved'){   /* AIO#325: ID نئے فون پر جا چکی — اس فون کا ریکارڈ رہے، مگر دکان کا مشترکہ سنک یہاں سے بند (دو مالک فون ایک ہی نمبر نہ بنائیں) */
+        m.out = 1; save(m); try{ if(aioMultiOn() && !AppState.settings.syncJoined){ syncDisconnect(false); renderStaffDevicesCard(); } }catch(e){} paintCard(); try{ aioBk325.line(); }catch(e){}
+        box(`<h3>📲 Your account moved</h3><div class="aiH">ID <b>${E(m.id)}</b> is now on your new phone. The records on this phone are still here, but new work here does not go to the new phone.</div><button type="button" class="mdBigBtn" onclick="aioIdClose()">OK</button>`, true); return;
+      }
       const iv = r && r.inv; if(!iv) return;
       const s = AppState.settings || {};
       if(s.syncJoined && s.businessId === iv.biz){ call({op:'done', id: m.id, dev: dev()}).catch(() => {}); return; }
@@ -40609,6 +40635,280 @@ window.pbtAskAgain = window.pbtAskAgain || function(msg, ok, en){   /* «آج ک
   };
   window.addEventListener('pbt-bk', function(){ try{ aioDriveChipRender(); }catch(e){} });
   window.addEventListener('load', function(){ setTimeout(window.aioBkBar294, 6000); setInterval(window.aioBkBar294, 30000); });
+})();
+</script>
+<!-- 🛟 AIO#325 (مالک کا حکم، 30 دسمبر 2026 — نمونہ مدرسہ MD#287، مکتبہ MA#200): محفوظ نقل خود ہمارے سرور پر؛ واپسی صرف HELP کی منظوری + 4 ہندسوں سے۔ سرور: `cloudflare-worker/appbk.js`
+     نقل میں نہیں: PIN، تصویریں (پراڈکٹ، رسید، لوگو، QR)، سبسکرپشن، فون / گوگل کی چابیاں (`collect`)۔ جڑا ہوا (ملازم کا) فون نقل نہیں بھیجتا، مالک کے فون میں سب آ جاتا ہے۔ -->
+<style id="aioBk325css">
+#aioBk325{position:fixed;inset:0;z-index:2147483570;background:rgba(4,40,20,.78);display:flex;align-items:center;justify-content:center;padding:14px}
+#aioBk325 .b{background:#fff;color:#0f172a;border-radius:20px;max-width:400px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;padding:18px 16px;text-align:center;font-size:15.5px;line-height:1.5;border:3px solid #16a34a}
+#aioBk325 h3{margin:0 0 8px;font-size:21px;line-height:1.3;color:#166534}
+#aioBk325 .t{margin:10px 0;border:2px solid #86efac;background:#f0fdf4;border-radius:14px;padding:4px 12px;text-align:left}
+#aioBk325 .t div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed #bbf7d0}#aioBk325 .t div:last-child{border:0}
+#aioBk325 .t span{color:#475569;flex:none}#aioBk325 .t b{color:#14532d;text-align:right;overflow-wrap:anywhere}
+#aioBk325 .c{margin:12px 0;padding:8px 10px;border:2px dashed #0284c7;border-radius:14px;background:#f0f9ff;color:#075985;font-size:14px}
+#aioBk325 .c b{display:block;font-size:38px;line-height:1.25;letter-spacing:9px;color:#0c4a6e}
+#aioBk325 .r{display:flex;align-items:center;gap:10px;width:100%;margin-top:7px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;padding:8px 12px;font:inherit;font-size:14.5px;text-align:left;cursor:pointer;color:inherit}
+#aioBk325 .r.on{border:2px solid #16a34a;background:#f0fdf4}#aioBk325 .r i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #94a3b8;box-sizing:border-box}#aioBk325 .r.on i{border:6px solid #16a34a}
+#aioBk325 .g{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#15803d;color:#fff;font:inherit;font-weight:800;font-size:17px;padding:13px 8px;cursor:pointer}
+#aioBk325 .x{display:block;width:100%;margin-top:8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:700;padding:10px;cursor:pointer;color:#334155}
+#aioBk325 button:disabled{opacity:.55}#aioBk325 .e{color:#b91c1c;font-size:14px;font-weight:700;min-height:20px;margin-top:6px}
+#aioBk325 .n{margin-top:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;text-align:left;font-size:13.5px;color:#78350f}#aioBk325 .n div+div{margin-top:5px}
+#aioBk325 input{width:100%;box-sizing:border-box;border:2px solid #86efac;border-radius:12px;padding:13px;font:inherit;font-size:18px;text-align:center;color:#0f172a;background:#fff}
+#aioIdBox .rs325{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:16px;padding:14px;background:linear-gradient(180deg,#16a34a,#166534);color:#fff;box-shadow:0 4px 0 #14532d;font:inherit;font-weight:800;font-size:18px;line-height:1.3;text-align:left;cursor:pointer}#aioIdBox .rs325 i{flex:none;font-style:normal;font-size:34px;line-height:1}#aioIdBox .rs325 small{display:block;font-weight:600;font-size:12.5px;opacity:.95;margin-top:2px}
+#aioIdBox .or325{display:flex;align-items:center;gap:10px;margin:16px 4px 12px;color:#64748b;font-size:13px}#aioIdBox .or325:before,#aioIdBox .or325:after{content:"";flex:1;height:1px;background:#cbd5e1}
+#aioIdBox .nw325{width:100%;border:2px solid #0e7a2c;border-radius:14px;background:#fff;color:#0e7a2c;font:inherit;font-weight:800;font-size:16.5px;padding:12px;cursor:pointer}
+#aioIdBox .pv325{margin-top:12px;font-size:12px;line-height:1.5;color:#64748b;text-align:center}
+#aioSrvLine{border:1.5px solid #86efac;background:#f0fdf4;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.55;color:#14532d}#aioSrvLine:empty{display:none}#aioSrvLine small{display:block;color:#475569;font-size:12px;margin-top:3px}
+#aioSrvLine.bad{border-color:#f87171;background:#fef2f2;color:#991b1b}#aioSrvLine button{display:block;width:100%;margin-top:7px;border:1.5px solid #16a34a;border-radius:10px;background:#fff;color:#166534;font:inherit;font-weight:800;font-size:13.5px;padding:10px;cursor:pointer}#aioSrvLine.bad button{border-color:#dc2626;color:#b91c1c}#aioSrvLine button:disabled{opacity:.55}
+</style>
+<script id="aioBk325js">
+(function(){
+  'use strict';
+  const U = 'https://aio-pos-verify.pbtcodelabs.workers.dev/appbk', K = STORAGE_PREFIX + 'srvbk', A = window.aioIdApi; if(!A || STORAGE_PREFIX !== 'aioPos_') return;
+  let busy = false, ask = null, tm = 0, mvBusy = false;
+  const $ = i => document.getElementById(i), E = A.E, S = () => AppState.settings || {};
+  const me = () => { const m = A.me(); return m.id && m.dev && !m.out && !S().syncJoined ? m : null; };
+  const st = () => { try{ return JSON.parse(localStorage.getItem(K) || 'null') || {}; }catch(e){ return {}; } };
+  const save = x => { try{ localStorage.setItem(K, JSON.stringify(x)); }catch(e){} };
+  const p2 = n => String(n).padStart(2, '0'), nf = n => Number(n || 0).toLocaleString('en-US');
+  const when = t => { const d = new Date(t); return `${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const mob = m => String((m || {}).mobile || '');
+  async function post(b){ const m = me(); if(!m) throw new Error('id'); if(navigator.onLine === false) throw new Error('offline');
+    const r = await fetch(U, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(Object.assign({app: 'AIO', id: m.id, dev: m.dev}, b))}); return r.json(); }
+  const pipe = async (u, t) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
+  const b64 = u => { let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const hash = s => { let a = 5381, b = 52711; for(let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); a = ((a << 5) + a) ^ c; b = (Math.imul(b, 31) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+
+  /* ---------- ریکارڈ جمع کرنا ---------- */
+  const LISTS = {products: 'product_id', customers: 'customer_id', suppliers: 'supplier_id', invoices: 'invoice_id', payments: 'payment_id', expenses: 'id', diary: 'id', advanceOrders: 'id', pendingBills: 'pending_id', approvalRequests: 'request_id'};
+  const COUNT = ['products', 'customers', 'suppliers', 'invoices', 'payments', 'expenses', 'diary', 'advanceOrders'];
+  const len = a => Array.isArray(a) ? a.length : 0, count = d => COUNT.reduce((s, k) => s + len(d[k]), 0);
+  const isImg = v => typeof v === 'string' && v.length > 60 && v.slice(0, 5) === 'data:';
+  const NOSET = /pin|auth|hash|token|^gdrive|^last.*backup|^acctSub|^planDevices|^eodAsked|^billSeqResv|^forceLogin/i;
+  const live = () => count({products: productsData, customers: customersData, suppliers: suppliersData, invoices: invoicesData, payments: paymentsData, expenses: expenseData, diary: diaryData, advanceOrders: advanceOrdersData});
+  function collect(){
+    const o = JSON.parse(JSON.stringify(buildBackupObject(), (k, v) => isImg(v) ? undefined : v)), s = o.settings || {}; delete o.exportedAt;
+    if(s.syncOn && !s.syncJoined && s.businessId) o.shop = s.businessId;
+    Object.keys(s).forEach(k => { if(NOSET.test(k) || BACKUP_KEEP_LOCAL_SETTINGS.includes(k)) delete s[k]; });
+    (o.users || []).forEach(u => Object.keys(u).forEach(k => { if(/pin/i.test(k)) delete u[k]; }));
+    return o;
+  }
+
+  /* ---------- نقل بھیجنا: ہر 15 منٹ، ایپ سے نکلتے وقت (hid) 3 منٹ؛ بہت بڑی دکان (600KB سے اوپر) پر گاہک کا انٹرنیٹ بچانے کو 45 / 15 منٹ ---------- */
+  async function push(force, hid){
+    const m = me(); if(!m || busy || ask || storeIsHydrating() || navigator.onLine === false) return false;
+    let q = st(); const now = Date.now(); if(q.id !== m.id) q = {id: m.id, shop: q.shop};
+    if(typeof CompressionStream !== 'function'){ q.err = 'old_webview'; save(q); line(); return false; }
+    const big = q.z > 600000;
+    if(!force && q.at && now - q.at < (hid ? (big ? 15 : 3) : (big ? 45 : 15)) * 60e3) return false;
+    if(!force && q.next && now < q.next) return false;
+    if(!live()) return false;   /* خالی فون کی نقل کبھی نہیں */
+    busy = true;
+    try{
+      const d = collect(), n = count(d), tx = JSON.stringify(d), h = hash(tx); if(!force && q.h === h) return false;
+      /* «کوشش ہوئی» کا وقت یہاں نہیں لکھتے (MD#295 / MA#203) — صفحہ بند ہوتے وقت بھیجنا ادھورا رہ جاتا ہے؛ وقفہ صرف اصل ناکامی پر */
+      const data = b64(await pipe(new TextEncoder().encode(JSON.stringify({v: 1, app: 'AIO', at: now, n, data: d})), new CompressionStream('gzip')));
+      const r = await post({op: 'put', n, size: tx.length, data});
+      if(!r || !r.ok){ if(!r || r.reason !== 'soon'){ q.next = Date.now() + 10 * 60e3; q.err = (r && r.reason) || 'server'; } else delete q.err; save(q); line(); return false; }
+      save({id: m.id, at: r.bk.at, n, h, z: data.length, shop: q.shop}); line(); return true;
+    }catch(e){ q.net = Date.now(); q.next = q.net + 2 * 60e3; q.nm = String((e && e.message) || e).slice(0, 60); save(q); line(); return false; }finally{ busy = false; }
+  }
+  setTimeout(() => push(), 8000); setInterval(() => push(), 3 * 60e3); window.addEventListener('online', () => setTimeout(() => push(), 5000));
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') push(false, true); });
+
+  /* ---------- ڈبے ---------- */
+  function box(h){ let o = $('aioBk325'); if(!o){ o = document.createElement('div'); o.id = 'aioBk325'; o.setAttribute('role', 'dialog'); document.body.appendChild(o); } o.innerHTML = '<div class="b">' + h + '</div>'; return o; }
+  function shut(){ clearTimeout(tm); const o = $('aioBk325'); if(o) o.remove(); }
+  function info(t){ box(`<h3>🛟 Your records</h3><div>${t}</div><button type="button" class="x">Close</button>`).querySelector('.x').onclick = shut; }
+  function help(t){ const m = A.me(); try{ window.PBTHelp.open({app: 'AIO', phone: mob(m), name: m.name || '', lang: 'en', text: t + ' AIO ID: ' + (m.id || (m.mv && m.mv.aio) || '—') + ', mobile: ' + (mob(m) || (m.mv && m.mv.mob) || '—')}); }catch(e){} }
+  function card(bk){
+    const m = A.me(), s = S(), row = (k, v) => v ? `<div><span>${k}</span><b>${E(v)}</b></div>` : '', ok = !s.isOnFreeTrial && isSubscriptionActive();
+    return `<div class="t">${row('🆔 AIO ID', m.id)}${row('👤 Name', m.name)}${row('📱 Mobile', mob(m))}${row('✉️ Gmail', m.gmail)}${ok ? row('📦 Subscription', s.lifetimeLicense ? 'Lifetime' : 'Active') + (s.lifetimeLicense ? '' : row('📅 Until', formatDateDMY(s.subscriptionExpiry))) : ''}${bk ? row('🧾 Saved records', nf(bk.n)) + row('🕘 Last copy', when(bk.at)) : ''}</div>`;
+  }
+
+  /* ---------- ریکارڈ لگانا ---------- */
+  const byId = (a, k) => new Map((a || []).filter(x => x && x[k] != null).map(x => [String(x[k]), x]));
+  /* اس فون کی اپنی تصویریں واپس اپنی جگہ (نقل میں نہیں ہوتیں) */
+  function pics(n, o){ if(!n || !o || typeof n !== 'object' || typeof o !== 'object' || Array.isArray(n) !== Array.isArray(o)) return;
+    if(Array.isArray(n)){ if(n.length === o.length) n.forEach((x, i) => pics(x, o[i])); return; }
+    Object.keys(o).forEach(k => { if(isImg(o[k])){ if(n[k] == null) n[k] = o[k]; } else pics(n[k], o[k]); }); }
+  async function storedLen(key){   /* جو واقعی فون میں لکھا گیا */
+    if(_storeIdbKeys.has(key)){ const j = await storeIdbGet(key); return typeof j === 'string' ? JSON.parse(j).length : -1; }
+    const raw = localStorage.getItem(STORAGE_PREFIX + key); if(raw == null) return -1;
+    if(!raw.startsWith(STORE_PARTS_AIO0111SU140)) return JSON.parse(storeDecode(raw)[0]).length;
+    let n = 0; for(let i = 0; i < (parseInt(raw.slice(STORE_PARTS_AIO0111SU140.length)) || 0); i++) n += JSON.parse(storeDecode(localStorage.getItem(STORAGE_PREFIX + key + '#' + i))[0]).length; return n;
+  }
+  async function apply(d){
+    const old = JSON.parse(JSON.stringify(buildBackupObject())), multi = aioMultiOn();
+    if(live()){ try{ await storeIdbPut('preRestoreBackup', JSON.stringify({at: Date.now(), data: old})); }catch(e){ throw new Error('Could not keep a copy of the records now on this phone, so nothing was changed'); } }
+    const oldU = old.users || [], adm = (oldU.find(u => u.role === 'admin' && u.is_active) || {}).pin || DEFAULT_ADMIN_PIN_HASH; let gave = false;
+    d.users = (d.users || []).map(u => {   /* PIN نقل میں نہیں: اسی فون والے PIN رہیں؛ نہ ہو تو خالی (کسی PIN سے نہیں کھلتا، مالک Users میں نیا لگائے) */
+      const l = oldU.find(x => x.user_id === u.user_id && x.role === u.role && (u.role === 'admin' || (x.name === u.name && !SYNC_SEED_STAFF_PINS.includes(x.pin)))); let pin = (l && l.pin) || '';
+      if(u.role === 'admin' && u.is_active && !pin && !gave) pin = adm; if(u.role === 'admin' && u.is_active && pin) gave = true; return Object.assign({}, u, {pin}); });
+    if(!gave) d.users = oldU;
+    Object.keys(LISTS).forEach(k => { const o = byId(old[k], LISTS[k]); (d[k] || []).forEach(x => { if(x) pics(x, o.get(String(x[LISTS[k]]))); });
+      if(multi){ const h = byId(d[k], LISTS[k]); d[k] = (old[k] || []).filter(x => x && !h.has(String(x[LISTS[k]]))).concat(d[k] || []); } });   /* کئی فونوں والی دکان: نقل کے بعد کا کام نہیں مٹتا */
+    pics(d.settings, old.settings);
+    const lists = Object.keys(LISTS).concat('users'), mem = () => ({products: productsData, customers: customersData, suppliers: suppliersData, invoices: invoicesData, payments: paymentsData, expenses: expenseData, diary: diaryData, advanceOrders: advanceOrdersData, pendingBills: pendingBillsData, approvalRequests: approvalRequests, users: usersData});
+    try{
+      applyBackupData(d); persistAllData(); saveToStorage('diary', diaryData); await storeFlush();
+      const now = mem(); for(const k of lists) if(len(now[k]) !== len(d[k]) || (await storedLen(k)) !== len(d[k])) throw new Error('full');
+      if(multi){ await syncBaseClearAll(); saveToStorage('syncKnown', {}); Object.keys(syncDocStamp).forEach(k => delete syncDocStamp[k]); }
+    }catch(e){
+      console.warn('safe copy restore failed', e); old.settings && Object.keys(S()).forEach(k => { if(!(k in old.settings)) delete AppState.settings[k]; });
+      applyBackupData(old); Object.assign(AppState.settings, old.settings); persistAllData(); await storeFlush();
+      throw new Error('Not enough space on this phone. The records you had before are unchanged');
+    }
+  }
+
+  /* ---------- منظوری ہو چکی: نقلیں دکھائیں (بہترین پہلے سے چنی) → واپس لائیں ---------- */
+  async function offer(none){
+    let L; try{ const s = await post({op: 'st'}); if(!s.ok || !s.open) throw 0; L = (await post({op: 'list'})).list || []; if(!L.length) throw 0; }catch(e){ if(none) none(); return false; }
+    let pick = (L.find(x => x.best) || L[0]).at;
+    const draw = er => {
+      const o = box('<h3>🛟 Your records are here</h3>' + card() + '<div style="font-size:14px;color:#475569">Everything you did up to the time of the copy will come back</div>'
+        + L.map(x => `<button type="button" class="r${x.at === pick ? ' on' : ''}" data-at="${x.at}"><i></i><span><b>${when(x.at)}</b><br>${nf(x.n)} records${x.best ? ' · ✅ Best' : ''}</span></button>`).join('')
+        + (er ? `<div class="e">⚠️ ${E(er)}</div>` : '') + '<button type="button" class="g">✅ Bring back my records</button><button type="button" class="x">Later</button>');
+      o.querySelectorAll('.r').forEach(b => { b.onclick = () => { pick = +b.dataset.at; draw(); }; }); o.querySelector('.x').onclick = shut; o.querySelector('.g').onclick = go;
+    };
+    async function go(){
+      if(busy || storeIsHydrating()){ draw('One moment, then tap again'); return; }
+      const x = L.find(y => y.at === pick), c = live();
+      if(c && !confirm(`This phone already has ${nf(c)} records.\n\nReplace them with the copy of ${nf(x.n)} records?\n(${aioMultiOn() ? 'New work done after the copy is kept. ' : ''}A copy of the records now on this phone is kept first.)`)) return;
+      this.disabled = true; this.textContent = '⏳ Getting your records…'; busy = true;
+      try{
+        const g = await post({op: 'get', at: pick}); if(!g || !g.ok) throw new Error('The copy did not arrive. Tap again');
+        let j = null; try{ j = JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(g.data), ch => ch.charCodeAt(0)), new DecompressionStream('gzip')))); }catch(e){}
+        const d = j && j.app === 'AIO' && j.data; if(!d || !Array.isArray(d.products) || !Array.isArray(d.customers)) throw new Error('This copy could not be read. Choose another one');
+        const shop = d.shop && !aioMultiOn() ? d.shop : ''; await apply(d);
+        const m = me(); save({id: m.id, at: 0, sat: pick, n: j.n, shop}); try{ await post({op: 'done', n: j.n}); }catch(e){}
+        const staff = usersData.some(u => u.role !== 'admin' && u.is_active && !u.pin);
+        box(`<h3>✅ Your records are back</h3><div class="t"><div><span>📦 Products</span><b>${nf(len(d.products))}</b></div><div><span>👥 Customers</span><b>${nf(len(d.customers))}</b></div><div><span>🚚 Suppliers</span><b>${nf(len(d.suppliers))}</b></div><div><span>🧾 Bills</span><b>${nf(len(d.invoices))}</b></div></div>
+          <div class="n"><div>🖼️ Product photos, logo and payment QR are not in this copy. Please add any that are missing.</div>${isPinGateNeeded() ? '' : '<div>🔐 PINs are never copied. Set your Admin PIN again.</div>'}${staff ? '<div>👤 Give each staff member a new PIN in Users.</div>' : ''}${isSubscriptionActive() && !S().isOnFreeTrial ? '' : '<div>📦 Subscribed before? Use the same Gmail in Google Play, then tap Restore Purchase on the login page.</div>'}${shop ? '<div>📱 Your shop used more than one phone. The next page connects them again.</div>' : ''}</div><button type="button" class="g">OK</button>`).querySelector('.g').onclick = () => location.reload();
+      }catch(e){ busy = false; draw(/fetch|network|offline/i.test((e && e.message) || '') ? 'No internet. Go online and tap again' : (e && e.message) || 'That did not work. Tap again'); }
+    }
+    shut(); draw(); return true;
+  }
+
+  /* ---------- اسی فون پر ریکارڈ گم ہو: درخواست → 4 ہندسے → منظوری ہوتے ہی خود کھلے ---------- */
+  async function request(){
+    box('<h3>🛟 Your records</h3><div>⏳ Checking…</div>');
+    let r; try{ r = await post({op: 'ask'}); }catch(e){ info('📶 No internet. Go online and tap again'); return; }
+    if(r && r.open){ offer(() => info('That did not work. Please try again in a while')); return; }
+    if(!r || !r.ok){ info(r && r.reason === 'no_copy' ? 'There is no safe copy for this ID yet. If you have a Google Drive or phone backup, use Restore in Settings → Backup.' : 'The server did not answer. Please try again in a while'); return; }
+    ask = r.code; waitBox();
+  }
+  const codeBox = (c, to) => `<div class="c">🔢 Confirmation number<b>${E(c)}</b>We will call you${to ? ' on <strong>' + E(to) + '</strong>' : ' on your registered mobile number'}. Tell this number only on that call.</div>`;
+  function waitBox(){
+    const o = box(`<h3>🛟 Request sent</h3>${codeBox(ask, mob(A.me()))}<div>Your records open here by themselves once we approve.</div><button type="button" class="g">💬 Tell HELP</button><button type="button" class="x">Cancel request</button>`);
+    o.querySelector('.g').onclick = () => help('🛟 I need my records back.');
+    o.querySelector('.x').onclick = () => { ask = null; shut(); post({op: 'unask'}).catch(() => {}); };
+    clearTimeout(tm); (function poll(){ tm = setTimeout(async () => { if(!ask || !$('aioBk325')) return; let s = null; try{ s = await post({op: 'st'}); }catch(e){} if(!ask) return; if(s && s.open){ ask = null; offer(shut); } else if(s && s.ok && !s.code){ ask = null; info('This request was not approved. You can send it again if you need to'); } else poll(); }, 8000); })();
+  }
+
+  /* ---------- نیا موبائل: پرانا نمبر یا AIO ID → 4 ہندسے → HELP کی منظوری → وہی ID اور ریکارڈ یہیں ---------- */
+  function moveForm(){
+    const m = A.me(), o = box(`<h3>🛟 Restore my old account</h3><div style="margin-bottom:10px">Write your old <b>mobile number</b> or your <b>AIO ID</b>. One of them is enough.</div><input id="aioRsIn" maxlength="16" autocomplete="off" placeholder="03XXXXXXXXX or AIO12345"><div class="e" id="aioRsEr"></div><button type="button" class="g">Find my account</button><button type="button" class="x">← Back</button>`);
+    o.querySelector('.x').onclick = shut;
+    const go = async () => {
+      const v = $('aioRsIn').value.trim().replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)), er = t => { const x = $('aioRsEr'); if(x) x.textContent = t; }, b = o.querySelector('.g');
+      const num = v.replace(/\D/g, ''), id = /^\d{5}$/.test(num) && /^(AIO)?[\s-]*\d{5}$/i.test(v) ? 'AIO' + num : '', mo = !id && /^(0?3\d{9}|923\d{9}|00923\d{9})$/.test(num) ? num.slice(-10) : '';
+      if(!id && !mo) return er('Please write a correct mobile number (03XXXXXXXXX) or AIO ID (AIO12345)');
+      b.disabled = true; b.textContent = '⏳ Looking…';
+      const back = t => { b.disabled = false; b.textContent = 'Find my account'; er(t); };
+      try{
+        if(mo && !m.id) A.phoneDev(mo);
+        const r = await A.call({op: 'mvreq', app: 'AIO', dev: A.dev(), mobile: mo, aio: id, fp: A.fpv(), name: m.name || '', cur: m.id || '', vc: 1});
+        if(!r || !r.ok) return back({no_match: 'No account found. Check the number, or try your AIO ID', wait: 'Too many tries. Please try again after one hour'}[r && r.reason] || 'That did not work. Please try again');
+        const x = A.me(); x.mv = {c: r.code || '', mob: mo ? '0' + mo : '', aio: id, at: Date.now()}; A.save(x); A.shut(); if(r.same) await moveLook(true); else moveWait();
+      }catch(e){ back('📶 No internet. Go online and tap again'); }
+    };
+    o.querySelector('.g').onclick = go; $('aioRsIn').onkeydown = e => { if(e.key === 'Enter') go(); };
+  }
+  function moveWait(){
+    const m = A.me(); if(!m.mv) return;
+    const o = box(`<h3>✅ We found your account</h3>${codeBox(m.mv.c, m.mv.mob)}<div>After we approve, your ID and records open here by themselves.</div><button type="button" class="g">💬 Tell HELP</button><button type="button" class="x">Cancel request</button>`);
+    o.querySelector('.g').onclick = () => help('🛟 New phone: I need my old account and records.');
+    o.querySelector('.x').onclick = () => { const x = A.me(); delete x.mv; A.save(x); shut(); if(!x.id) aioIdRegOpen(); };
+    clearTimeout(tm); (function poll(){ tm = setTimeout(async () => { if(!$('aioBk325') || !A.me().mv) return; if(!(await moveLook())) poll(); }, 8000); })();
+  }
+  async function moveLook(same){
+    const m = A.me(); if(!m.mv || mvBusy) return false; mvBusy = true;
+    try{
+      const r = await A.call({op: 'mvst', app: 'AIO', dev: A.dev()});
+      if(r && r.ok && r.id && r.id !== m.id){
+        A.save({id: r.id, dev: m.dev, name: r.name || m.name || '', mobile: r.mobile || m.mv.mob, gmail: r.gmail || m.gmail || '', mode: 'solo'}); save({}); A.shut(); A.paint(); line();
+        if(same){ await back(); return true; }
+        if(!(await offer())) await back(); return true;
+      }
+      if(r && r.ok === false && r.reason === 'none' && !m.id && Date.now() - m.mv.at > 20000){ const x = A.me(); delete x.mv; A.save(x); info('This request was not approved. You can send it again if you need to'); $('aioBk325').querySelector('.x').onclick = () => { shut(); aioIdRegOpen(); }; return true; }
+      if(same) moveWait();
+    }catch(e){ if(same) moveWait(); }finally{ mvBusy = false; }
+    return false;
+  }
+  /* اکاؤنٹ واپس آ گیا، ریکارڈ کی اجازت الگ (اسی فون پر دوبارہ انسٹال) */
+  async function back(){
+    let s = null; try{ s = await post({op: 'st'}); }catch(e){} const bk = s && s.ok && s.bk;
+    const o = box(`<h3>✅ Welcome back</h3>${card(bk)}<div>${bk ? 'Your records are safe with us. Tap below to get them back on this phone.' : 'There is no safe copy for this ID. If you have a Google Drive or phone backup, use Restore in Settings → Backup.'}</div><button type="button" class="g">${bk ? '🛟 Get my records back' : 'OK'}</button>${bk ? '<button type="button" class="x">Later</button>' : ''}`);
+    o.querySelector('.g').onclick = bk ? request : shut; if(bk) o.querySelector('.x').onclick = shut;
+  }
+
+  /* ---------- کئی فونوں والی دکان: نیا فون مالک کی جگہ۔ نقل = پچھلی مشترکہ حالت (base)، اس لیے کلاؤڈ کا تازہ کام جیتتا ہے ---------- */
+  function shopBox(er){
+    const q = st(); if(!q.shop) return; const plan = planMaxDevices() >= 2;
+    const o = box(`<h3>📱 Connect your other phones</h3><div>${plan ? 'Your shop used more than one phone. Connect this phone as the owner’s phone, and the latest work from the other phones comes here.' : 'Your shop used more than one phone. First bring back your subscription: use the same Gmail in Google Play and tap Restore Purchase on the login page. Then this page opens again.'}</div>${er ? `<div class="e">⚠️ ${E(er)}</div>` : ''}${plan ? '<button type="button" class="g">🔗 Connect now</button>' : ''}<button type="button" class="x">Later</button>`);
+    o.querySelector('.x').onclick = shut; if(plan) o.querySelector('.g').onclick = async e => { e.target.disabled = true; e.target.textContent = '⏳ Connecting…'; const r = await shopJoin(q.shop); if(r){ shopBox(r); return; } const y = st(); delete y.shop; save(y); info('✅ Connected. Everyone logs in with the same PIN as before.'); };
+  }
+  async function shopJoin(biz){
+    const s = S(), prev = {businessId: s.businessId, syncOn: s.syncOn}, no = t => { Object.assign(s, prev); saveToStorage('settings', s); refreshMultiFlag(); return t; };
+    try{
+      Object.assign(s, {businessId: biz, syncOn: true, syncJoined: false, syncSlot: 0, syncRole: 'owner', syncWasListed: false}); syncBusy = true;   /* تیاری پوری ہونے تک خودکار سنک نہیں */
+      let ix = null, sh = null, dv = null; if(await aioEnsureAuth()){ ix = await syncGetIndex(); sh = await syncGetChunk('shopinfo'); dv = await syncGetChunk('devices'); }
+      if(!ix || !sh || !dv){ syncBusy = false; return no('No internet. Go online and tap again'); }
+      if(!Object.keys(ix).some(c => /^(products|customers|invoices)/.test(c))){ syncBusy = false; return no('The shared shop was not found. Please ask HELP'); }
+      await storeIdbPut('preJoinBackup', JSON.stringify({at: Date.now(), biz, products: productsData, customers: customersData, suppliers: suppliersData, invoices: invoicesData}));
+      await syncBaseClearAll(); saveToStorage('syncKnown', {}); Object.keys(syncDocStamp).forEach(k => delete syncDocStamp[k]);
+      shopInfoData = sh.items; devicesData = dv.items.filter(d => d.role !== 'owner'); await syncBaseSet('shopinfo', JSON.stringify(sh.items)); await syncBaseSet('devices', JSON.stringify(dv.items));
+      for(const t of SYNC_TYPES){ if(['shopinfo', 'devices', 'cashbox'].includes(t)) continue; const mt = aioGetDocTypeMeta(t); if(mt) for(const [c, items] of syncGroupLocal(t, mt.data)) if(ix[c]) await syncBaseSet(c, JSON.stringify(items)); }
+      s.syncDeviceName = s.syncDeviceName || 'Owner phone'; saveToStorage('settings', s); saveToStorage('syncShopInfo', shopInfoData); saveToStorage('syncDevices', devicesData); syncBusy = false; refreshMultiFlag();
+      await syncNow(); syncTouchMyDevice(true); startCloudPolling(); return '';
+    }catch(e){ syncBusy = false; return no('That did not work. Please try again'); }
+  }
+
+  /* ---------- Settings → Backup کی حالت ---------- */
+  function line(){
+    let o = $('aioSrvLine'); const at0 = $('lastBackupStatus'); if(!o){ if(!at0) return; o = document.createElement('div'); o.id = 'aioSrvLine'; at0.insertAdjacentElement('beforebegin', o); }
+    const m = me(); if(!m){ o.innerHTML = ''; return; }
+    const q = st(), mine = q.id === m.id, t = mine ? q.at || q.sat : 0, bad = mine && q.err, at = t ? `<b>${when(t)}</b> · ${nf(q.n)} records` : '';
+    const WHY = {old_webview: 'this phone needs an update of Android System WebView in Play Store', too_big: 'the records are too large', none: 'this AIO ID is not active on this phone'};
+    o.classList.toggle('bad', !!bad);
+    o.innerHTML = bad ? `⚠️ <b>Safe copy is not being saved</b><br>Reason: ${WHY[q.err] || 'the server did not accept it'} (${E(q.err)})${at ? '<br>Last copy: ' + at : ''}<small>Your records on this phone are fine. Please keep a Google Drive backup until this is fixed.</small><button type="button" data-s="now">☁️ Save a copy now</button><button type="button" data-s="tell">💬 Tell HELP</button>`
+      : `🛟 <b>Safe copy</b>, saved by itself on our server<br>${at ? '✅ Last: ' + at + (q.net > t ? '<br>📶 Newer work goes when the internet is back' : '') : mine && q.net ? '📶 The last try did not finish. It will try again by itself' : '⏳ The first copy is saved by itself when you are online'}<small>It is locked, and comes back only when you ask. Photos and PINs are not in it, so keep your Google Drive backup too.</small><button type="button" data-s="now">☁️ Save a copy now</button><button type="button" data-s="ask">🛟 Records lost? Get them back</button><button type="button" data-s="mv">📲 I have an older AIO ID</button>`;
+    o.querySelectorAll('[data-s]').forEach(b => { b.onclick = {ask: request, mv: moveForm, now: () => nowGo(b), tell: () => help('⚠️ Safe copy is not being saved. Reason: ' + (st().err || '') + '.')}[b.dataset.s]; });
+  }
+  async function nowGo(b){
+    b.disabled = true; b.textContent = '⏳ Saving…'; const say = t => { const o = $('aioSrvLine'), x = o && o.querySelector('[data-s="now"]'); if(x){ x.disabled = false; x.textContent = t; } };
+    if(navigator.onLine === false) return say('📶 Go online and tap again'); if(!live()) return say('No records to save yet');
+    const y = await push(true); say(y ? '✅ Copy saved' : st().err ? '☁️ Try again' : Date.now() - (st().at || 0) < 9e4 ? '✅ Saved just now' : '📶 Not saved. Tap again');
+  }
+
+  /* ---------- ایپ کھلتے ہی: ادھوری درخواست، ملی ہوئی منظوری، یا خالی فون پر محفوظ نقل۔ PIN والا فون پہلے کھلے ---------- */
+  let asked = false;
+  async function start(){
+    const app = $('app'), inApp = app && app.style.display !== 'none' && AppState.currentRole === 'admin';
+    if(document.hidden || storeIsHydrating() || busy || $('pbtCg')) { setTimeout(start, 3000); return; }
+    if($('aioBk325')) return;
+    if(A.me().mv){ if(!(await moveLook()) && !$('aioBk325')) moveWait(); return; }
+    if(isPinGateNeeded() && !inApp){ setTimeout(start, 3000); return; }
+    if(!me() || asked) return;
+    let s; try{ s = await post({op: 'st'}); }catch(e){ return; } if(!s || !s.ok || $('aioBk325')) return; asked = true;
+    if(s.bk && st().id !== me().id){ save({id: me().id, at: 0, sat: s.bk.at, n: s.bk.n, shop: st().shop}); line(); }
+    if(s.open) offer(); else if(s.code){ ask = s.code; waitBox(); } else if(s.bk && !live()) back(); else if(st().shop && inApp) shopBox();
+  }
+  setTimeout(start, 5000);
+  const _r = window.renderLastBackupStatus; window.renderLastBackupStatus = renderLastBackupStatus = function(){ const r = _r.apply(this, arguments); try{ line(); }catch(e){} return r; };
+  window.aioBk325 = {push, collect, count, state: st, offer, request, moveForm, moveWait, start: () => { asked = false; start(); }, apply, shopJoin, shopBox, line, forget: () => { try{ localStorage.removeItem(K); }catch(e){} line(); }};
 })();
 </script>
 <script id="aioFree307">
