@@ -2468,6 +2468,15 @@ export class McsStats {
       };
       const out = (u) => ({ id: u.id, sid: this.adminSlotOf(u.mobile) || this.staffSid(u.mobile) || this.sidGet(u.mobile) || "", mcsId: this.sidGet(u.mobile) || "", name: u.name, mobile: u.mobile, district: u.district || "", locality: u.locality || "", email: u.email || "", gmail: u.gmail || "", hasPw: !!u._pwh, hasYob: !!u.yob, dob: u.dob || "", ts: u.ts, pk: pkOf(u), wa: u.wa || "", photo: u.photo || "" });   /* MCS#771: واٹس ایپ + پروفائل تصویر */   /* MCS2311MO642: پوری تاریخِ پیدائش */
       const sess = async (id, via) => { const raw = crypto.getRandomValues(new Uint8Array(24)); const tok = Array.from(raw).map((x) => x.toString(16).padStart(2, "0")).join(""); this.sql.exec("INSERT INTO mcssess (tok, id, via, ts, last) VALUES (?, ?, ?, ?, ?)", await uaTokHash(tok), id, via, now, now); return tok; };
+      /* MCS#872 (مالک کا حکم — «جو چیز جہاں نظر آئے وہیں بدلے»): اکاؤنٹ کی معلومات — مالک خود (setme) یا ایڈمن (acctadm set)؛ موبائل اور MCS نمبر کبھی نہیں بدلتے (لاگ اِن اور کاروبار انہی سے جڑے ہیں) */
+      const setInfo = (id, x) => { const r = this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", id).toArray()[0]; if (!r) return "not_found"; const d = JSON.parse(r.data);
+        if (x.email !== undefined && x.email !== (d.email || "")) {
+          if (x.email) { const o = key("e:" + x.email) || key("g:" + x.email); if (o && o !== id) { const u0 = get(o); if (u0 && !u0.del) return "email_taken"; } }
+          if (d.email && d.email !== d.gmail) this.sql.exec("DELETE FROM mcsukey WHERE k = ? AND id = ?", "e:" + d.email, id);
+          if (x.email) this.sql.exec("INSERT OR REPLACE INTO mcsukey (k, id) VALUES (?, ?)", "e:" + x.email, id); d.email = x.email; }
+        for (const k of ["name", "district", "locality", "wa", "photo"]) if (x[k] !== undefined) d[k] = x[k];
+        if (x.dob !== undefined) { d.dob = x.dob; if (x.dob) d.yob = x.dob.slice(0, 4); }
+        this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), id); return ""; };
       const failK = "f:" + (b.fk || ""), failR = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", failK).toArray()[0];
       const fails = failR && now - failR.ts < 15 * 60e3 ? failR.n : 0;
       const fail = () => { this.sql.exec("INSERT INTO mcsfail (k, n, ts) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN ? - mcsfail.ts < 900000 THEN mcsfail.n + 1 ELSE 1 END, ts = excluded.ts", failK, now, now); };
@@ -2779,13 +2788,7 @@ export class McsStats {
           try { this.finLog("adminacc", { uid: u.id, sid }); } catch (e) {}
           return Response.json({ ok: true, uid: u.id, made: true, sid });
         }
-        if (b.photo !== undefined && b.uid) {   /* MCS#870 (مالک کا حکم — «سائن اپ کے بعد تصویر لگانے کی جگہ نہیں ملی»): اکاؤنٹ کی تصویر دیکھنا / لگانا؛ لاگ اِن اور PIN ویسے ہی */
-          const u = get(String(b.uid)); if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
-          if (b.photo === "?") return Response.json({ ok: true, uid: u.id, photo: u.photo || "" });
-          const d = JSON.parse(this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", u.id).toArray()[0].data); d.photo = b.photo; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), u.id);
-          try { this.finLog("adminphoto", { uid: u.id, by: b.admin ? "admin" : "admin2" }); } catch (e) {}
-          return Response.json({ ok: true, uid: u.id });
-        }
+        if (b.info && b.uid) { const u = get(b.uid); if (!u || u.del) return Response.json({ ok: false, reason: "not_found" }); const er = b.info.get ? "" : setInfo(u.id, b.info); if (!b.info.get && !er) try { this.finLog("adminedit", { uid: u.id, by: b.admin ? "admin" : "admin2", f: Object.keys(b.info).join(",") }); } catch (e) {} return Response.json(er ? { ok: false, reason: er } : { ok: true, user: out(get(u.id)) }); }   /* MCS#872: ایڈمن — کسی بھی اکاؤنٹ کی معلومات دیکھنا / بدلنا */
         if (b.setPwh) {   /* MCS#764: ایڈمن کا لگایا نیا PIN — پرانے سیشن ختم، غلط کوششوں کی روک صاف */
           const u = b.uid ? get(String(b.uid)) : null; if (!u || u.del) return Response.json({ ok: false, reason: "nouser" });
           if (!b.admin) vaultLock(this, u, now);   /* 🔐 Super Admin کے سوا کوئی PIN لگائے تو خانہ بند */
@@ -2838,6 +2841,7 @@ export class McsStats {
         return Response.json({ ok: true, mobile: mob, name: S.u.name || "", sid: (mob && (this.adminSlotOf(mob) || this.staffSid(mob) || this.sidGet(mob))) || "", role: mob === "923206793793" ? "dev" : cd ? "codev" : ag ? "agent" : "user" });   /* MCS#790: sid = CreatedByAccountID */
       }
       if (b.act === "setdist") { if (b.district) S.u.district = b.district; if (b.locality) S.u.locality = b.locality; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }
+      if (b.act === "setme") { const er = setInfo(S.u.id, b.info || {}); return Response.json(er ? { ok: false, reason: er } : { ok: true, user: out(get(S.u.id)) }); }
       if (b.act === "setname") { S.u.name = b.name; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }   /* MCS1711TU510: اکاؤنٹ کا نام بدلیں */
       if (b.act === "logout") { this.sql.exec("DELETE FROM mcssess WHERE tok = ?", b.th); return Response.json({ ok: true }); }
       if (b.act === "regsum") {   /* MCS1811WE537 (مالک کا حکم — کوڈ کے بغیر ایکٹیویشن): رجسٹریشن کا خلاصہ ہیلپ ڈیسک کے لیے — کاروبار، شناختی کارڈ، تصویر */
@@ -4243,6 +4247,17 @@ function mcsBadClean(t, list) {
 function mcsIdNorm(s) { s = String(s || "").trim(); const m = /^(mcs[\s\-_]*\d{1,6})[\s\-_]*m0?[1-5]$/i.exec(s); return (m ? m[1] : s).replace(/[\s_]/g, "").toLowerCase(); }
 function mcsYobOf(u) { const y = String((u && u.yob) || "").replace(/\D/g, ""); if (/^(19|20)\d\d$/.test(y)) return y; const d = String((u && u.dob) || ""); const m = /^((?:19|20)\d\d)-\d\d-\d\d$/.exec(d) || /^\d{1,2}\D+\d{1,2}\D+((?:19|20)\d\d)$/.exec(d.trim()); return m ? m[1] : ""; }
 function entPhone(v) { let d = String(v || "").replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("0092")) d = d.slice(2); if (d.startsWith("0")) d = "92" + d.slice(1); if (d.length === 10 && d.startsWith("3")) d = "92" + d; return /^92\d{10}$/.test(d) ? d : ""; }
+/* MCS#872: اکاؤنٹ کی بدلی ہوئی معلومات صاف کرنا — صرف بھیجے ہوئے خانے */
+function uaInfo(x) {
+  const T = (v, n) => String(v == null ? "" : v).replace(/[<>"|]/g, "").replace(/\s+/g, " ").trim().slice(0, n), o = {};
+  if (x.name !== undefined) { o.name = T(x.name, 60); if (o.name.length < 2) return { bad: "name" }; }
+  if (x.district !== undefined) o.district = T(x.district, 60); if (x.locality !== undefined) o.locality = T(x.locality, 60);
+  if (x.dob !== undefined) { o.dob = String(x.dob || ""); const y = +o.dob.slice(0, 4); if (o.dob && !(/^\d{4}-\d{2}-\d{2}$/.test(o.dob) && y >= 1920 && y <= new Date().getFullYear() - 8 && !isNaN(Date.parse(o.dob)))) return { bad: "dob" }; }
+  if (x.wa !== undefined) { o.wa = x.wa ? entPhone(x.wa) : ""; if (x.wa && !o.wa) return { bad: "wa" }; }
+  if (x.email !== undefined) { o.email = x.email ? entEmail(x.email) : ""; if (x.email && !o.email) return { bad: "email" }; }
+  if (x.photo !== undefined) { const p = String(x.photo || ""); if (p && !(p.length <= 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p))) return { bad: "photo" }; o.photo = p; }
+  return o;
+}
 function entEmail(v) { const e = String(v || "").trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e) ? e : ""; }
 /* ===== 🔐 MCS ایپ کا لاگ اِن (MCS0511TH161، ہیلپ ڈیسک #95) — پاس ورڈ PBKDF2-SHA256 (p2$iter$salt$hash)، گوگل ID ٹوکن یہیں جانچا، SMS OTP نہیں (مالک کا فیصلہ) ===== */
 const UA_ITER = 30000;
@@ -4740,14 +4755,18 @@ async function handleMcsAuth(request, env) {
     /* MCS#764 (مالک کا حکم — «Forgot PIN: سال / ہندسے نہیں ملتے»): صرف ایڈمن 1 / 2 — کسی اکاؤنٹ پر نیا PIN (6+ ہندسے) لگانا */
     let setPwh = "";
     if (b.setpin) { const np = String(b.setpin || ""); if (!/^\d{4,12}$/.test(np)) return reply({ ok: false, reason: "pw" }); setPwh = await uaHash(np); }
+    if (b.info && !b.info.get) { const bi = uaInfo(b.info).bad; if (bi) return reply({ ok: false, reason: bi }); }
     r = await call({ act: "acctadm", admin: fbAdm, cdphone: fbAdm ? "" : S(b.cdphone, 20), cdpin: fbAdm ? "" : S(b.cdpin, 12), all: b.all === true, mkmob: entPhone(b.mkmob) || "", mkname: S(b.mkname, 80), keys, mobs, del: b.del === true, uid: S(b.uid, 40), mob: entPhone(b.mob) || "", k: S(b.k, 120), setPwh,
-      photo: b.photo === "?" || (typeof b.photo === "string" && b.photo.length <= 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo)) ? b.photo : undefined });   /* MCS#870 */
+      info: b.uid && b.info ? (b.info.get ? { get: 1 } : uaInfo(b.info)) : undefined });
   } else if (op === "google") {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
   } else if (op === "setdist") {
     const district = S(b.district, 60), locality = S(b.locality, 60).replace(/[<>"|]/g, "").trim(); if (!district && !locality) return reply({ ok: false, reason: "district" });
     r = await call({ act: "setdist", th, district, locality });   /* MCS#871: بندے کا اپنا شہر بھی اکاؤنٹ میں */
+  } else if (op === "setme") {   /* MCS#872: نام، تصویر، تاریخِ پیدائش، ضلع، شہر، واٹس ایپ، ای میل — ایک ہی بار */
+    const info = uaInfo(b.info || {}); if (info.bad) return reply({ ok: false, reason: info.bad });
+    r = await call({ act: "setme", th, info });
   } else if (op === "setname") {   /* MCS1711TU510 */
     const name = S(b.name, 60); if (name.length < 2) return reply({ ok: false, reason: "name" });
     r = await call({ act: "setname", th, name });
