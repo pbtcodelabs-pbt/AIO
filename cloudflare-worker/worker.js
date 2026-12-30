@@ -546,7 +546,7 @@ export class McsStats {
     const subs = this.sql.exec("SELECT * FROM mpush WHERE uid = ? AND on1 = 1", n.uid).toArray();
     if (!subs.length) { this.remDeliv(nid, "push", "no_device", ""); return 0; }
     const V = await this.remVapid(); let ok = 0;
-    const payload = JSON.stringify({ t: n.title, b: String(n.msg || "").slice(0, 180), u: "./?mnote=" + encodeURIComponent(n.id), tag: n.id });
+    const payload = JSON.stringify({ k: n.typ === "personal" ? "rem" : "", t: n.title, b: String(n.msg || "").slice(0, 180), u: "./?mnote=" + encodeURIComponent(n.id), tag: n.id });
     for (const s of subs) {
       let st = 0, err = "";
       for (let tr = 0; tr < 2 && !(st >= 200 && st < 300) && st !== 404 && st !== 410; tr++) { try { st = await webPushSend(s, payload, V); } catch (e) { err = String((e && e.message) || e); } }   /* ایک بار دوبارہ کوشش */
@@ -567,8 +567,9 @@ export class McsStats {
       }
       if (r.rep === "once") this.sql.exec("UPDATE mrem SET active = 0, st = 'due', last = ? WHERE id = ?", now, r.id);
       else {
-        let nx = r.nxt, g = 0; const step = (t) => r.rep === "daily" ? t + 864e5 : r.rep === "weekly" ? t + 7 * 864e5 : this.monthAdd(t, 1);
-        while (nx <= now && g++ < 400) nx = step(nx);
+        let nx = r.nxt, g = 0; const step = (t) => t + (r.rep === "daily" ? 1 : 7) * 864e5;
+        if (r.rep === "monthly") { while ((nx = this.monthAdd(r.at, ++g)) <= now && g < 600); }   /* MCS#878: ہمیشہ اصل تاریخ سے — 31 والی فروری کے بعد 28 پر نہ اٹکے */
+        else while (nx <= now && g++ < 4000) nx = step(nx);
         this.sql.exec("UPDATE mrem SET nxt = ?, last = ?, st = 'pending' WHERE id = ?", nx, now, r.id);
       }
     }
@@ -2439,10 +2440,11 @@ export class McsStats {
       const sr = b.th ? this.sql.exec("SELECT id FROM mcssess WHERE tok = ?", b.th).toArray()[0] : null;
       const u0 = sr ? this.sql.exec("SELECT data FROM mcsuser WHERE id = ?", sr.id).toArray()[0] : null;
       let del = true; try { del = !u0 || !!JSON.parse(u0.data).del; } catch (e) {}
-      if (del) return Response.json({ ok: false, reason: "session" });
-      const uid = sr.id, P = this.remPrefs(uid);
+      const c0 = del && !b.adm && b.cdphone ? this.cdAuth(b.cdphone, b.cdpin) : null;   /* MCS#878: Super Admin / Admin عام اکاؤنٹ کے بغیر لاگ اِن ہوں تب بھی ان کے ریمائنڈر سرور پر — ایپ بند ہو تو بھی فون پر اطلاع */
+      if (del && !b.adm && !c0) return Response.json({ ok: false, reason: "session" });
+      const uid = !del ? sr.id : b.adm ? "adm" : "cd:" + c0.phone, P = this.remPrefs(uid);
       if (b.act === "list") {
-        const rems = this.sql.exec("SELECT id, title, descr, at, rep, inapp, push, active, st, nxt FROM mrem WHERE uid = ? AND st != 'cancelled' ORDER BY nxt DESC LIMIT 100", uid).toArray();
+        const rems = this.sql.exec("SELECT id, title, descr, at, rep, inapp, push, active, st, nxt FROM mrem WHERE uid = ? AND st != 'cancelled' AND rel != 'snz' ORDER BY active DESC, nxt DESC LIMIT 200", uid).toArray();
         const notes = this.sql.exec("SELECT id, rid, title, msg, typ, mand, rd, ts, due, rel, st, snz FROM mnote WHERE uid = ? ORDER BY ts DESC LIMIT 100", uid).toArray();
         const due = this.sql.exec("SELECT id, rid, title, msg, typ, mand, rd, ts, due, rel, st, snz FROM mnote WHERE uid = ? AND mand = 1 AND (st IN ('due', 'displayed') OR (st = 'snoozed' AND snz <= ?)) ORDER BY ts LIMIT 20", uid, now).toArray();
         const unread = this.sql.exec("SELECT COUNT(*) AS n FROM mnote WHERE uid = ? AND rd = 0", uid).toArray()[0].n;
@@ -2454,13 +2456,28 @@ export class McsStats {
         if (!(at > now - 60e3)) return Response.json({ ok: false, reason: "past" });
         if (!["once", "daily", "weekly", "monthly"].includes(b.rep)) return Response.json({ ok: false, reason: "rep" });
         if (!b.inapp && !b.push) return Response.json({ ok: false, reason: "method" });
+        if (b.cid) { const o = this.sql.exec("SELECT uid FROM mrem WHERE id = ?", b.cid).toArray()[0]; if (o) return Response.json(o.uid === uid ? { ok: true, id: b.cid } : { ok: false, reason: "id" }); }   /* دوبارہ بھیجا (نیٹ کٹ گیا تھا) — دہرا نہیں بنتا */
         if (this.sql.exec("SELECT COUNT(*) AS n FROM mrem WHERE uid = ? AND active = 1", uid).toArray()[0].n >= 200) return Response.json({ ok: false, reason: "limit" });
-        const id = "r" + now.toString(36) + Math.random().toString(36).slice(2, 6);
+        const id = b.cid || "r" + now.toString(36) + Math.random().toString(36).slice(2, 6);
         this.sql.exec("INSERT INTO mrem (id, uid, title, descr, at, rep, kind, mand, rel, inapp, push, active, st, created, by1, last, nxt) VALUES (?, ?, ?, ?, ?, ?, 'personal', 1, ?, ?, ?, 1, 'pending', ?, ?, 0, ?)",
           id, uid, b.title, b.descr || "", at, b.rep, b.rel || "", b.inapp ? 1 : 0, b.push ? 1 : 0, now, uid, at);
         return Response.json({ ok: true, id });
       }
-      if (b.act === "cancel") { this.sql.exec("UPDATE mrem SET active = 0, st = 'cancelled' WHERE id = ? AND uid = ?", String(b.id || ""), uid); return Response.json({ ok: true }); }
+      if (b.act === "cancel") { const id = String(b.id || ""); this.sql.exec("UPDATE mrem SET active = 0, st = 'cancelled' WHERE uid = ? AND id IN (?, ?)", uid, id, "z" + id); return Response.json({ ok: true }); }
+      if (b.act === "snz") {   /* MCS#878: فون پر Snooze — ایپ بند ہو تب بھی اسی وقت دوبارہ اطلاع؛ اصل ریمائنڈر کی اگلی باری ویسی ہی */
+        const at = Number(b.at) || 0, o = this.sql.exec("SELECT * FROM mrem WHERE id = ? AND uid = ?", String(b.id || ""), uid).toArray()[0];
+        if (!o || o.st === "cancelled") return Response.json({ ok: false, reason: "none" });
+        if (!(at > now - 60e3 && at < now + 8 * 864e5)) return Response.json({ ok: false, reason: "past" });
+        this.sql.exec("DELETE FROM mrem WHERE id = ?", "z" + o.id);
+        this.sql.exec("INSERT INTO mrem (id, uid, title, descr, at, rep, kind, mand, rel, inapp, push, active, st, created, by1, last, nxt) VALUES (?, ?, ?, ?, ?, 'once', 'personal', 1, 'snz', ?, ?, 1, 'pending', ?, ?, 0, ?)", "z" + o.id, uid, o.title, o.descr, at, o.inapp, o.push, now, uid, at);
+        return Response.json({ ok: true });
+      }
+      if (b.act === "fin") {   /* MCS#878: فون پر مکمل / بند کیا — دوسرے فون پر دوبارہ نہ آئے */
+        const id = String(b.id || "");
+        this.sql.exec("UPDATE mrem SET active = 0, st = 'completed' WHERE id = ? AND uid = ? AND rep = 'once'", id, uid); this.sql.exec("DELETE FROM mrem WHERE id = ? AND uid = ?", "z" + id, uid);
+        this.sql.exec("UPDATE mnote SET st = 'completed', rd = 1, rdts = ? WHERE uid = ? AND rid IN (?, ?)", now, uid, id, "z" + id);
+        return Response.json({ ok: true });
+      }
       if (b.act === "read") { const id = String(b.id || ""); this.sql.exec("UPDATE mnote SET rd = 1, rdts = ? WHERE uid = ? AND rd = 0 AND (? = '*' OR id = ?)", now, uid, id, id); return Response.json({ ok: true }); }
       if (b.act === "seen") {   /* پاپ اپ سکرین پر آ گیا */
         this.sql.exec("UPDATE mnote SET st = 'displayed' WHERE id = ? AND uid = ? AND st IN ('due', 'snoozed')", String(b.id || ""), uid);
@@ -4519,11 +4536,13 @@ async function handleMcsRem(request, env) {
     const title = S(b.title, 120), msg = S(b.msg, 600); if (!title) return reply({ ok: false, reason: "title" });
     return call({ act, admin: true, title, msg, mand: !!b.mand, ek: Date.now().toString(36) });
   }
-  if (!["list", "add", "cancel", "read", "seen", "act", "prefs", "sub", "unsub"].includes(act)) return reply({ ok: false, reason: "bad_act" }, 400);
-  const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : ""; if (!th) return reply({ ok: false, reason: "session" });
-  const o = { act, th };
-  if (act === "add") Object.assign(o, { title: S(b.title, 120), descr: S(b.descr, 600), at: Number(b.at) || 0, rep: String(b.rep || ""), inapp: b.inapp !== false, push: !!b.push, rel: /^(renew:p\d{10}_[a-z0-9]{2,12}|portal|account)?$/.test(String(b.rel || "")) ? String(b.rel || "") : "" });
-  if (["cancel", "read", "seen", "act"].includes(act)) o.id = S(b.id, 40);
+  if (!["list", "add", "cancel", "read", "seen", "act", "prefs", "sub", "unsub", "snz", "fin"].includes(act)) return reply({ ok: false, reason: "bad_act" }, 400);
+  const th = b.tok ? await uaTokHash(String(b.tok).slice(0, 80)) : "", adm = !th && !!b.adm && !!(await verifyFirebaseAdmin(request)), cd = !th && !adm && b.cdphone && b.cdpin;
+  if (!th && !adm && !cd) return reply({ ok: false, reason: "session" });
+  const o = { act, th, adm }; if (cd) { o.cdphone = String(b.cdphone).slice(0, 20); o.cdpin = String(b.cdpin).slice(0, 12); }
+  if (act === "snz") o.at = Number(b.at) || 0;
+  if (act === "add") Object.assign(o, { cid: /^r[a-z0-9]{8,24}$/.test(String(b.cid || "")) ? String(b.cid) : "", title: S(b.title, 120), descr: S(b.descr, 600), at: Number(b.at) || 0, rep: String(b.rep || ""), inapp: b.inapp !== false, push: !!b.push, rel: /^(renew:p\d{10}_[a-z0-9]{2,12}|portal|account)?$/.test(String(b.rel || "")) ? String(b.rel || "") : "" });
+  if (["cancel", "read", "seen", "act", "snz", "fin"].includes(act)) o.id = S(b.id, 40);
   if (act === "act") { o.a = ["done", "dismiss", "snooze"].includes(b.a) ? b.a : "dismiss"; o.mins = Number(b.mins) || 15; }
   if (act === "prefs") o.prefs = b.prefs && typeof b.prefs === "object" ? b.prefs : {};
   if (act === "sub" || act === "unsub") {
