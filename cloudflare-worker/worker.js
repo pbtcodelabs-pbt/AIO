@@ -1768,6 +1768,24 @@ export class McsStats {
       const rows = this.sql.exec("SELECT id, ts, data FROM mcsdel WHERE ts > ? ORDER BY ts LIMIT 3000", since).toArray();
       return Response.json({ ok: true, now: Date.now(), list: rows.map((r) => { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} return { id: r.id, ts: r.ts, mob: d.mob || "" }; }) });
     }
+    if (op === "/mcs_cname") {   /* MCS#871 (ہیلپ ڈیسک #1031، مالک کا حکم): شہر کی ایک ہی سپیلنگ — «ضلع|چابی» ← درست نام؛ پڑھنا سب، بدلنا صرف Super Admin / Admin۔ گاہک کا اصل ریکارڈ نہیں بدلتا، ہر فون یہی نقشہ لگا کر درست نام دکھاتا ہے */
+      const b = await request.json();
+      this.sql.exec("CREATE TABLE IF NOT EXISTS mcscname (id INTEGER PRIMARY KEY, data TEXT)");
+      const r0 = this.sql.exec("SELECT data FROM mcscname WHERE id = 1").toArray()[0]; let M = { v: 0, a: {}, d: {} }; try { if (r0) M = Object.assign(M, JSON.parse(r0.data)); } catch (e) {}
+      if (b.op === "get") return Response.json(+b.v === M.v ? { ok: true, v: M.v } : { ok: true, v: M.v, a: M.a, d: M.d });
+      let by = "Super Admin"; if (!b.admin) { const c = b.cdphone ? this.cdAuth(b.cdphone, b.cdpin) : null; if (!c) return Response.json({ ok: false, reason: "admin_only" }); by = String(c.name || (c.p && c.p.name) || "Admin").slice(0, 40); }
+      const T = (x, n) => String(x == null ? "" : x).replace(/[<>"|\\]/g, "").replace(/\s+/g, " ").trim().slice(0, n || 60), dist = T(b.dist), L = (Array.isArray(b.list) ? b.list : []).slice(0, 40).map((x) => ({ k: T(x && x.k), n: T(x && x.n) })).filter((x) => x.k);
+      if (b.op === "merge") { const to = T(b.to), tk = T(b.tk); if (to.length < 2 || !tk || !L.length) return Response.json({ ok: false, reason: "bad" });
+        delete M.a[dist + "|" + tk];
+        for (const x of L) { if (x.k !== tk || x.n !== to) M.a[dist + "|" + x.k] = { to, n: x.n, by, at: Date.now() }; }
+        const old = new Set(L.map((x) => x.n).filter((n) => n && n !== to)); for (const k of Object.keys(M.a)) if (k.indexOf(dist + "|") === 0 && old.has(M.a[k].to)) M.a[k].to = to;   /* الف ← ب، پھر ب ← ج: الف بھی ج */
+      } else if (b.op === "undo") { for (const x of L) delete M.a[dist + "|" + x.k]; }
+      else if (b.op === "diff") { const ks = L.map((x) => x.k).sort(); for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) M.d[dist + "|" + ks[i] + "|" + ks[j]] = 1; }
+      else return Response.json({ ok: false, reason: "op" });
+      if (Object.keys(M.a).length > 5000) return Response.json({ ok: false, reason: "full" });
+      M.v = Math.max(Date.now(), M.v + 1); const js = JSON.stringify(M); this.sql.exec("INSERT INTO mcscname (id, data) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data", js);
+      return Response.json({ ok: true, v: M.v, a: M.a, d: M.d });
+    }
     if (op === "/mcs_city") {   /* MCS1711TU494 (مالک کا حکم): ہر مقامی شہر کی ایک بڑی تصویر (لاگ اِن / سائن اپ کے اوپر) — پڑھنا سب، لگانا صرف ایڈمن؛ نام = شہر کا نام (ضلع کے ساتھ) */
       const b = await request.json();
       this.sql.exec("CREATE TABLE IF NOT EXISTS mcscity (city TEXT PRIMARY KEY, img TEXT, v INTEGER)");
@@ -2819,7 +2837,7 @@ export class McsStats {
         const ag = mob ? this.sql.exec("SELECT data FROM agent WHERE phone = ?", mob).toArray().map((r) => { try { return JSON.parse(r.data); } catch (e) { return null; } }).find((d) => d && d.status === "approved" && !d.off) : null;
         return Response.json({ ok: true, mobile: mob, name: S.u.name || "", sid: (mob && (this.adminSlotOf(mob) || this.staffSid(mob) || this.sidGet(mob))) || "", role: mob === "923206793793" ? "dev" : cd ? "codev" : ag ? "agent" : "user" });   /* MCS#790: sid = CreatedByAccountID */
       }
-      if (b.act === "setdist") { S.u.district = b.district || ""; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }
+      if (b.act === "setdist") { if (b.district) S.u.district = b.district; if (b.locality) S.u.locality = b.locality; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }
       if (b.act === "setname") { S.u.name = b.name; const d = Object.assign({}, S.u); delete d._pwh; this.sql.exec("UPDATE mcsuser SET data = ? WHERE id = ?", JSON.stringify(d), S.u.id); return Response.json({ ok: true, user: out(S.u) }); }   /* MCS1711TU510: اکاؤنٹ کا نام بدلیں */
       if (b.act === "logout") { this.sql.exec("DELETE FROM mcssess WHERE tok = ?", b.th); return Response.json({ ok: true }); }
       if (b.act === "regsum") {   /* MCS1811WE537 (مالک کا حکم — کوڈ کے بغیر ایکٹیویشن): رجسٹریشن کا خلاصہ ہیلپ ڈیسک کے لیے — کاروبار، شناختی کارڈ، تصویر */
@@ -4728,8 +4746,8 @@ async function handleMcsAuth(request, env) {
     const gmail = await verifyGoogleIdToken(b.gtoken); if (!gmail) return reply({ ok: false, reason: "google" });
     r = await call({ act: "google", gmail });
   } else if (op === "setdist") {
-    const district = S(b.district, 60); if (!district) return reply({ ok: false, reason: "district" });
-    r = await call({ act: "setdist", th, district });
+    const district = S(b.district, 60), locality = S(b.locality, 60).replace(/[<>"|]/g, "").trim(); if (!district && !locality) return reply({ ok: false, reason: "district" });
+    r = await call({ act: "setdist", th, district, locality });   /* MCS#871: بندے کا اپنا شہر بھی اکاؤنٹ میں */
   } else if (op === "setname") {   /* MCS1711TU510 */
     const name = S(b.name, 60); if (name.length < 2) return reply({ ok: false, reason: "name" });
     r = await call({ act: "setname", th, name });
@@ -4939,6 +4957,11 @@ async function handleAgent(request, env, path) {
     return fwd("/mcs_del", { op: "list", since: b.since });
   }
   if (path === "/mcscity") {   /* MCS1711TU494: شہر کی تصویر — دیکھنا سب، لگانا / ہٹانا صرف ایڈمن */
+    if (["names", "nmerge", "nundo", "ndiff"].includes(b.op)) {   /* MCS#871: شہروں کے نام */
+      if (b.op === "names") return fwd("/mcs_cname", { op: "get", v: b.v });
+      const adm = !!(await verifyFirebaseAdmin(request)); if (!adm && !(b.cdphone && b.cdpin)) return reply({ ok: false, reason: "admin_only" }, 403);
+      return fwd("/mcs_cname", { op: b.op.slice(1), admin: adm, cdphone: adm ? "" : String(b.cdphone).slice(0, 20), cdpin: adm ? "" : String(b.cdpin).slice(0, 12), dist: b.dist, to: b.to, tk: b.tk, list: b.list });
+    }
     const op = ["put", "del", "list", "ver"].includes(b.op) ? b.op : "get";
     if ((op === "put" || op === "del") && !(await verifyFirebaseAdmin(request))) return reply({ error: "admin_only" }, 403);
     return fwd("/mcs_city", { op, city: String(b.city || ""), img: op === "put" ? String(b.img || "") : "" });
