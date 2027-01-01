@@ -4971,7 +4971,20 @@ async function handleAgent(request, env, path) {
     if (op === "refset" || op === "refme" || op === "refseen") { if (dev.length < 6 || !/^(MD|MA|SM)\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, ref: S(b.ref, 12), exp0: Math.max(0, Math.min(Date.now() + 1100 * 864e5, parseInt(b.exp0, 10) || 0)), ids: Array.isArray(b.ids) ? b.ids.slice(0, 50).map((x) => String(x).slice(0, 12)) : undefined }); }   /* 🤝 MD#257 ریفرل */
     if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG|DK)\d{5}$/.test(id)) return reply({ ok: false, reason: "bad_id" });
     if (op === "okey") { if (dev.length < 6 || !/^MD\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const k = String(b.k || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (k.length < 8 || k.length > 24) return reply({ ok: false, reason: "bad_key" }); return fwd("/aio_id", { op, id, dev, k }); }
-    if (op === "shop") { if (dev.length < 6 || !/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); const m = String(b.m || "").replace(/\D/g, ""), c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^03\d{9}$/.test(m) || c.length !== 8) return reply({ ok: false, reason: "bad_shop" }); return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) }); }   /* SM2411TU305 */
+    if (op === "shop") {
+      const m = String(b.m || "").replace(/\D/g, "");
+      if (dev.length < 6) return reply({ ok: false, reason: "none" });
+      if (/^AIO\d{5}$/.test(id)) {   /* AIO#326 (عبدالحفیظ صاحب کا حکم): AIO POS بھی اپنا Shop Code (businessId) سرور پر — سبزی منڈی جیسا */
+        const c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+        if (m && !/^03\d{9}$/.test(m)) return reply({ ok: false, reason: "bad_shop" });
+        if (!/^BIZ-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) return reply({ ok: false, reason: "bad_shop" });
+        return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) });
+      }
+      if (!/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" });
+      const c = String(b.c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^03\d{9}$/.test(m) || c.length !== 8) return reply({ ok: false, reason: "bad_shop" });
+      return fwd("/aio_id", { op, id, dev, m, c, shop: S(b.shop, 60), owner: S(b.owner, 60), n: Math.max(0, Math.min(1e7, parseInt(b.n, 10) || 0)) });
+    }   /* SM2411TU305 */
     if (op === "disc") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev }); }   /* HD0212WE276: اسی ID کی رعایتی قیمتیں (فون اپنی ID + dev سے) */
     if (op === "want") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); const pkg = S(b.pkg, 40).replace(/[^a-z0-9-]/g, ""); if (!pkg) return reply({ ok: false, reason: "no_pkg" }); return fwd("/aio_id", { op, id, dev, pkg, amt: parseInt(b.amt, 10) || 0 }); }   /* MD2311MO031 · SM2411TU317: رقم بھی */
     if (op === "wantst" || op === "paid") { if (dev.length < 6 || !/^(M[AD]|SM|FM)\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, due: !!b.due, nm: S(b.nm, 40), t4: String(b.t4 || "").replace(/\D/g, "").slice(-4) }); }   /* 💰 MA#192 */

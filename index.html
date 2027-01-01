@@ -3743,7 +3743,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#326</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#327</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3954,7 +3954,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#326</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#327</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -9889,7 +9889,7 @@ function renderDevUnlockSec(root){
        <button type="button" class="devBigBtn stop" onclick="setDevPermanentUnlock(false)">Turn off permanent unlock</button>`
     : `<div class="devStateBox off">🔒 Not unlocked<small>This phone follows the normal subscription and expiry, like every customer.</small></div>
        <button type="button" class="devBigBtn go" onclick="setDevPermanentUnlock(true)">🔓 Permanently unlock this app</button>`) +
-    `<div class="devSecHint">Only this phone is unlocked. It never goes into backups, so no customer ever gets it.</div>`;
+    `<div class="devSecHint">Only this phone is unlocked. It never goes into backups, so no customer ever gets it.</div>` + aioSuperSecHtml();
 }
 function setDevPermanentUnlock(on){
   if(!on && !confirm('Turn off permanent unlock on this phone?')) return;
@@ -9900,6 +9900,43 @@ function setDevPermanentUnlock(on){
   try{ renderSubscriptionBanner(); }catch(e){}
   document.querySelectorAll('[data-dev-root]').forEach(r => renderDevUnlockSec(r));
   showNavToast(on ? '✅ This app is now permanently unlocked on this phone' : 'Permanent unlock turned off');
+}
+
+/* 👑 AIO#326 (عبدالحفیظ صاحب کا حکم، 1 جنوری 2027 — سبزی منڈی SM#415 جیسا): سپر ایڈمن کا اپنا فون بغیر PIN / فنگر پرنٹ سیدھا کھلے۔
+   صرف ڈویلپر پینل (پاس ورڈ) سے لگتا ہے، اسی فون اور اسی دکان کے لیے؛ عام بندے / ملازم کی PIN کی روک کسی راستے سے نہیں کھلتی۔
+   نشان الگ کلید aioPos_noLock415 میں (settings / بیک اپ میں کبھی نہیں جاتا)، کوئی نیا ملازم یا فون فہرست میں نہیں بنتا۔ */
+function aioSuperNoLock(){
+  try{
+    if(sessionStorage.getItem('aioNoLockOut') === '1') return null;
+    const o = JSON.parse(localStorage.getItem('aioPos_noLock415') || 'null');
+    if(!o || !o.id) return null;
+    if(String(o.biz || '') !== String((AppState.settings && AppState.settings.businessId) || '')) return null;
+    const u = (usersData || []).find(x => x && x.is_active && x.role === 'admin' && (String(x.user_id) === String(o.id) || x.name === o.name));
+    return u || null;
+  }catch(e){ return null; }
+}
+function setAioSuperNoLock(on){
+  if(on){
+    const u = (usersData || []).find(x => x && x.is_active && x.role === 'admin');
+    if(!u){ alert('No active Admin account on this phone yet.'); return; }
+    if(!confirm('Open this phone straight as Super Admin — no PIN, no fingerprint?\n\nUse only on your OWN phone. Staff phones still need their PIN.')) return;
+    try{ localStorage.setItem('aioPos_noLock415', JSON.stringify({ biz: (AppState.settings && AppState.settings.businessId) || '', id: u.user_id, name: u.name, at: Date.now() })); sessionStorage.removeItem('aioNoLockOut'); }catch(e){}
+    try{ saveToStorage('rememberedSession', { user_id: u.user_id }); }catch(e){}
+  } else {
+    try{ localStorage.removeItem('aioPos_noLock415'); }catch(e){}
+  }
+  try{ document.querySelectorAll('[data-dev-root]').forEach(r => renderDevUnlockSec(r)); }catch(e){}
+  try{ setupLoginScreen(); }catch(e){}
+  showNavToast(on ? '👑 This phone now opens without PIN' : '🔒 PIN is required again on this phone');
+  if(on) setTimeout(() => location.reload(), 500);
+}
+function aioSuperSecHtml(){
+  const u = aioSuperNoLock(), sup = !!u, e = v => String(v == null ? '' : v).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  return '<div style="height:14px"></div>' + (sup
+    ? `<div class="devStateBox on">👑 This phone opens without PIN (Super Admin)<small>Opens straight as «${e(u.name)}» — no PIN, no fingerprint. Only on this phone; it never goes into backups or the shop's device / staff list.</small></div>
+       <button type="button" class="devBigBtn stop" onclick="setAioSuperNoLock(false)">🔒 Turn off — ask PIN again</button>`
+    : `<div class="devStateBox off">👑 Super Admin — open without PIN<small>Only on your own phone: after this, no PIN or fingerprint here. Staff still need their PIN.</small></div>
+       <button type="button" class="devBigBtn go" onclick="setAioSuperNoLock(true)">👑 Open this phone without PIN</button>`);
 }
 // ---------- 📱 یہ فون — ورژن، Device ID اور سبسکرپشن کی حالت ایک نظر میں ----------
 function renderDevDeviceSec(root){
@@ -11259,6 +11296,7 @@ function sendDevChat(channel){
 // ڈیفالٹ 1234 والا اَن چھوا PIN گاہک کو معلوم ہی نہیں ہوتا، اس لیے اس پر PIN اسکرین نہیں آنی چاہیے ----------
 const DEFAULT_ADMIN_PIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
 function isPinGateNeeded(){
+  if(aioSuperNoLock()) return false; // 👑 AIO#326: سپر ایڈمن کا اپنا فون — بغیر PIN (صرف ڈویلپر پینل سے)
   if(aioMultiOn()) return true; // AIO2710TU111: کئی فون — ہر کوئی اپنے PIN سے
   if(AppState.settings.pinLockEnabled === false) return false;
   const admin = usersData.find(u => u.role === 'admin' && u.is_active);
@@ -36563,9 +36601,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#326'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#327'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "✨ Smoother experience — your package now turns on quietly in the background with no extra pop-ups. Small fixes and improvements.";
+  const UPDATE_NOTE = "🔐 Your Shop Code is now kept safe on our server too, so your shop can always be restored. Small fixes and improvements.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -41274,6 +41312,34 @@ window.pbtAskAgain = window.pbtAskAgain || function(msg, ok, en){   /* «آج ک
 #pbtMoreOv .pmG{flex:0 0 auto;padding:9px 10px;border-radius:10px;background:#16a34a;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
 #pbtMoreOv .pmG.w{background:#2563eb}
 </style>
+<script>
+/* 🔐 AIO#326 (عبدالحفیظ صاحب کا حکم، 1 جنوری 2027 — سبزی منڈی SM2411TU305 جیسا): مالک کا فون اپنی دکان کا Shop Code (businessId)
+   + موبائل اسی AIO ID پر سرور میں لکھتا ہے (op shop)؛ صرف مالک کا فون، صرف ملٹی ڈیوائس آن ہو۔ ہیلپ ڈیسک کے AIO کارڈ پر «🔐 بزنس کوڈ» اسی سے۔ */
+(function(){
+  'use strict';
+  if(typeof STORAGE_PREFIX === 'undefined' || STORAGE_PREFIX === 'aioDr_') return;   /* صرف AIO */
+  var W = 'https://aio-pos-verify.pbtcodelabs.workers.dev/aioid', PK = 'aioPos_shopPtrV1';
+  function aid(){ try{ return (JSON.parse(localStorage.getItem('aioPos_aioId') || 'null') || {}); }catch(e){ return {}; } }
+  function st(){ try{ return (typeof AppState !== 'undefined' && AppState.settings) || {}; }catch(e){ return {}; } }
+  function push(){
+    try{
+      var s = st(), me = aid();
+      if(!s.syncOn || s.syncJoined || !s.businessId || !me.id || !me.dev || !/^AIO\d{5}$/.test(me.id)) return;
+      var c = String(s.businessId).toUpperCase();
+      if(!/^BIZ-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) return;
+      if(!navigator.onLine) return;
+      var m = String(s.businessPhone || '').replace(/\D/g, '').slice(-11); if(!/^03\d{9}$/.test(m)) m = '';
+      var day = new Date().toISOString().slice(0, 10), sig = me.id + '|' + m + '|' + c + '|' + day;
+      if(localStorage.getItem(PK) === sig) return;
+      fetch(W, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ op: 'shop', id: me.id, dev: me.dev, m: m, c: c, shop: s.businessName || '', owner: s.ownerName || '' }) })
+        .then(function(r){ return r.json(); }).then(function(j){ if(j && j.ok) try{ localStorage.setItem(PK, sig); }catch(e){} }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(push, 16000); setInterval(push, 30 * 60000);
+  window.addEventListener('online', function(){ setTimeout(push, 3000); });
+  window.aioShopPtrPush = push;
+})();
+</script>
 </body>
 
 </html>
