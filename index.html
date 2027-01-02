@@ -3389,7 +3389,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#332</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#333</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3600,7 +3600,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#332</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#333</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -4342,7 +4342,8 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
 
           <!-- AIO#333: Print All Products + چیک باکس سے ویرینٹ بنانے کا ٹول -->
           <div class="prodToolsBar">
-            <button type="button" class="ptBtn ptPrint" onclick="printAllProducts()">🖨️ Print All Products</button>
+            <button type="button" class="ptBtn ptPrint" onclick="printAllProducts()">🖨️ Print All</button>
+            <button type="button" class="ptBtn ptShare" onclick="shareAllProducts()">📤 Share All</button>
             <select id="prodPrintCols" class="ptCols" title="Columns per page"><option value="2">2 cols</option><option value="3" selected>3 cols</option><option value="4">4 cols</option></select>
             <button type="button" class="ptBtn ptMerge" onclick="toggleProdMergeMode()">🔀 Make Variants</button>
           </div>
@@ -18663,47 +18664,122 @@ function doProdMerge(){
   if(typeof renderBillingProductGrid === 'function') renderBillingProductGrid();
   alert('✅ Done.\n"' + master + '" now has ' + masterProd.variants.length + ' variant(s).');
 }
-function printAllProducts(){
-  if(!productsData.length){ alert('No products to print yet.'); return; }
+// ---------- AIO#333: ساری پراڈکٹس کو A4 صفحوں (تصویر) میں بناؤ — پرنٹ اور واٹس ایپ تصویری شیئر دونوں اسی سے ----------
+function _apEllipsis(ctx, text, maxW){
+  text = String(text == null ? '' : text);
+  if(ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while(t.length > 1 && ctx.measureText(t + '…').width > maxW){ t = t.slice(0, -1); }
+  return t + '…';
+}
+function _apBuildPages(){
   const cols = parseInt(((document.getElementById('prodPrintCols') || {}).value), 10) || 3;
-  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const S = 2;                         // 2× برائے صفائی (crisp)
+  const W = 794 * S, H = 1123 * S;     // A4 پورٹریٹ
+  const M = 30 * S, gap = 14 * S;
+  const colW = (W - M * 2 - gap * (cols - 1)) / cols;
+  const rowH = 26 * S, rowGap = 4 * S, grpH = 24 * S, grpGap = 5 * S;
+  const headerFirst = 62 * S;
   const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString();
-  const shop = esc(AppState.settings.businessName || 'AIO POS'), ph = esc(AppState.settings.businessPhone || '');
+  const shop = String(AppState.settings.businessName || 'AIO POS'), ph = String(AppState.settings.businessPhone || '');
   const list = productsData.slice().sort((a, b) => String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()));
   const groups = {};
   list.forEach(p => { let L = (String(p.name).trim()[0] || '#').toUpperCase(); if(!/[A-Z]/.test(L)) L = '#'; (groups[L] = groups[L] || []).push(p); });
   const letters = Object.keys(groups).sort();
-  let body = '';
-  letters.forEach(L => {
-    body += '<div class="grp"><span class="gl">' + L + '</span></div>';
-    groups[L].forEach((p, i) => {
+  const blocks = [];
+  letters.forEach(L => { blocks.push({ t: 'g', L }); groups[L].forEach((p, i) => blocks.push({ t: 'r', p, alt: i % 2 })); });
+
+  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const pages = []; let cv, ctx, col, y, headH;
+  function drawHeader(c, isFirst){
+    if(!isFirst) return 0;
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#065f46'; c.font = '800 ' + (20 * S) + 'px Arial'; c.fillText('All Products', M, M + 20 * S);
+    c.fillStyle = '#555'; c.font = (10 * S) + 'px Arial'; c.fillText(list.length + ' products • grouped A–Z • tick items in the app to merge into variants', M, M + 36 * S);
+    c.textAlign = 'right'; c.fillStyle = '#065f46'; c.font = '800 ' + (13 * S) + 'px Arial'; c.fillText(shop, W - M, M + 16 * S);
+    if(ph){ c.font = (10 * S) + 'px Arial'; c.fillText(ph, W - M, M + 31 * S); }
+    c.textAlign = 'left';
+    c.strokeStyle = '#047857'; c.lineWidth = 3 * S; c.beginPath(); c.moveTo(M, M + 44 * S); c.lineTo(W - M, M + 44 * S); c.stroke();
+    return headerFirst;
+  }
+  const colX = c => M + c * (colW + gap);
+  function newPage(){
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    headH = drawHeader(ctx, pages.length === 0);
+    pages.push(cv); col = 0; y = M + headH;
+  }
+  function nextCol(){ col++; if(col >= cols){ newPage(); } else { y = M + headH; } }
+  newPage();
+  const bottom = H - M;
+  for(const b of blocks){
+    const need = (b.t === 'g') ? (grpH + grpGap) : (rowH + rowGap);
+    if(y + need > bottom) nextCol();
+    const x = colX(col);
+    if(b.t === 'g'){
+      ctx.fillStyle = '#065f46'; rr(ctx, x, y, 40 * S, grpH, 6 * S); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 ' + (12 * S) + 'px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.L, x + 20 * S, y + grpH / 2 + 1 * S); ctx.textAlign = 'left';
+      y += grpH + grpGap;
+    } else {
+      const p = b.p;
       const prices = (p.variants || []).map(v => Number(v.retail) || 0);
       const lo = prices.length ? Math.min(...prices) : 0, hi = prices.length ? Math.max(...prices) : 0;
-      const pr = lo === hi ? ('Rs.' + fmt(lo)) : ('Rs.' + fmt(lo) + '-' + fmt(hi));
+      const pr = (lo === hi) ? ('Rs.' + fmt(lo)) : ('Rs.' + fmt(lo) + '-' + fmt(hi));
       const st = (p.variants || []).reduce((s, v) => s + (Number(v.stock) || 0), 0);
-      const vv = (p.variants && p.variants.length > 1) ? (' <i>' + p.variants.length + 'v</i>') : '';
-      body += '<div class="row ' + (i % 2 ? 'alt' : '') + '"><span class="nm">' + esc(p.name) + vv + '</span><span class="pr">' + pr + '</span><span class="st ' + (st < 0 ? 'neg' : '') + '">' + (Math.round(st * 100) / 100) + '</span></div>';
-    });
-  });
-  const w = window.open('', '_blank'); if(!w){ alert('Please allow pop-ups to print.'); return; }
-  w.document.write('<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All Products</title><style>'
-    + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0;padding:0}'
-    + 'body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:12px}'
-    + '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #047857;padding-bottom:7px;margin-bottom:10px}'
-    + '.hd h1{font-size:18px;color:#065f46} .hd .sub{font-size:10.5px;color:#555} .hd .sh{font-size:13px;font-weight:800;color:#065f46;text-align:right}'
-    + '.cols{column-count:' + cols + ';column-gap:12px}'
-    + '.grp{break-inside:avoid;margin:6px 0 2px} .gl{display:inline-block;background:#065f46;color:#fff;font-weight:800;font-size:11px;padding:2px 9px;border-radius:7px}'
-    + '.row{break-inside:avoid;display:flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid #eef1f4}'
-    + '.row.alt{background:#f3f8f5}'
-    + '.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1f2937;font-weight:600} .nm i{color:#047857;font-style:normal;font-weight:700;font-size:9px}'
-    + '.pr{color:#065f46;font-weight:800;white-space:nowrap} .st{width:34px;text-align:right;color:#475569;font-weight:700;white-space:nowrap} .st.neg{color:#dc2626}'
-    + '@page{size:A4;margin:8mm} @media print{body{padding:0}}'
-    + '</style></head><body>'
-    + '<div class="hd"><div><h1>All Products</h1><div class="sub">' + list.length + ' products • grouped A\u2013Z • tick items in the app to merge them into one product (variants)</div></div><div class="sh">' + shop + (ph ? '<br>' + ph : '') + '</div></div>'
-    + '<div class="cols">' + body + '</div>'
-    + '<script>setTimeout(function(){window.print();},350)<\/script>'
-    + '</body></html>');
-  w.document.close();
+      const nv = (p.variants && p.variants.length > 1) ? (p.variants.length + 'v') : '';
+      ctx.fillStyle = b.alt ? '#f3f8f5' : '#ffffff'; rr(ctx, x, y, colW, rowH, 6 * S); ctx.fill();
+      ctx.strokeStyle = '#eef1f4'; ctx.lineWidth = 1 * S; rr(ctx, x, y, colW, rowH, 6 * S); ctx.stroke();
+      const cy = y + rowH / 2;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      const stTxt = String(Math.round(st * 100) / 100);
+      ctx.fillStyle = (st < 0) ? '#dc2626' : '#475569'; ctx.font = '700 ' + (10.5 * S) + 'px Arial';
+      ctx.fillText(stTxt, x + colW - 7 * S, cy); const stW = ctx.measureText(stTxt).width;
+      const prX = x + colW - 7 * S - stW - 9 * S;
+      ctx.fillStyle = '#065f46'; ctx.font = '800 ' + (10.5 * S) + 'px Arial';
+      ctx.fillText(pr, prX, cy); const prW = ctx.measureText(pr).width;
+      ctx.textAlign = 'left';
+      const nvW = nv ? (ctx.measureText(' ' + nv).width + 2 * S) : 0;
+      const nameMax = (prX - prW - 9 * S) - (x + 8 * S) - nvW;
+      ctx.fillStyle = '#1f2937'; ctx.font = '600 ' + (10.5 * S) + 'px Arial';
+      const nm = _apEllipsis(ctx, p.name, nameMax); ctx.fillText(nm, x + 8 * S, cy);
+      if(nv){ const nmW = ctx.measureText(nm).width; ctx.fillStyle = '#047857'; ctx.font = '700 ' + (9 * S) + 'px Arial'; ctx.fillText(' ' + nv, x + 8 * S + nmW, cy); }
+      y += rowH + rowGap;
+    }
+  }
+  return pages;
+}
+function printAllProducts(){
+  if(!productsData.length){ alert('No products to print yet.'); return; }
+  const pages = _apBuildPages();
+  if(!pages.length) return;
+  const area = document.getElementById('printReceiptArea');
+  enterPrintMode();
+  area.innerHTML = pages.map((cv, i) => '<img src="' + cv.toDataURL('image/png') + '" style="width:100%;display:block;' + (i < pages.length - 1 ? 'page-break-after:always;break-after:page;' : '') + '">').join('');
+  window.addEventListener('afterprint', function _apAfter(){ exitPrintMode(); window.removeEventListener('afterprint', _apAfter); }, { once: true });
+  const imgs = area.querySelectorAll('img'); let loaded = 0; const total = imgs.length;
+  if(!total){ exitPrintMode(); return; }
+  const done = () => { if(++loaded >= total) triggerPrint(); };
+  imgs.forEach(im => { if(im.complete) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); } });
+}
+async function shareAllProducts(){
+  if(!productsData.length){ alert('No products to share yet.'); return; }
+  const pages = _apBuildPages();
+  if(!pages.length) return;
+  const files = [];
+  for(let i = 0; i < pages.length; i++){
+    const blob = await new Promise(r => pages[i].toBlob(r, 'image/png'));
+    if(blob) files.push(new File([blob], 'All-Products-' + (i + 1) + '.png', { type: 'image/png' }));
+  }
+  if(navigator.canShare && files.length && navigator.canShare({ files })){
+    try{ await navigator.share({ files, title: 'All Products', text: 'All Products' }); }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  } else if(navigator.share && files.length){
+    try{ await navigator.share({ files: [files[0]], title: 'All Products' }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+  } else {
+    const u = pages[0].toDataURL('image/png'); const w = window.open('', '_blank'); if(w){ w.document.write('<img src="' + u + '" style="width:100%">'); w.document.close(); }
+  }
 }
 
 /* =====================================================================
@@ -35802,9 +35878,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#332'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#333'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "👥 Customers screen: see your Total Outstanding (money to receive from all customers) right at the top, and more customer rows fit on screen. The bulk 'Remind All' button was removed.";
+  const UPDATE_NOTE = "📦 Products: new 'Print All' (clean A4 catalogue, 2/3/4 columns, grouped A–Z) and 'Share All' (sends as an image — opens instantly on WhatsApp). New 'Make Variants' tool: tick several products and merge them into one product with variants — no price, stock or history is lost.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39429,6 +39505,22 @@ html body #screen-parties .custTotalCard .ctcSub{font-size:10.5px; font-weight:6
 html body #screen-parties .custTotalCard .ctcAmt{font-size:19px; font-weight:900; letter-spacing:.3px; white-space:nowrap; color:#ffe08a; text-shadow:0 1px 2px rgba(0,0,0,.2);}
 html body #screen-parties .partyToolbar{margin-bottom:8px;}
 html body #screen-parties .csvImportBar{margin-bottom:8px;}
+/* AIO#333: Products — Print All / Share All + Make-Variants (merge) ٹول */
+html body #screen-products .prodToolsBar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+html body #screen-products .prodToolsBar .ptBtn{flex:1 1 auto;min-width:0;padding:11px 8px;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;border:1.5px solid}
+html body #screen-products .prodToolsBar .ptPrint{background:#eef6ff;color:#0b4a8a;border-color:#bfdbfe}
+html body #screen-products .prodToolsBar .ptShare{background:#ecfeff;color:#0e7490;border-color:#a5f3fc}
+html body #screen-products .prodToolsBar .ptMerge{background:#ecfdf3;color:#065f46;border-color:#a7f3d0}
+html body #screen-products .prodToolsBar .ptCols{flex:0 0 auto;padding:9px 6px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font-weight:700;font-size:12.5px;color:#334155}
+html body #screen-products .pmChk{display:none}
+html body.prodMergeMode #screen-products .pmChk{display:inline-block;width:20px;height:20px;flex:0 0 auto;margin:0 2px 0 0;accent-color:#047857}
+html body.prodMergeMode #screen-products .productHead.pmSel{box-shadow:0 0 0 2px #047857 inset;border-radius:12px;background:#ecfdf3}
+html body #screen-products .prodMergeBar{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:10px 13px;border-radius:13px;background:linear-gradient(135deg,#065f46,#0e7a2c);color:#fff;box-shadow:0 5px 15px rgba(4,120,87,.28)}
+html body #screen-products .prodMergeBar #prodMergeCount{font-weight:800;font-size:13px;white-space:nowrap}
+html body #screen-products .prodMergeBar .pmbBtns{display:flex;gap:7px}
+html body #screen-products .prodMergeBar .pmbGo{background:#ffe08a;color:#3a2e00;border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
+html body #screen-products .prodMergeBar .pmbGo:disabled{opacity:.5;cursor:not-allowed}
+html body #screen-products .prodMergeBar .pmbCancel{background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12.5px;cursor:pointer}
 </style>
 <style id="aioFlat272">
 /* AIO2911SU271 (مالک کا حکم — «پوری ایپ میں کیپسول اسٹائل کہیں نہیں، ایک ایک لائن چیک»): ابھرا ہوا / رنگین کیپسول انداز (inset سایہ، موٹا نچلا کنارہ، رنگین ڈھلوان) ہر جگہ ختم —
