@@ -2244,6 +2244,11 @@ export class McsStats {
         const paid0 = d0.want && d0.want.paid; d0.want = { pkg: b.pkg, at: now, amt: Math.max(0, Math.min(1e7, parseInt(b.amt, 10) || 0)) }; if (paid0) d0.want.paid = paid0;   /* MA#192: «پیسے بھیج دیے» کے بعد پیکج بدلے تو اطلاع ضائع نہیں */   /* SM2411TU317: گاہک کو دکھائی گئی رقم */ this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(d0), b.id);
         return Response.json({ ok: true, pay: McsStats.PAY[d0.app] || null });
       }
+      if (b.op === "remseen") {   /* 🔔 SM#427: گاہک کی ایپ نے پیکج کی یاد دہانی دکھا دی */
+        const a = get(b.id); if (!a || a.dev !== b.dev || a.dead) return Response.json({ ok: false, reason: "none" });
+        if (a.rem && a.rem.at === b.at && !a.rem.seen) { a.rem.seen = now; delete a.dev; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.id); }
+        return Response.json({ ok: true });
+      }
       /* 💰 MA#192 (مالک کا حکم، 24 دسمبر 2026): درخواست کی حالت (wantst) اور «میں نے پیسے بھیج دیے» (paid — اختیاری: نام + آخری 4 ہندسے؛ سلپ نہیں مانگی جاتی، اصل تصدیق مالک کا اپنا اکاؤنٹ) */
       if (b.op === "wantst" || b.op === "paid") {
         const a = get(b.id); if (!a || a.dev !== b.dev || a.dead) return Response.json({ ok: false, reason: "none" });
@@ -2264,7 +2269,7 @@ export class McsStats {
           if (rr) { let dd = {}; try { dd = JSON.parse(rr.data || "{}"); } catch (er) {} dd.jn = b.jn; dd.jnAt = now; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(dd), b.id); }
         }
         const iv = this.sql.exec("SELECT data FROM aioinv WHERE id = ?", b.id).toArray()[0];
-        return Response.json(Object.assign({ ok: true, name: a.name, inv: iv ? JSON.parse(iv.data) : null }, a.app === "FM" ? { id: b.id } : {}));
+        return Response.json(Object.assign({ ok: true, name: a.name, inv: iv ? JSON.parse(iv.data) : null }, a.app === "FM" ? { id: b.id } : {}, a.rem && !a.rem.seen && now - a.rem.at < 7 * 864e5 ? { rem: { at: a.rem.at } } : {}));
       }
       if (b.op === "look" || b.op === "invite") {
         const fk = "aiol:" + b.by, fr = this.sql.exec("SELECT n, ts FROM mcsfail WHERE k = ?", fk).toArray()[0];
@@ -3523,7 +3528,7 @@ export class McsStats {
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null;
           if (a.app === "MD" && a.joined) continue;   /* MD#276: جڑا موبائل — صرف مین ID کی تفصیل میں */
           if (!e && aioIsStaff(a, now)) continue;   /* AIO2011FR230: ملازم کی ID فہرست میں نہیں */
-          out.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", made: a.at || r.ts || 0, upd: a.upd || r.ts || 0, replacedBy: a.replacedBy || "", want: a.want || null, mv: a.mv ? { at: a.mv.at, name: a.mv.name || "", c: a.mv.c || "", idok: a.mv.idok ? 1 : 0 } : null, movedAt: a.movedAt || 0, bk: bkPub(a), px: !e && a.px && a.px.exp > now ? a.px : null, disc: a.disc || null, exp0: a.exp0 || 0, shops: (a.shops || []).slice(0, 6), ent: e ? { due: e.due || null, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, life: !!e.life, exp: e.exp || 0, pkg: e.pkgName || "", leftDays: e.leftDays === undefined ? null : e.leftDays, devices: e.devices || 1,
+          out.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", made: a.at || r.ts || 0, upd: a.upd || r.ts || 0, replacedBy: a.replacedBy || "", want: a.want || null, rem: a.rem || null, mv: a.mv ? { at: a.mv.at, name: a.mv.name || "", c: a.mv.c || "", idok: a.mv.idok ? 1 : 0 } : null, movedAt: a.movedAt || 0, bk: bkPub(a), px: !e && a.px && a.px.exp > now ? a.px : null, disc: a.disc || null, exp0: a.exp0 || 0, shops: (a.shops || []).slice(0, 6), ent: e ? { due: e.due || null, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, life: !!e.life, exp: e.exp || 0, pkg: e.pkgName || "", leftDays: e.leftDays === undefined ? null : e.leftDays, devices: e.devices || 1,
             /* SM2211SU301 (مالک کا حکم): ہر ID کی رقم اور شروع کی تاریخ — ہیلپ ڈیسک میں «کتنے کا پیکج، کتنے دن گزرے / باقی» اور کل وصولی */
             paid: (e.hist || []).reduce((s, h) => s + (parseFloat(String(h.price || "").replace(/,/g, "")) || 0), 0), lastAt: ((e.hist || [])[(e.hist || []).length - 1] || {}).at || e.at || 0, lastPrice: ((e.hist || [])[(e.hist || []).length - 1] || {}).price || "" } : null, staff: (stf[r.id] || []).sort((p, q) => p.at - q.at) });
         }
@@ -3562,6 +3567,14 @@ export class McsStats {
         try { this.finLog("aiomove", { aio: b.aio }); } catch (er) {}
         return Response.json({ ok: true });
       }
+      if (b.op === "aioremind") {   /* 🔔 SM#427 (عبدالحفیظ صاحب کا حکم، 2 جنوری 2027): «نئے پیکج کی یاد دہانی» — گاہک کی ایپ اگلی جانچ (/entclaim kind a) پر پیکجوں والا پوسٹر کھولے؛ پیکج / دن / رقم کو کچھ نہیں۔ ابھی صرف سبزی منڈی */
+        const ar = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
+        let a = {}; try { a = JSON.parse(ar.data || "{}"); } catch (er) {}
+        if (b.app !== "SM" || a.app !== "SM") return Response.json({ ok: false, reason: "wrong_app" });
+        if (a.dead) return Response.json({ ok: false, reason: "no_aio" });
+        a.rem = { at: now, n: ((a.rem && a.rem.n) || 0) + 1 }; this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); try { this.finLog("aioremind", { aio: b.aio }); } catch (er) {}
+        return Response.json({ ok: true, rem: a.rem });
+      }
       if (b.op === "aiowantdel") {   /* HD2611TH192 (مالک کا حکم): پیکج کی درخواست صاف — صرف want ہٹتا ہے؛ ID، پیکج، ٹرائل، فون کی پہچان کو کچھ نہیں */
         const ar = this.sql.exec("SELECT dev, data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
         let a = {}; try { a = JSON.parse(ar.data || "{}"); } catch (er) {}
@@ -3587,7 +3600,7 @@ export class McsStats {
         if ((b.app === "SM" || b.app === "MD" || b.app === "FM" || b.app === "MA" || b.app === "FF" || b.app === "DG" || b.app === "DK" || a.app === "SM" || a.app === "MD" || a.app === "FM" || a.app === "MA" || a.app === "FF" || a.app === "DG" || a.app === "DK") && a.app !== b.app) return Response.json({ ok: false, reason: "wrong_app" });   /* MD2311MO028: پکی روک */
         const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + b.aio).toArray()[0];
         let e = kr ? this.entGet(kr.id) : null;
-        const who = { aio: b.aio, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", app: a.app || "", want: a.want || null, disc: a.disc || null, exp0: a.exp0 || 0, made: a.at || ar.ts || 0, dev: ar.dev || "", replacedBy: a.replacedBy || "", replacedAt: a.replacedAt || 0, shops: Array.isArray(a.shops) ? a.shops : [], bk: bkPub(a) };
+        const who = { aio: b.aio, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", app: a.app || "", want: a.want || null, rem: a.rem || null, disc: a.disc || null, exp0: a.exp0 || 0, made: a.at || ar.ts || 0, dev: ar.dev || "", replacedBy: a.replacedBy || "", replacedAt: a.replacedAt || 0, shops: Array.isArray(a.shops) ? a.shops : [], bk: bkPub(a) };
         const full = (x) => x ? Object.assign(this.entOut(x), { due: x.due || null, pkgId: x.pkgId || "", pkgName: x.pkgName || "", hist: x.hist || [], at: x.at || 0, claims: (x.claims || []).length, leftDays: x.leftDays === undefined ? null : x.leftDays, replacedBy: x.replacedBy || "" }) : null;
         /* AIO1811WE226: اسی موبائل یا Gmail کی دوسری IDs (پرانا / نیا فون) — مالک دیکھ کر دن جوڑے */
         const others = () => { const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10), bm = m10(a.mobile), bg = String(a.gmail || "").toLowerCase(), out = [];
@@ -4987,6 +5000,7 @@ async function handleAgent(request, env, path) {
     }   /* SM2411TU305 */
     if (op === "disc") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev }); }   /* HD0212WE276: اسی ID کی رعایتی قیمتیں (فون اپنی ID + dev سے) */
     if (op === "want") { if (dev.length < 6) return reply({ ok: false, reason: "none" }); const pkg = S(b.pkg, 40).replace(/[^a-z0-9-]/g, ""); if (!pkg) return reply({ ok: false, reason: "no_pkg" }); return fwd("/aio_id", { op, id, dev, pkg, amt: parseInt(b.amt, 10) || 0 }); }   /* MD2311MO031 · SM2411TU317: رقم بھی */
+    if (op === "remseen") { if (dev.length < 6 || !/^SM\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, at: parseInt(b.at, 10) || 0 }); }   /* 🔔 SM#427 */
     if (op === "wantst" || op === "paid") { if (dev.length < 6 || !/^(M[AD]|SM|FM)\d{5}$/.test(id)) return reply({ ok: false, reason: "none" }); return fwd("/aio_id", { op, id, dev, due: !!b.due, nm: S(b.nm, 40), t4: String(b.t4 || "").replace(/\D/g, "").slice(-4) }); }   /* 💰 MA#192 */
     if (op === "del" && dev.length >= 6 && /^AIO\d{5}$/.test(id)) {   /* 🗑️ AIO#325: ID کے ساتھ محفوظ نقلیں بھی؛ پہلے پہچان، پھر نقلیں، پھر ID */
       const me = await (await fwd("/aio_id", { op: "me", id, dev })).json(); if (!me || !me.ok) return reply({ ok: false, reason: "none" });
@@ -5175,7 +5189,7 @@ async function handleEnt(request, env, path) {
   }
   if (path === "/entclaim" || path === "/entstatus") {
     const dev = String(b.dev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64); if (dev.length < 6) return reply({ error: "bad_dev" }, 400);
-    let key = "";
+    let key = "", rem = null;
     if (path === "/entstatus") key = String(b.key || "").slice(0, 120);
     else if (b.kind === "g") { const em = await verifyGoogleIdToken(b.idToken); if (!em) return reply({ ok: false, reason: "google_failed" }); key = "g:" + em; }
     else if (b.kind === "p") { const ph = entPhone(b.phone); if (!ph) return reply({ ok: false, reason: "bad_phone" }); key = "p:" + ph; }
@@ -5192,12 +5206,13 @@ async function handleEnt(request, env, path) {
       if (!idAppOk(aio, app)) return reply({ ok: false, reason: "wrong_app" });
       const adev = String(b.adev || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);   /* AIO ID بنانے والے فون کی اپنی چابی (ایپ میں محفوظ) */
       const chk = adev.length >= 6 ? await (await fwd("/aio_id", { op: "me", id: aio, dev: adev })).json() : null; if (!chk || !chk.ok) return reply({ ok: false, reason: chk && chk.reason === "moved" ? "moved" : "none" });
+      rem = chk.rem || null;   /* 🔔 SM#427: پرانے کوڈ والے (سرور پر پیکج نہیں) کو بھی پہنچے */
       key = "a:" + (app === "FM" && /^FM\d{5}$/.test(chk.id || "") ? chk.id : aio);   /* FM#690: دکان کا ہر مالک فون اصل ID کے پیکج پر */
     }
     if (!/^[gpca]:/.test(key)) return reply({ error: "bad_key" }, 400);
     const pin = b.kind === "p" ? String(b.pin || "").replace(/[^0-9]/g, "").slice(0, 8) : "";
     const r = await fwd("/ent_claim", { app, key, dev, bind: path === "/entclaim", px: b.kind === "a" ? Math.max(0, Math.min(1e14, parseInt(b.px, 10) || 0)) : 0, pin, biz: String(b.biz || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60) });
-    const out = await r.json(); out.key = key;
+    const out = await r.json(); out.key = key; if (rem) out.rem = rem;
     if (b.kind === "c" && path === "/entclaim") { if (out.ok) await fwd("/ent_codefail", { dev, act: "clear" }); else if (out.reason === "none" || out.reason === "used") await fwd("/ent_codefail", { dev, act: "fail" }); }
     return reply(out);
   }
@@ -5232,7 +5247,7 @@ async function handleEnt(request, env, path) {
       const id = String(b.aio || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); if (!idAppOk(id, app)) return reply({ ok: false, reason: "wrong_app" });
       return fwd("/appbk", { op, app, id, c: String(b.c || "").replace(/\D/g, "").slice(0, 4) });
     }
-    if (op === "aiolook" || op === "aiogrant" || op === "aioadd" || op === "aiopx" || op === "aiodel" || op === "aiodue" || op === "aiowantdel" || op === "aiomove" || op === "aiomovedel") {   /* MD#227: aiomove = نئے فون کی منظوری */   /* HD2611TH192: aiowantdel = درخواست صاف · SM2411TU318: aiodue = باقی رقم وصول · AIO1811WE224: AIO ID پر سیدھا پیکج (صرف ایڈمن)؛ AIO1811WE226: aioadd = دن جوڑیں */
+    if (op === "aiolook" || op === "aiogrant" || op === "aioadd" || op === "aiopx" || op === "aiodel" || op === "aiodue" || op === "aiowantdel" || op === "aioremind" || op === "aiomove" || op === "aiomovedel") {   /* MD#227: aiomove = نئے فون کی منظوری */   /* HD2611TH192: aiowantdel = درخواست صاف · SM2411TU318: aiodue = باقی رقم وصول · AIO1811WE224: AIO ID پر سیدھا پیکج (صرف ایڈمن)؛ AIO1811WE226: aioadd = دن جوڑیں */
       const aio = String(b.aio || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG|DK)\d{5}$/.test(aio)) return reply({ ok: false, reason: "bad_id" });
       if (!idAppOk(aio, app)) return reply({ ok: false, reason: "wrong_app" });
