@@ -3389,7 +3389,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#331</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#332</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3600,7 +3600,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#331</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#332</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -4407,29 +4407,10 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
         <button class="csvImportBtn" id="partyImportBtn" onclick="document.getElementById('partyCsvInput').click()">📥 Import <span id="partyImportBtnLabel">Customers</span></button>
         <input type="file" id="partyCsvInput" accept=".csv,.xlsx,.xls,text/csv" style="display:none;" onchange="handlePartyCsvFileSelect(event)">
       </div>
-      <button id="bulkReminderBtn" class="admin-only" style="display:none; width:100%; padding:11px; margin-bottom:14px; background:#fff7ed; color:#c2410c; border:1.5px dashed #fdba74; border-radius:10px; font-weight:700; cursor:pointer;" onclick="openBulkReminderCenter()">📢 Remind All (Outstanding Balances)</button>
+      <!-- AIO#332: «Remind All» بٹن ختم — اس کی جگہ اوپر کل بقایا کی خوبصورت پٹی -->
+      <div id="partyTotalBar" class="admin-only" style="display:none;"></div>
 
       <div class="partyList" id="partyListWrap"></div>
-    </div>
-
-    <!-- BULK REMINDER CENTER (تمام واجب الوصول کسٹمرز ایک جگہ — ایک ایک کر کے تیزی سے ریمائنڈر بھیجیں) -->
-    <div class="modalOverlay" id="bulkReminderModal" onclick="if(event.target===this) this.classList.remove('show')">
-      <div class="profileBox" style="width:460px;">
-        <div class="profileHead">
-          <div class="pAvatarLg">📢</div>
-          <div class="pInfo">
-            <div class="pName">Bulk Reminder Center</div>
-            <div class="pMeta" id="bulkReminderMeta">—</div>
-          </div>
-          <span class="closeBtn" onclick="document.getElementById('bulkReminderModal').classList.remove('show')">✖</span>
-        </div>
-        <div class="profileBody">
-          <div style="background:#eef2ff; color:var(--primary-dark); padding:10px 12px; border-radius:8px; font-size:12px; margin-bottom:14px;">
-            No app can truly "blast" WhatsApp/SMS/Gmail to everyone in one tap — each service only allows sending to one person at a time. This screen lets you go through the list quickly, one tap per customer.
-          </div>
-          <div id="bulkReminderList"></div>
-        </div>
-      </div>
     </div>
 
     <!-- NEW CUSTOMER/SUPPLIER MODAL -->
@@ -20107,32 +20088,6 @@ function recordPaymentEntry(entry){
 let currentPartyTab = 'customers'; // 'customers' | 'suppliers'
 
 // ---------- Tabs ----------
-// ---------- Bulk Reminder Center — تمام واجب الوصول کسٹمرز ایک جگہ (رقم کے حساب سے ترتیب) ----------
-function openBulkReminderCenter(){
-  const owingCustomers = customersData.filter(c => c.total_receivable > 0)
-    .sort((a,b) => b.total_receivable - a.total_receivable);
-
-  const totalOwed = owingCustomers.reduce((s,c) => s + c.total_receivable, 0);
-  document.getElementById('bulkReminderMeta').textContent = `${owingCustomers.length} customer(s) • Rs. ${totalOwed.toLocaleString()} total outstanding`;
-
-  const wrap = document.getElementById('bulkReminderList');
-  if(owingCustomers.length === 0){
-    wrap.innerHTML = `<div class="profileEmpty">No customers have an outstanding balance right now 🎉</div>`;
-  } else {
-    wrap.innerHTML = owingCustomers.map(c => `
-      <div class="profileListRow" style="flex-direction:column; align-items:stretch; gap:8px; cursor:default;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div><div class="plMain">${c.name}</div><div class="plMeta">${c.phone || 'No phone saved'}</div></div>
-          <div class="plAmount" style="color:var(--danger);">Rs. ${c.total_receivable.toLocaleString()}</div>
-        </div>
-        <button class="btnReceiveShipment" style="width:100%;" onclick="document.getElementById('bulkReminderModal').classList.remove('show'); openCustomerReminderModal(${c.customer_id});">📢 Prepare Reminder</button>
-      </div>
-    `).join('');
-  }
-
-  document.getElementById('bulkReminderModal').classList.add('show');
-}
-
 // ---------- Customers/Suppliers اب الگ الگ صفحات ہیں — یہ فنکشن نیویگیشن کے وقت صحیح موڈ سیٹ کرتا ہے (goTo کے ذریعے کال ہوتا ہے) ----------
 function enterPartyPage(tab){
   currentPartyTab = tab;
@@ -20141,8 +20096,8 @@ function enterPartyPage(tab){
   if(partyImportBtnLabel) partyImportBtnLabel.textContent = tab === 'customers' ? 'Customers' : 'Suppliers';
   document.getElementById('partySearchInput').placeholder = tab === 'customers' ? '🔍 Search customers by name or phone...' : '🔍 Search suppliers by name or phone...';
   document.getElementById('partySearchInput').value = '';
-  document.getElementById('bulkReminderBtn').style.display = tab === 'customers' ? 'block' : 'none';
   { const rb = document.getElementById('recoveryOpenBtn'); if(rb) rb.style.display = tab === 'customers' ? 'block' : 'none'; }   /* AIO1811WE222: Recovery بٹن */
+  { const tb = document.getElementById('partyTotalBar'); if(tb) tb.style.display = tab === 'customers' ? 'block' : 'none'; }   /* AIO#332: کل بقایا پٹی صرف کسٹمر ٹیب پر */
   renderPartyList();
 }
 
@@ -20214,8 +20169,24 @@ function partyCapsuleRow(p, idx, kind){
 
 function renderPartyList(query = ''){
   const wrap = document.getElementById('partyListWrap');
+  const tb = document.getElementById('partyTotalBar');
 
   if(currentPartyTab === 'customers'){
+    // ---------- AIO#332: کل بقایا — سب گاہکوں کی طرف واجب الوصول کا مجموعہ، اوپر خوبصورت پٹی میں ----------
+    if(tb){
+      let totOwe = 0, nOwe = 0;
+      customersData.forEach(c => { const r = Number(c.total_receivable) || 0; if(r > 0.004){ totOwe += r; nOwe++; } });
+      tb.style.display = 'block';
+      tb.innerHTML = `
+        <div class="custTotalCard">
+          <div class="ctcIcon">📥</div>
+          <div class="ctcMid">
+            <div class="ctcLabel">Total Outstanding — to receive</div>
+            <div class="ctcSub">${nOwe} customer${nOwe === 1 ? '' : 's'} with balance</div>
+          </div>
+          <div class="ctcAmt">Rs. ${moneyRound(totOwe).toLocaleString()}</div>
+        </div>`;
+    }
     const filtered = customersData.filter(c => partyMatchesQuery(c, query));
     if(filtered.length === 0){
       wrap.innerHTML = `<div class="placeholder">No customer found</div>`;
@@ -20223,6 +20194,7 @@ function renderPartyList(query = ''){
     }
     wrap.innerHTML = filtered.map((c, idx) => partyCapsuleRow(c, idx, 'customers')).join('');
   } else {
+    if(tb) tb.style.display = 'none';
     const filtered = suppliersData.filter(s => partyMatchesQuery(s, query));
     if(filtered.length === 0){
       wrap.innerHTML = `<div class="placeholder">No supplier found</div>`;
@@ -35715,9 +35687,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#331'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#332'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "🛰️ Stronger offline & updates: a new version now always loads fresh (no stale cached copy), so every device stays up to date and opens reliably even on weak internet.";
+  const UPDATE_NOTE = "👥 Customers screen: see your Total Outstanding (money to receive from all customers) right at the top, and more customer rows fit on screen. The bulk 'Remind All' button was removed.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -39333,8 +39305,15 @@ html body #cartModeRetail::before, html body #cartModeWholesale::before{content:
 /* Categories: Rename / Uncategorize — ہلکا سبز (Delete ہلکا سرخ) */
 html body .screen .categoryActionBtn{background:#eef6ec !important; color:#0b5a22 !important; border:1px solid #cfe3cf !important; border-radius:11px !important;}
 html body .screen .categoryActionBtn.delete{background:#fff5f5 !important; color:#b91c1c !important; border-color:#fecaca !important;}
-/* Customers: «Remind All» نارنجی کی جگہ ہوم والا ہلکا سنہری */
-html body #bulkReminderBtn{background:#fffaeb !important; color:#7a5a00 !important; border:1.5px dashed var(--aioGold,#d9ad35) !important; border-radius:14px !important;}
+/* AIO#332: Customers — کل بقایا کی خوبصورت پٹی + تھوڑی تنگ جگہ تاکہ گاہکوں کا ریکارڈ زیادہ دکھے */
+html body #screen-parties .custTotalCard{display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 13px; border-radius:14px; background:linear-gradient(135deg,#065f46,#047857 55%,#0e7a2c); color:#fff; box-shadow:0 5px 15px rgba(4,120,87,.26);}
+html body #screen-parties .custTotalCard .ctcIcon{font-size:20px; width:40px; height:40px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.16); border-radius:11px;}
+html body #screen-parties .custTotalCard .ctcMid{flex:1; min-width:0;}
+html body #screen-parties .custTotalCard .ctcLabel{font-size:12px; font-weight:800; opacity:.95; letter-spacing:.2px;}
+html body #screen-parties .custTotalCard .ctcSub{font-size:10.5px; font-weight:600; opacity:.82; margin-top:1px;}
+html body #screen-parties .custTotalCard .ctcAmt{font-size:19px; font-weight:900; letter-spacing:.3px; white-space:nowrap; color:#ffe08a; text-shadow:0 1px 2px rgba(0,0,0,.2);}
+html body #screen-parties .partyToolbar{margin-bottom:8px;}
+html body #screen-parties .csvImportBar{margin-bottom:8px;}
 </style>
 <style id="aioFlat272">
 /* AIO2911SU271 (مالک کا حکم — «پوری ایپ میں کیپسول اسٹائل کہیں نہیں، ایک ایک لائن چیک»): ابھرا ہوا / رنگین کیپسول انداز (inset سایہ، موٹا نچلا کنارہ، رنگین ڈھلوان) ہر جگہ ختم —
@@ -40272,7 +40251,7 @@ window.pbtAskAgain = window.pbtAskAgain || function(msg, ok, en){   /* «آج ک
    'printPoFastText', 'printPoPreview', 'sharePoWhatsapp', 'sharePoUniversal', 'drPrintDay', 'drShareDay', 'drCustPrint', 'drCustShare', 'drReportPrint'].forEach(function(n){ wrap(n, shareGate); });
   /* ---- 🔒 مکمل بند (صرف مفت پلان میں) ---- */
   function lockGate(msg){ return function(){ if(!free()) return true; lock(msg); return false; }; }
-  ['openCustomerReminderModal', 'sendCustomerReminderWhatsapp', 'openBulkReminderCenter', 'openPoReminderModal', 'sendPoReminderWhatsapp', 'drOpenReminder', 'drSendReminder'].forEach(function(n){ wrap(n, lockGate('Khata payment reminders are a full feature.')); });
+  ['openCustomerReminderModal', 'sendCustomerReminderWhatsapp', 'openPoReminderModal', 'sendPoReminderWhatsapp', 'drOpenReminder', 'drSendReminder'].forEach(function(n){ wrap(n, lockGate('Khata payment reminders are a full feature.')); });
   ['shareReportPdf', 'sharePoPdf', 'downloadScanAsCsv'].forEach(function(n){ wrap(n, lockGate('Excel / PDF export of reports is a full feature.')); });
   ['enableMultiDevice'].forEach(function(n){ wrap(n, lockGate('Linked phones, staff and multi-device sync are a full feature.')); });
   wrap('mdInvOpen', function(userId){ if(!free() || userId) return true; lock('Adding a staff / linked phone is a full feature.'); return false; });
