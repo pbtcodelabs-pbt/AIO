@@ -3,7 +3,7 @@
 // ہر نئی فائل نمبر کے ساتھ CACHE_NAME بھی بدل دیں (نیچے v43 کو v44 وغیرہ کر دیں)
 // تاکہ صارف کے فون پر پرانا ورژن کیش سے نہ چپکا رہے۔
 // ======================================================================
-const CACHE_NAME = 'AIO#330';
+const CACHE_NAME = 'AIO#331';
 /* 🌐 0312TH (مالک کا حکم — نئے پتے پر «This site can't be reached / ERR_FAILED»): Cloudflare Pages پر index.html → «/» موڑ (308)؛
    موڑا ہوا جواب صفحہ کھولنے (navigate) میں کروم رد کر دیتا ہے۔ یہاں ہر navigate جواب صاف (موڑ کے بغیر) اور خالی ہو تو سیدھا نیٹ — کبھی ERR_FAILED نہیں۔ */
 try { (function () { const o = FetchEvent.prototype.respondWith; if (o.__pbtNav) return;
@@ -29,12 +29,16 @@ const CORE_ASSETS = [
 const NET_TIMEOUT_MS = 3500;
 
 // ---------- انسٹال: بنیادی فائلیں الگ الگ کیش کریں (ایک ناکام ہو تو باقی متاثر نہ ہوں) ----------
+// 🛰️ AIO#331 (فروٹ منڈی کا آزمودہ فکس FM21SEPMO06): precache میں ہر فائل { cache:'reload' } سے منگوائیں —
+// ورنہ براؤزر کی اپنی HTTP کیش (Cloudflare Pages کے Cache-Control کی بنا پر) پرانی index.html کو «تازہ» سمجھ کر
+// وہی دے دیتی، SW اپڈیٹ تو ہو جاتا مگر نیا ورژن نہ دکھتا۔ reload سے ہمیشہ سرور سے اصل تازہ فائل آتی ہے۔
+// (یہ صرف انسٹال پر چلتا ہے — ہر ریلیز میں ایک بار؛ ہر ایپ کھلنے پر دوبارہ ڈاؤن لوڈ نہیں، وہ موبائل ڈیٹا بچاتا ہے)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => Promise.all(
         CORE_ASSETS.map((url) =>
-          cache.add(url).catch((err) => console.warn('Precache failed for', url, err))
+          cache.add(new Request(url, { cache: 'reload' })).catch((err) => console.warn('Precache failed for', url, err))
         )
       ))
       .then(() => self.skipWaiting())
