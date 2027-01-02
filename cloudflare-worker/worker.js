@@ -2176,6 +2176,8 @@ export class McsStats {
         if (bapp === "MA") { d.district = String(b.district || (prev && prev.district) || "").slice(0, 60); if (prev) for (const k in prev) if (!(k in d) && k !== "dev") d[k] = prev[k]; }   /* MA2611TH166: ضلع + باقی خانے (want وغیرہ) ویسے */
         if (bapp === "SM" && (b.district || (prev && prev.district))) d.district = String(b.district || prev.district).slice(0, 60);   /* SM#384 (مالک کا حکم): سبزی منڈی کے سائن اپ کا ضلع بھی */
         if (bapp === "AIO" && prev) for (const k of ["bk", "bkr", "bkg", "bkd", "mv", "oldDevs", "movedAt"]) if (prev[k] !== undefined) d[k] = prev[k];   /* 🛟 AIO#325: دوبارہ انسٹال پر محفوظ نقل کا نشان نہ مٹے */
+        /* 📍 HD#601 (عبدالحفیظ صاحب کا حکم، 2 جنوری 2027): ہر ایپ کے گاہک کا شہر / ضلع؛ ہیلپ ڈیسک سے لکھا شہر (cityBy) ایپ کی تازگی سے نہیں بدلتا */
+        { const ds = String(b.district || (prev && prev.district) || "").slice(0, 60); if (ds) d.district = ds; const own = prev && prev.cityBy, ct = String((own ? prev.city : b.city || (prev && prev.city)) || "").slice(0, 60); if (ct) d.city = ct; if (own) d.cityBy = own; }
         if (prev && prev.dead) { d.dead = true; d.deadAt = prev.deadAt || now; }   /* AIO2011FR227: ہٹائی ہوئی ID اسی فون پر وہی رہے — نئی ID / نیا ٹرائل نہیں */
         this.sql.exec("INSERT INTO aioid (id, dev, data, ts) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET dev = excluded.dev, data = excluded.data, ts = excluded.ts", id, b.dev, JSON.stringify(d), now);
         if (isNew && bm && bg) for (const r of rows) {
@@ -3427,7 +3429,7 @@ export class McsStats {
         for (const s of rows) { const sid = String(s.sid || "").replace(/[^A-Z0-9]/gi, "").toUpperCase(); if (!/^MCS\d+$/.test(sid)) continue;
           const u = userOf(s.mob), g = regOf(s.mob);
           const live = this.sql.exec("SELECT MAX(COALESCE(until, 0)) AS u, COUNT(*) AS n FROM prof WHERE rec LIKE ?", "p" + String(s.mob).slice(2) + "_%").toArray()[0] || {};
-          out.push({ sid, mob: s.mob, name: u.name || this.finCfg("sidname_" + s.mob, "") || "", biz: (g && g.reg && g.reg.biz) || "", city: (g && g.reg && (g.reg.city || g.reg.dist)) || u.district || "", dist: (g && g.reg && g.reg.dist) || u.district || "", hasImg: !!(g && g.img), until: live.u || 0, nBiz: live.n || 0, at: Math.max(u.ts || 0, s.ts || 0) || (g && g.ts) || 0, act: Math.max(u.ts || 0, s.ts || 0, (g && g.ts) || 0) }); }   /* at = اصل سائن اپ کا وقت؛ خلاصہ (mcsreg.ts) ہر بار نیا ہوتا ہے، اس سے ہیلپ ڈیسک میں بھیجا ہوا خوش آمدید «نہیں بھیجا» بن جاتا تھا */
+          out.push({ sid, mob: s.mob, name: u.name || this.finCfg("sidname_" + s.mob, "") || "", biz: (g && g.reg && g.reg.biz) || "", city: (g && g.reg && g.reg.city) || u.locality || (g && g.reg && g.reg.dist) || u.district || "", dist: (g && g.reg && g.reg.dist) || u.district || "", hasImg: !!(g && g.img), until: live.u || 0, nBiz: live.n || 0, at: Math.max(u.ts || 0, s.ts || 0) || (g && g.ts) || 0, act: Math.max(u.ts || 0, s.ts || 0, (g && g.ts) || 0) }); }   /* at = اصل سائن اپ کا وقت؛ خلاصہ (mcsreg.ts) ہر بار نیا ہوتا ہے، اس سے ہیلپ ڈیسک میں بھیجا ہوا خوش آمدید «نہیں بھیجا» بن جاتا تھا */
         out.sort((p, q) => q.act - p.act);
         /* MCS1811WE541: ٹیسٹ موڈ کے اکاؤنٹ (🧪) سب سے اوپر — الگ خانے سے */
         const tests = []; try { this.sql.exec("CREATE TABLE IF NOT EXISTS mcstest (k TEXT PRIMARY KEY, ttk TEXT, sid TEXT, data TEXT, until INTEGER, ts INTEGER)");
@@ -3528,12 +3530,19 @@ export class McsStats {
           const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + r.id).toArray()[0], e = kr ? this.entGet(kr.id) : null;
           if (a.app === "MD" && a.joined) continue;   /* MD#276: جڑا موبائل — صرف مین ID کی تفصیل میں */
           if (!e && aioIsStaff(a, now)) continue;   /* AIO2011FR230: ملازم کی ID فہرست میں نہیں */
-          out.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", made: a.at || r.ts || 0, upd: a.upd || r.ts || 0, replacedBy: a.replacedBy || "", want: a.want || null, rem: a.rem || null, mv: a.mv ? { at: a.mv.at, name: a.mv.name || "", c: a.mv.c || "", idok: a.mv.idok ? 1 : 0 } : null, movedAt: a.movedAt || 0, bk: bkPub(a), px: !e && a.px && a.px.exp > now ? a.px : null, disc: a.disc || null, exp0: a.exp0 || 0, shops: (a.shops || []).slice(0, 6), ent: e ? { due: e.due || null, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, life: !!e.life, exp: e.exp || 0, pkg: e.pkgName || "", leftDays: e.leftDays === undefined ? null : e.leftDays, devices: e.devices || 1,
+          out.push({ aio: r.id, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", city: a.city || "", made: a.at || r.ts || 0, upd: a.upd || r.ts || 0, replacedBy: a.replacedBy || "", want: a.want || null, rem: a.rem || null, mv: a.mv ? { at: a.mv.at, name: a.mv.name || "", c: a.mv.c || "", idok: a.mv.idok ? 1 : 0 } : null, movedAt: a.movedAt || 0, bk: bkPub(a), px: !e && a.px && a.px.exp > now ? a.px : null, disc: a.disc || null, exp0: a.exp0 || 0, shops: (a.shops || []).slice(0, 6), ent: e ? { due: e.due || null, active: !e.revoked && (!!e.life || (e.exp || 0) > now), revoked: !!e.revoked, life: !!e.life, exp: e.exp || 0, pkg: e.pkgName || "", leftDays: e.leftDays === undefined ? null : e.leftDays, devices: e.devices || 1,
             /* SM2211SU301 (مالک کا حکم): ہر ID کی رقم اور شروع کی تاریخ — ہیلپ ڈیسک میں «کتنے کا پیکج، کتنے دن گزرے / باقی» اور کل وصولی */
             paid: (e.hist || []).reduce((s, h) => s + (parseFloat(String(h.price || "").replace(/,/g, "")) || 0), 0), lastAt: ((e.hist || [])[(e.hist || []).length - 1] || {}).at || e.at || 0, lastPrice: ((e.hist || [])[(e.hist || []).length - 1] || {}).price || "" } : null, staff: (stf[r.id] || []).sort((p, q) => p.at - q.at) });
         }
         out.sort((p, q) => (q.made || 0) - (p.made || 0));
         return Response.json({ ok: true, pay: McsStats.PAY[want] || null, list: out.slice(0, 2000), gone });
+      }
+      if (b.op === "aiocity") {   /* 📍 HD#601: کارڈ سے شہر لکھنا / بدلنا؛ خالی = ایپ والا دوبارہ */
+        const ar = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
+        let a = {}; try { a = JSON.parse(ar.data || "{}"); } catch (er) {}
+        if (b.city) { a.city = b.city; a.cityBy = "hd"; } else { delete a.city; delete a.cityBy; }
+        this.sql.exec("UPDATE aioid SET data = ? WHERE id = ?", JSON.stringify(a), b.aio); try { this.finLog("aiocity", { aio: b.aio }); } catch (er) {}
+        return Response.json({ ok: true, city: a.city || "" });
       }
       if (b.op === "aiodisc") {   /* HD0212WE276 (مالک کا حکم): اسی ID کی رعایتی قیمتیں (پیکج → رقم) — ایپ کے «پیکج منگوائیں» اور ہیلپ ڈیسک کی ادائیگی میں یہی */
         const ar = this.sql.exec("SELECT data FROM aioid WHERE id = ?", b.aio).toArray()[0]; if (!ar) return Response.json({ ok: false, reason: "no_aio" });
@@ -3600,7 +3609,7 @@ export class McsStats {
         if ((b.app === "SM" || b.app === "MD" || b.app === "FM" || b.app === "MA" || b.app === "FF" || b.app === "DG" || b.app === "DK" || a.app === "SM" || a.app === "MD" || a.app === "FM" || a.app === "MA" || a.app === "FF" || a.app === "DG" || a.app === "DK") && a.app !== b.app) return Response.json({ ok: false, reason: "wrong_app" });   /* MD2311MO028: پکی روک */
         const kr = this.sql.exec("SELECT id FROM entkey WHERE k = ?", b.app + "|a:" + b.aio).toArray()[0];
         let e = kr ? this.entGet(kr.id) : null;
-        const who = { aio: b.aio, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", app: a.app || "", want: a.want || null, rem: a.rem || null, disc: a.disc || null, exp0: a.exp0 || 0, made: a.at || ar.ts || 0, dev: ar.dev || "", replacedBy: a.replacedBy || "", replacedAt: a.replacedAt || 0, shops: Array.isArray(a.shops) ? a.shops : [], bk: bkPub(a) };
+        const who = { aio: b.aio, name: a.name || "", mobile: a.mobile || "", gmail: a.gmail || "", district: a.district || "", city: a.city || "", app: a.app || "", want: a.want || null, rem: a.rem || null, disc: a.disc || null, exp0: a.exp0 || 0, made: a.at || ar.ts || 0, dev: ar.dev || "", replacedBy: a.replacedBy || "", replacedAt: a.replacedAt || 0, shops: Array.isArray(a.shops) ? a.shops : [], bk: bkPub(a) };
         const full = (x) => x ? Object.assign(this.entOut(x), { due: x.due || null, pkgId: x.pkgId || "", pkgName: x.pkgName || "", hist: x.hist || [], at: x.at || 0, claims: (x.claims || []).length, leftDays: x.leftDays === undefined ? null : x.leftDays, replacedBy: x.replacedBy || "" }) : null;
         /* AIO1811WE226: اسی موبائل یا Gmail کی دوسری IDs (پرانا / نیا فون) — مالک دیکھ کر دن جوڑے */
         const others = () => { const m10 = (v) => String(v || "").replace(/\D/g, "").slice(-10), bm = m10(a.mobile), bg = String(a.gmail || "").toLowerCase(), out = [];
@@ -4971,7 +4980,7 @@ async function handleAgent(request, env, path) {
     if (op === "reg") {
       const name = S(b.name, 60), mobile = String(b.mobile || "").replace(/\D/g, "").slice(-11), gmail = S(b.gmail, 80).toLowerCase();
       if (dev.length < 6 || name.length < 2 || (mobile.length < 10 && !(S(b.app, 8) === "FF" || S(b.app, 8) === "DG")) || (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail) && !((S(b.app, 8) === "SM" || S(b.app, 8) === "MD" || S(b.app, 8) === "FM" || S(b.app, 8) === "MA" || S(b.app, 8) === "FF" || S(b.app, 8) === "DG") && !gmail))) return reply({ ok: false, reason: "missing" });   /* SM2211SU301: سبزی منڈی میں Gmail نہیں مانگا جاتا */
-      return fwd("/aio_id", { op, dev, name, mobile, gmail, district: S(b.district, 60), app: S(b.app, 8) || "AIO", fp: String(b.fp || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), exp0: Math.max(0, Math.min(4102444800000, parseInt(b.exp0, 10) || 0)) });   /* AIO1811WE226: فون کی پہچان · FM2611TH550: exp0 */
+      return fwd("/aio_id", { op, dev, name, mobile, gmail, district: S(b.district, 60), city: S(b.city, 60), app: S(b.app, 8) || "AIO", fp: String(b.fp || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), exp0: Math.max(0, Math.min(4102444800000, parseInt(b.exp0, 10) || 0)) });   /* AIO1811WE226: فون کی پہچان · FM2611TH550: exp0 */
     }
     /* MD#227 (مالک کا حکم — «نیا موبائل لیا تو سائن اپ نہیں، پرانا اکاؤنٹ واپس»): نیا فون اپنے پرانے موبائل نمبر سے درخواست (mvreq) → مالک ہیلپ ڈیسک سے منظور (aiomove، صرف ایڈمن)
        → پرانی ID اسی نئے فون کی (mvst)؛ مالک کا خفیہ کوڈ (دو موبائل، okey) بھی اسی فون کو — سارا ڈیٹا سرور سے واپس */
@@ -5237,6 +5246,10 @@ async function handleEnt(request, env, path) {
     if (op === "pkgsave") return fwd("/ent_admin", { op, app, pkg: b.pkg && typeof b.pkg === "object" ? b.pkg : {} });
     if (op === "pkgdel") return fwd("/ent_admin", { op, app, pkgId: String(b.pkgId || "").slice(0, 40) });
     if (op === "aionew") return fwd("/ent_admin", { op, app });   /* AIO1811WE225: سب AIO IDs (صرف ایڈمن) */
+    if (op === "aiocity") {   /* 📍 HD#601: شہر (صرف ایڈمن) */
+      const aio = String(b.aio || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!idAppOk(aio, app)) return reply({ ok: false, reason: "wrong_app" });
+      return fwd("/ent_admin", { op, app, aio, city: S(b.city, 60).replace(/[<>"]/g, "") });
+    }
     if (op === "aiodisc") {   /* HD0212WE276: رعایتی قیمتیں (صرف ایڈمن) */
       const aio = String(b.aio || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^(AIO(DR)?|SM|MD|FM|MA|FF|GG|DK)\d{5}$/.test(aio)) return reply({ ok: false, reason: "bad_id" });
