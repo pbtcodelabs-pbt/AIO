@@ -4340,6 +4340,20 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
             <input type="file" id="productCsvInput" accept=".csv,.xlsx,.xls,text/csv" style="display:none;" onchange="handleProductCsvFileSelect(event)">
           </div>
 
+          <!-- AIO#333: Print All Products + چیک باکس سے ویرینٹ بنانے کا ٹول -->
+          <div class="prodToolsBar">
+            <button type="button" class="ptBtn ptPrint" onclick="printAllProducts()">🖨️ Print All Products</button>
+            <select id="prodPrintCols" class="ptCols" title="Columns per page"><option value="2">2 cols</option><option value="3" selected>3 cols</option><option value="4">4 cols</option></select>
+            <button type="button" class="ptBtn ptMerge" onclick="toggleProdMergeMode()">🔀 Make Variants</button>
+          </div>
+          <div id="prodMergeBar" class="prodMergeBar" style="display:none;">
+            <span id="prodMergeCount">0 selected</span>
+            <div class="pmbBtns">
+              <button type="button" class="pmbGo" onclick="doProdMerge()">🔀 Merge into one product</button>
+              <button type="button" class="pmbCancel" onclick="toggleProdMergeMode()">✖ Cancel</button>
+            </div>
+          </div>
+
           <div class="productList" id="productListWrap">
             <!-- JS سے product cards یہاں بنیں گی -->
           </div>
@@ -16746,7 +16760,8 @@ function renderProductList(query = ''){
     const cat = p.category || 'No category';
     return `
     <div class="productCard capCard ${openProductCards.has(p.product_id) ? 'open' : ''}" id="pcard-${p.product_id}">
-      <div class="productHead capRow ${idx % 2 ? 'alt' : ''} ${anyNeg ? 'capNeg' : ''}" onclick="toggleProductCard(${p.product_id})">
+      <div class="productHead capRow ${idx % 2 ? 'alt' : ''} ${anyNeg ? 'capNeg' : ''} ${prodMergeSel.has(p.product_id) ? 'pmSel' : ''}" onclick="toggleProductCard(${p.product_id})">
+        <input type="checkbox" class="pmChk" ${prodMergeSel.has(p.product_id) ? 'checked' : ''} onclick="event.stopPropagation(); togglePmSel(${p.product_id}, this.checked)">
         ${capThumbHtml(p.name, img, p.product_id)}
         <div class="capBox capName"><b>${p.name}${p.variants.some(v => variantMeasure(v) !== null) ? `<button type="button" class="pgRowScale" title="Rs to weight calculator" onclick="event.stopPropagation(); openReverseCalc(${p.product_id})">⚖️</button>` : ''}</b><small>${cat} • ${priceTxt}</small></div>
         <div class="capBox capMid ${anyNeg ? 'neg' : (anyLow ? 'low' : '')}" title="Total stock"><b>${Math.round(stockTot*100)/100}</b><small>${p.variants.length} var.</small></div>
@@ -18057,6 +18072,7 @@ function closeItemPhotoCapture(){
 
 // ---------- Expand/Collapse Card ----------
 function toggleProductCard(productId){
+  if(document.body.classList.contains('prodMergeMode')){ togglePmSel(productId, !prodMergeSel.has(productId)); return; }   /* AIO#333: Make-Variants موڈ میں کارڈ ٹیپ = سلیکٹ/اَن-سلیکٹ */
   const card = document.getElementById(`pcard-${productId}`);
   card.classList.toggle('open');
   if(card.classList.contains('open')) openProductCards.add(productId);
@@ -18589,6 +18605,105 @@ async function deleteProduct(productId){
   persistAllData();
   renderProductList(document.getElementById('productSearchInput').value);
   renderBillingProductGrid();
+}
+
+/* ============ AIO#333: Print All Products + «Make Variants» (الگ پراڈکٹس کو ملا کر ویرینٹ) ============ */
+let prodMergeSel = new Set();
+function toggleProdMergeMode(){
+  const on = !document.body.classList.contains('prodMergeMode');
+  document.body.classList.toggle('prodMergeMode', on);
+  if(!on) prodMergeSel.clear();
+  const bar = document.getElementById('prodMergeBar'); if(bar) bar.style.display = on ? 'flex' : 'none';
+  updateProdMergeBar();
+  renderProductList(((document.getElementById('productSearchInput')||{}).value) || '');
+}
+function togglePmSel(id, on){
+  if(on) prodMergeSel.add(id); else prodMergeSel.delete(id);
+  const card = document.getElementById('pcard-' + id);
+  if(card){ const head = card.querySelector('.productHead'); if(head) head.classList.toggle('pmSel', on); const cb = card.querySelector('.pmChk'); if(cb) cb.checked = on; }
+  updateProdMergeBar();
+}
+function updateProdMergeBar(){
+  const el = document.getElementById('prodMergeCount'); if(el) el.textContent = prodMergeSel.size + ' selected';
+  const go = document.querySelector('#prodMergeBar .pmbGo'); if(go) go.disabled = prodMergeSel.size < 2;
+}
+function _pmCommonPrefix(names){
+  if(!names.length) return '';
+  let pre = String(names[0]);
+  for(const n of names){ const s = String(n); let i = 0; while(i < pre.length && i < s.length && pre[i].toLowerCase() === s[i].toLowerCase()) i++; pre = pre.slice(0, i); if(!pre) break; }
+  return pre.replace(/[\s\-_,.]+$/, '').trim();
+}
+function doProdMerge(){
+  const sel = productsData.filter(p => prodMergeSel.has(p.product_id));
+  if(sel.length < 2){ alert('Select at least 2 products to merge into one product (variants).'); return; }
+  const totVar = sel.reduce((s, p) => s + ((p.variants && p.variants.length) || 0), 0);
+  const suggested = _pmCommonPrefix(sel.map(p => p.name)) || sel[0].name;
+  const nameIn = prompt('Merge ' + sel.length + ' products into ONE product with ' + totVar + ' variant(s).\n\nEach product keeps its own price, stock and barcode — it simply becomes a variant line inside the new product. Nothing is lost.\n\nEnter the new product (master) name:', suggested);
+  if(nameIn === null) return;
+  const master = (nameIn.trim() || suggested).trim();
+  if(!master){ alert('Please enter a product name.'); return; }
+  if(!confirm('Create product "' + master + '" with ' + totVar + ' variant(s), and remove the ' + sel.length + ' separate products?\n\n(No stock, price or barcode is lost — the old sale history stays linked.)')) return;
+  const cat = (sel.find(p => p.category && String(p.category).trim()) || {}).category || '';
+  const masterProd = { product_id: nextProductId++, name: master, category: cat, image: null, keywords: '', variants: [] };
+  sel.forEach(sp => {
+    (sp.variants || []).forEach(v => {
+      const multi = (sp.variants.length > 1);
+      v.label = multi ? (sp.name + (v.label ? ' ' + v.label : '')) : sp.name;
+      masterProd.variants.push(v);
+    });
+  });
+  const selIds = new Set(sel.map(p => p.product_id));
+  productsData = productsData.filter(p => !selIds.has(p.product_id));
+  productsData.push(masterProd);
+  prodMergeSel.clear();
+  persistAllData();
+  document.body.classList.remove('prodMergeMode');
+  const bar = document.getElementById('prodMergeBar'); if(bar) bar.style.display = 'none';
+  renderProductList('');
+  if(typeof renderBillingProductGrid === 'function') renderBillingProductGrid();
+  alert('✅ Done.\n"' + master + '" now has ' + masterProd.variants.length + ' variant(s).');
+}
+function printAllProducts(){
+  if(!productsData.length){ alert('No products to print yet.'); return; }
+  const cols = parseInt(((document.getElementById('prodPrintCols') || {}).value), 10) || 3;
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fmt = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString();
+  const shop = esc(AppState.settings.businessName || 'AIO POS'), ph = esc(AppState.settings.businessPhone || '');
+  const list = productsData.slice().sort((a, b) => String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase()));
+  const groups = {};
+  list.forEach(p => { let L = (String(p.name).trim()[0] || '#').toUpperCase(); if(!/[A-Z]/.test(L)) L = '#'; (groups[L] = groups[L] || []).push(p); });
+  const letters = Object.keys(groups).sort();
+  let body = '';
+  letters.forEach(L => {
+    body += '<div class="grp"><span class="gl">' + L + '</span></div>';
+    groups[L].forEach((p, i) => {
+      const prices = (p.variants || []).map(v => Number(v.retail) || 0);
+      const lo = prices.length ? Math.min(...prices) : 0, hi = prices.length ? Math.max(...prices) : 0;
+      const pr = lo === hi ? ('Rs.' + fmt(lo)) : ('Rs.' + fmt(lo) + '-' + fmt(hi));
+      const st = (p.variants || []).reduce((s, v) => s + (Number(v.stock) || 0), 0);
+      const vv = (p.variants && p.variants.length > 1) ? (' <i>' + p.variants.length + 'v</i>') : '';
+      body += '<div class="row ' + (i % 2 ? 'alt' : '') + '"><span class="nm">' + esc(p.name) + vv + '</span><span class="pr">' + pr + '</span><span class="st ' + (st < 0 ? 'neg' : '') + '">' + (Math.round(st * 100) / 100) + '</span></div>';
+    });
+  });
+  const w = window.open('', '_blank'); if(!w){ alert('Please allow pop-ups to print.'); return; }
+  w.document.write('<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All Products</title><style>'
+    + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0;padding:0}'
+    + 'body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:12px}'
+    + '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #047857;padding-bottom:7px;margin-bottom:10px}'
+    + '.hd h1{font-size:18px;color:#065f46} .hd .sub{font-size:10.5px;color:#555} .hd .sh{font-size:13px;font-weight:800;color:#065f46;text-align:right}'
+    + '.cols{column-count:' + cols + ';column-gap:12px}'
+    + '.grp{break-inside:avoid;margin:6px 0 2px} .gl{display:inline-block;background:#065f46;color:#fff;font-weight:800;font-size:11px;padding:2px 9px;border-radius:7px}'
+    + '.row{break-inside:avoid;display:flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 7px;border-radius:7px;border:1px solid #eef1f4}'
+    + '.row.alt{background:#f3f8f5}'
+    + '.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1f2937;font-weight:600} .nm i{color:#047857;font-style:normal;font-weight:700;font-size:9px}'
+    + '.pr{color:#065f46;font-weight:800;white-space:nowrap} .st{width:34px;text-align:right;color:#475569;font-weight:700;white-space:nowrap} .st.neg{color:#dc2626}'
+    + '@page{size:A4;margin:8mm} @media print{body{padding:0}}'
+    + '</style></head><body>'
+    + '<div class="hd"><div><h1>All Products</h1><div class="sub">' + list.length + ' products • grouped A\u2013Z • tick items in the app to merge them into one product (variants)</div></div><div class="sh">' + shop + (ph ? '<br>' + ph : '') + '</div></div>'
+    + '<div class="cols">' + body + '</div>'
+    + '<script>setTimeout(function(){window.print();},350)<\/script>'
+    + '</body></html>');
+  w.document.close();
 }
 
 /* =====================================================================
