@@ -213,16 +213,11 @@
     border:none; color:#fff; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;
   }
   /* --- آئیکنز کی قطار — بزنس نیم کی لائن سے الگ، نیچے --- */
-  .hbcIconsRow{display:flex; align-items:center; gap:10px; justify-content:flex-end;}
   .hbcLastBackupLine{
     text-align:right; font-size:10.5px; font-weight:600; color:rgba(255,255,255,.8);
     background:rgba(0,0,0,.14); border-radius:8px; padding:5px 10px; margin-top:-2px;
   }
   .hbcLastBackupLine b{color:#fff; font-weight:800;}
-  .hbcChatBtn{
-    width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.2); border:none; color:#fff; font-size:19px;
-    flex:0 0 auto; cursor:pointer; display:flex; align-items:center; justify-content:center;
-  }
   /* ===================== AIO1210MO021: ہوم کا اوپری حصہ کمپیکٹ — آئیکنز کے لیے زیادہ جگہ =====================
      بزنس کا نام اب اوپر والی پٹی میں (AIO POS کی جگہ)، کارڈ ایک ہی قطار میں چھوٹا */
   /* AIO1310TU044: اوپر ایپ کا نام */
@@ -237,9 +232,6 @@
   .homeBusinessCard .hbcBusinessName{display:none;}
   .homeBusinessCard .hbcOwnerName{font-size:12.5px; font-weight:800; margin-top:0; opacity:1;}
   .homeBusinessCard .hbcPhone{font-size:11.5px;}
-  .homeBusinessCard .hbcIconsRow{order:2; gap:6px; flex:0 0 auto;}
-  .homeBusinessCard .hbcChatBtn{width:34px; height:34px; font-size:16px;}
-  .homeBusinessCard .hbcChatBtn svg{width:18px; height:18px;}
   .homeBusinessCard .hbcEditBtn{order:3; position:static; width:26px; height:26px; font-size:12px; flex:0 0 auto;}
   .homeBusinessCard .hbcLastBackupLine{order:4; flex:1 1 100%; margin-top:0; padding:3px 8px; font-size:10px;}
   /* AIO1310TU030: PIN اور Near Future — ایک پتلی قطار میں چھوٹے بٹن */
@@ -717,7 +709,6 @@
   table.cartTable{width:100%; border-collapse:collapse; font-size:var(--cart-font-size, 14px); font-weight:var(--cart-font-weight, 400);}
   table.cartTable th{text-align:left; padding:5px 8px; background:#f1f5fb; color:var(--muted); font-size:11px; text-transform:uppercase; position:sticky; top:0;}
   table.cartTable td{padding:var(--cart-row-pad, 7px) 8px; border-bottom:1px solid #eef1f6; vertical-align:top;}
-  .rateEditInput{width:64px; padding:6px; border:1px solid #dbe1ea; border-radius:6px; font-size:13px; text-align:center; background:#fffbea;}
 
   /* --- منافع کا خفیہ اشارہ: صرف بل بنانے والے کو نظر آئے، کسٹمر کو کبھی نہیں (پرنٹ میں شامل ہی نہیں ہوتا) --- */
   .profitWatermark{
@@ -1413,7 +1404,7 @@
   .cbTop .capName b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal;}
   .cbTop .billCheckbox{margin:0 2px;}
   .cbTags{display:flex; flex-wrap:wrap; gap:3px; margin-top:2px;}
-  .cbTags .billStatusTag, .cbTags .creatorBadge, .cbTags .pendingStatusTag{font-size:9.5px; padding:1px 6px; margin:0; line-height:1.4;}
+  .cbTags .creatorBadge, .cbTags .pendingStatusTag{font-size:9.5px; padding:1px 6px; margin:0; line-height:1.4;}
   .cbAmt{align-items:flex-end; text-align:right; padding:3px 7px;}
   .cbAmt b{font-size:13.5px; font-weight:900; color:#166534; white-space:nowrap;}
   .cbAmt small{font-size:10px; font-weight:800; color:#16a34a; white-space:nowrap;}
@@ -1538,14 +1529,9 @@
   .productHead:hover{background:#f8fafc;}
   .productHead .pName{font-weight:700; font-size:15px;}
   .productHead .pMeta{font-size:12px; color:var(--muted); margin-top:2px;}
-  .variantCount{background:#eef2ff; color:var(--primary-dark); font-size:12px; padding:3px 10px; border-radius:20px; font-weight:600;}
-  .productActionBtn{border:none; background:#f1f5f9; color:var(--text); width:28px; height:28px; border-radius:8px; font-size:13px; cursor:pointer; flex:0 0 auto;}
-  .productActionBtn.danger{background:#fef2f2; color:var(--danger);}
   .chevron{transition:transform .2s;}
   .productCard.open .chevron{transform:rotate(90deg);}
 
-  .variantTableWrap{display:none; padding:0 18px 16px;}
-  .productCard.open .variantTableWrap{display:block;}
 
   /* =====================================================================
      🃏 نیا عمودی Variant Card ایڈیٹر — پرانی افقی (سلائیڈ کرنے والی) ٹیبل کی جگہ۔
@@ -2205,10 +2191,6 @@
   .billCard{background:var(--card); border-radius:var(--radius); padding:14px 18px; box-shadow:0 2px 10px rgba(41,29,10,.07); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;}
   .billCard .bNo{font-weight:700; font-size:15px;}
   .billCard .bMeta{font-size:12px; color:var(--muted); margin-top:2px;}
-  .billStatusTag{padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;}
-  .billStatusTag.completed{background:#f0fdf4; color:var(--success);}
-  .billStatusTag.edited{background:#fefce8; color:#a16207;}
-  .billStatusTag.voided{background:#fef2f2; color:var(--danger); text-decoration:line-through;}
   .billActions{display:flex; gap:6px;}
   .billActions button{padding:7px 12px; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer;}
   .btnPrint{background:#eef2ff; color:var(--primary-dark);}
@@ -2239,7 +2221,6 @@
   .bulkCancelBtn{padding:7px 12px; border:none; border-radius:8px; background:#e2e8f0; color:#334155; font-size:12px; font-weight:700; cursor:pointer; margin-right:6px;}
   .bulkConfirmBtn{padding:7px 12px; border:none; border-radius:8px; background:var(--danger); color:#fff; font-size:12px; font-weight:700; cursor:pointer;}
   .billCheckbox{margin-right:10px; width:18px; height:18px;}
-  .billCardRow{display:flex; align-items:center;}
   .btnWhatsapp{background:#dcfce7; color:#166534;}
 
   /* --- Invoice Preview Modal (Canvas render شدہ نظارہ) --- */
@@ -2719,7 +2700,7 @@
     .modalBox, .modalBoxWide, .invoicePreviewBox{width:92vw; max-width:380px;}
 
     /* --- Tables: عمودی سکرول کی بجائے افقی سکرول تاکہ کالم نہ ٹوٹیں (صرف اصل کارٹ/ویریئنٹ ٹیبل پر — کسی بھی modal کے اندر موجود چھوٹے ٹیبل پر نہیں، ورنہ وہ modal سے باہر نکل جاتا ہے) --- */
-    .cartWrap, .variantTableWrap{overflow-x:auto;}
+    .cartWrap{overflow-x:auto;}
     .cartWrap table.cartTable{min-width:480px;}
 
     /* --- Modal کے اندر موجود چھوٹے ٹیبلز (جیسے پرچیز آرڈر) اپنی چوڑائی میں ہی سمٹے رہیں، افقی سکرول سے --- */
@@ -3408,7 +3389,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="loginLogoBadge">🧾</div>
     <h2 id="loginHeading" style="cursor:default; user-select:none;">AIO POS Login</h2>
     <!-- ---------- 🧪 لاگ ان پیج پر بھی ورژن دکھائیں — بغیر لاگ ان کیے تصدیق ہو سکے کہ لیٹسٹ فائل لائیو ہے (Home page والے بیج جیسا ہی نمبر، اپڈیٹ کرتے وقت دونوں جگہ بدلیں) ---------- -->
-    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#329</div>
+    <div id="loginVersionBadge" onclick="devConsoleBadgeTap()" style="cursor:default; user-select:none; -webkit-tap-highlight-color:transparent; font-size:10px; color:var(--muted,#64748b); font-weight:700; letter-spacing:.3px; margin-top:-4px; margin-bottom:6px; opacity:.75;">AIO#330</div>
 
     <!-- ---------- ہمیشہ نظر آنے والی سبسکرپشن حیثیت — مختصر ایک لائن، Trial/Subscribed دونوں یہاں ---------- -->
     <div id="loginSubStatus" class="trialEndedBadge" style="display:none;"></div>
@@ -3619,7 +3600,7 @@ html body #screen-home .homeTopChips #homeBackupChip.aioDrv.g-no::before{content
     <div class="topBrandStack">
       <span class="appNameTag">AIO POS</span>
       <!-- AIO2811SA262: ورژن نمبر اب "AIO POS" نام کے بالکل نیچے -->
-      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#329</span>
+      <span id="topVersionBadge" class="topVerUnderName" onclick="devConsoleBadgeTap()" style="font-size:9px; color:rgba(255,255,255,.85); font-weight:700; letter-spacing:.3px; cursor:default; user-select:none; -webkit-tap-highlight-color:transparent;">AIO#330</span>
       <span id="mobileBrandText" class="mobileBrand" style="display:inline;">🧾 AIO POS</span>
       <span class="aioTagline">Smart Business... Smart Solution...</span>
     </div>
@@ -35734,9 +35715,9 @@ try{ storeHydrate(); }catch(e){ _storeHydrating = false; }
   let refreshing = false;
 
   // ---------- AIO910FR005: اس فائل کا ورژن — اپڈیٹ کے بعد پرانا/نیا ورژن دکھانے کے لیے ----------
-  const APP_VERSION = 'AIO#329'; window.APP_UPD_OLD = APP_VERSION;
+  const APP_VERSION = 'AIO#330'; window.APP_UPD_OLD = APP_VERSION;
   // ---------- ہر ریلیز پر ایک چھوٹی لائن (انگریزی) — Update complete کارڈ میں دکھتی ہے ----------
-  const UPDATE_NOTE = "🔢 Cleaner Home: the small corner numbers are gone. Products, Customers and Suppliers now show their total count, and Advance Orders shows a red badge for pending orders.";
+  const UPDATE_NOTE = "🧹 Lighter & cleaner: removed leftover unused code from inside the app. Nothing you see or use has changed — the app just runs a little leaner.";
   const UPD_KEY = 'aioUpdateFromVersion';
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -38796,8 +38777,6 @@ html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capName s
 html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capName small bdi{color:#0b5d1e; font-weight:700;}
 html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;}
 html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags>span{font-size:10px; font-weight:700; padding:2px 8px; margin:0; border-radius:999px; line-height:1.4; border:1px solid rgba(6,78,27,.10);}
-html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .billStatusTag.completed{background:#e7f6e5; color:#0b6a25;}
-html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .billStatusTag.edited{background:#fff4d6; color:#8a5a00;}
 html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .cbTags .creatorBadge{background:#eef3ef; color:#24402e;}
 /* amount block */
 html body #screen-billhistory:not(#bhA):not(#bhB):not(#bhC):not(#bhD) .capBox.cbAmt{align-items:flex-end; min-height:0; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; gap:4px; text-align:right;}
